@@ -111,8 +111,8 @@ fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{DATA
   try{parent.postMessage({mdth:'ready'},'*')}catch(e){}
 }).catch(()=>{try{parent.postMessage({mdth:'fail'},'*')}catch(e){}});
 document.documentElement.style.setProperty('--rot',(ROT_MS/1000)+'s');
-document.addEventListener('mouseenter',()=>{HOVER=true;clearTimeout(ROT);document.querySelectorAll('.tabs button.run').forEach(b=>b.classList.remove('run'));});
-document.addEventListener('mouseleave',()=>{HOVER=false;if(AUTO)render(false);});
+document.documentElement.addEventListener('mouseenter',()=>{HOVER=true;clearTimeout(ROT);document.querySelectorAll('.tabs button.run').forEach(b=>b.classList.remove('run'));});
+document.documentElement.addEventListener('mouseleave',()=>{HOVER=false;if(AUTO)render(false);});
 document.addEventListener('touchstart',()=>{AUTO=false;clearTimeout(ROT);},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(ROT);else if(AUTO&&!HOVER)render(false);});
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)AUTO=false;
