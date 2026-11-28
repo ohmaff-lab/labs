@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ManiDigitalTH Shop Panel</title>
+<style>
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc;--accent:#f59e0b;--brand:#1e293b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{padding:10px}
+.ours{background:var(--brand);color:#fff;border-radius:10px;padding:10px;margin-bottom:12px}
+.ours h4{margin:0 0 8px;font-size:12px;letter-spacing:.02em;color:#fbbf24}
+.ocard{display:block;background:#334155;border-radius:8px;padding:8px 9px;margin-bottom:6px;transition:background .15s}
+.ocard:hover{background:#475569}
+.ocard b{display:block;font-size:13px}
+.ocard span{display:block;color:#cbd5e1;font-size:11.5px;margin-top:2px}
+.badge{display:inline-block;font-size:10px;font-weight:700;background:var(--accent);color:#1f2937;border-radius:4px;padding:1px 5px;margin-bottom:3px}
+.ocard .badge{display:inline-block}
+.tx .st{display:inline-block;width:auto;color:#fff}
+.code{margin-top:6px;font-size:11.5px;color:#e2e8f0;text-align:center}
+.code b{background:#fbbf24;color:#1f2937;border-radius:4px;padding:1px 6px;font-family:ui-monospace,Menlo,monospace}
+.hd{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 8px}
+.hd h3{margin:0;font-size:13px;font-weight:700}
+.hd small{color:var(--muted);font-size:11px}
+.item{display:flex;gap:9px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px;margin-bottom:6px;transition:border-color .15s,box-shadow .15s}
+.item:hover{border-color:#cbd5e1;box-shadow:0 2px 8px rgba(15,23,42,.07)}
+.item.hot{border-color:var(--accent);box-shadow:0 0 0 2px rgba(245,158,11,.25)}
+.th{width:48px;height:48px;flex:none;border-radius:8px;background:#f1f5f9;display:grid;place-items:center;font-size:24px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}
+.tx{min-width:0;flex:1}
+.tx b{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tx span{display:block;color:var(--muted);font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-top:3px;display:inline-block;color:#fff}
+.st.Shopee{background:#ee4d2d}.st.Lazada{background:#0f146d}.st.Amazon{background:#232f3e}.st.AliExpress{background:#e62e04}.st.KiwiCo{background:#2bb673}
+.more{display:block;text-align:center;font-weight:600;color:#b45309;padding:6px;margin-top:2px}
+.disc{color:var(--muted);font-size:10.5px;margin:8px 2px 0;line-height:1.4}
+.tip{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:7px 8px;font-size:11.5px;margin-bottom:8px;display:none}
+.tip.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ours" id="ours"></div>
+  <div class="tip" id="tip"></div>
+  <div class="hd"><h3 id="h3"></h3><small id="sub"></small></div>
+  <div id="list"></div>
+  <a class="more" id="more" target="_blank" rel="noopener"></a>
+  <p class="disc" id="disc"></p>
+</div>
+<script>
+(()=>{
+const q=new URLSearchParams(location.search);
+const SIM=(q.get('sim')||'circuit').replace(/[^a-z0-9_-]/gi,'');
+const LANG=q.get('lang')==='en'?'en':'th';
+const T={
+ th:{h3:'🛒 ทดลองต่อด้วยของจริง',sub:'เรียงตามแล็บ',more:'ดูอุปกรณ์ทั้งหมด →',ours:'⭐ จาก ManiDigitalTH',code:'โค้ดลด 20%:',
+     disc:'ลิงก์ร้านค้าเป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อคุณซื้อ โดยคุณไม่ต้องจ่ายเพิ่ม',tip:n=>'💡 เยี่ยม! ทำแล็บ '+n+' สำเร็จแล้ว ลองต่อวงจรเดียวกันด้วยของจริงดูไหม?'},
+ en:{h3:'🛒 Try it with real parts',sub:'sorted for your lab',more:'See all recommended kits →',ours:'⭐ From ManiDigitalTH',code:'20% off code:',
+     disc:'Store links are affiliate links: we may earn a small commission at no extra cost to you.',tip:n=>'💡 Nice work on Lab '+n+'! Want to build the same circuit for real?'}
+}[LANG];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//.test(u)?u:'#';
+let DATA=null,LAB=1;
+function sub(u,pos){ // tag clicks by sim+position where the store supports it (filled in when real affiliate links arrive)
+  return u;
+}
+function render(hot){
+  if(!DATA)return;
+  const O=DATA.ours[LANG]||[];
+  $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
+  const items=DATA.items.slice().sort((a,b)=>(b.labs.includes(LAB)?1:0)-(a.labs.includes(LAB)?1:0));
+  $('list').innerHTML=items.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
+    const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\''+it.ic+'\'))">':esc(it.ic);
+    return '<a class="item'+(h?' hot':'')+'" target="_blank" rel="sponsored noopener" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx"><b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
+}
+$('h3').textContent=T.h3;$('sub').textContent=T.sub;$('more').textContent=T.more;$('disc').textContent=T.disc;
+$('more').href='../kits/?sim='+SIM+'&lang='+LANG;
+fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{DATA=d;render(false);
+  try{parent.postMessage({mdth:'ready'},'*')}catch(e){}
+}).catch(()=>{try{parent.postMessage({mdth:'fail'},'*')}catch(e){}});
+addEventListener('message',e=>{const m=e.data||{};if(!m||typeof m!=='object')return;
+  if(m.mdth==='lab'&&Number.isFinite(+m.n)){LAB=+m.n;$('tip').classList.remove('on');render(false);}
+  if(m.mdth==='success'&&Number.isFinite(+m.n)){LAB=+m.n;$('tip').textContent=T.tip(LAB);$('tip').classList.add('on');render(true);}
+});
+})();
+</script>
+</body>
+</html>

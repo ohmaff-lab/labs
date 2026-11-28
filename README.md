@@ -1,2 +1,3 @@
-# labs
-Shop panel and recommended kits pages for ManiDigitaTH science simulators
+# ManiDigitalTH Labs
+
+Shop panel and recommended-kits pages for ManiDigitalTH science simulators.

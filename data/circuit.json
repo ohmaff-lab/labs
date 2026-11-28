@@ -1,0 +1,26 @@
+{
+ "sim":"circuit",
+ "ours":{
+  "th":[
+   {"t":"Circuit Lab ตัวเต็ม","d":"12 แล็บ + 22 วงจรตัวอย่าง + เฉลย","u":"https://payhip.com/b/86P5V","b":"ตัวเต็ม"},
+   {"t":"ชุดซิมฟิสิกส์ 6 ตัว","d":"วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก","u":"https://payhip.com/b/Rj1aK","b":"คุ้มสุด"}
+  ],
+  "en":[
+   {"t":"Full Circuit Lab","d":"12 labs + 22 example circuits + answer key","u":"https://payhip.com/b/86P5V","b":"Full version"},
+   {"t":"Physical Science Bundle","d":"6 simulators: circuits, magnets, optics, waves, forces, logic","u":"https://payhip.com/b/Rj1aK","b":"Best value"}
+  ],
+  "code":"SCIENCE20"
+ },
+ "items":[
+  {"k":"kit","ic":"🧰","labs":[1,2],"th":{"n":"ชุดคิทวงจรไฟฟ้าพื้นฐาน","s":"ต่อวงจรจริงได้หลายแบบ","store":"Shopee","u":"https://shopee.co.th/search?keyword=ชุดทดลองวงจรไฟฟ้า"},"en":{"n":"Snap-together circuit kit","s":"Build real circuits safely","store":"Amazon","u":"https://www.amazon.com/s?k=snap+circuits+kit"}},
+  {"k":"meter","ic":"📟","labs":[1],"th":{"n":"มัลติมิเตอร์ดิจิทัล","s":"วัดโวลต์ แอมป์ ความต้านทาน","store":"Lazada","u":"https://www.lazada.co.th/catalog/?q=มัลติมิเตอร์ดิจิตอล"},"en":{"n":"Digital multimeter","s":"Measure volts, amps, ohms","store":"Amazon","u":"https://www.amazon.com/s?k=digital+multimeter+beginner"}},
+  {"k":"bulb","ic":"💡","labs":[1,2],"th":{"n":"หลอดไฟเล็กพร้อมขั้ว","s":"เหมือนหลอดในแล็บ 1–2","store":"Shopee","u":"https://shopee.co.th/search?keyword=หลอดไฟเล็กพร้อมขั้ว ทดลอง"},"en":{"n":"Mini bulbs with holders","s":"Just like Labs 1–2","store":"Amazon","u":"https://www.amazon.com/s?k=mini+light+bulb+holder+science"}},
+  {"k":"batt","ic":"🔋","labs":[1,2],"th":{"n":"รางถ่าน AA พร้อมสาย","s":"แหล่งจ่ายไฟปลอดภัย","store":"Shopee","u":"https://shopee.co.th/search?keyword=รางถ่าน AA มีสาย"},"en":{"n":"AA battery holders","s":"Safe power source","store":"Amazon","u":"https://www.amazon.com/s?k=aa+battery+holder+with+leads"}},
+  {"k":"clip","ic":"🐊","labs":[1,2],"th":{"n":"สายปากจระเข้","s":"ต่อวงจรเร็ว ไม่ต้องบัดกรี","store":"Lazada","u":"https://www.lazada.co.th/catalog/?q=สายปากจระเข้"},"en":{"n":"Alligator clip leads","s":"No soldering needed","store":"Amazon","u":"https://www.amazon.com/s?k=alligator+clip+test+leads"}},
+  {"k":"switch","ic":"🔘","labs":[1],"th":{"n":"สวิตช์โยก / กดติด","s":"ทดลองวงจรเปิด–ปิด","store":"Shopee","u":"https://shopee.co.th/search?keyword=สวิตช์โยก ทดลอง"},"en":{"n":"Toggle & push switches","s":"Open vs closed circuits","store":"Amazon","u":"https://www.amazon.com/s?k=toggle+switch+science+kit"}},
+  {"k":"led","ic":"🔴","labs":[2],"th":{"n":"หลอด LED คละสี","s":"ใช้ต่ออนุกรม–ขนาน","store":"Shopee","u":"https://shopee.co.th/search?keyword=LED คละสี 5mm"},"en":{"n":"Assorted LEDs","s":"Series & parallel practice","store":"AliExpress","u":"https://www.aliexpress.com/w/wholesale-assorted-led-5mm.html"}},
+  {"k":"bb","ic":"🔌","labs":[2],"th":{"n":"บอร์ดทดลอง + สายจัมเปอร์","s":"ต่อวงจรได้ไม่จำกัด","store":"Lazada","u":"https://www.lazada.co.th/catalog/?q=breadboard สายจัมเปอร์"},"en":{"n":"Breadboard + jumper wires","s":"Endless circuit builds","store":"AliExpress","u":"https://www.aliexpress.com/w/wholesale-breadboard-jumper-wires.html"}},
+  {"k":"res","ic":"〰️","labs":[2],"th":{"n":"ตัวต้านทานคละค่า","s":"ทดลองกฎของโอห์ม","store":"Shopee","u":"https://shopee.co.th/search?keyword=ตัวต้านทาน คละค่า"},"en":{"n":"Resistor assortment","s":"Explore Ohm's law","store":"AliExpress","u":"https://www.aliexpress.com/w/wholesale-resistor-kit.html"}},
+  {"k":"motor","ic":"🌀","labs":[],"th":{"n":"มอเตอร์ DC เล็ก + ใบพัด","s":"ต่อยอดเป็นพัดลมจิ๋ว","store":"Shopee","u":"https://shopee.co.th/search?keyword=มอเตอร์ dc ใบพัด ทดลอง"},"en":{"n":"Mini DC motor + fan","s":"Build a tiny fan","store":"Amazon","u":"https://www.amazon.com/s?k=mini+dc+motor+propeller+kit"}}
+ ]
+}
