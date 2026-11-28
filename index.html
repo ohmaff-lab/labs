@@ -185,7 +185,7 @@ footer p{margin:4px 0}
 
 <footer><div class="in">
   <p>© 2026 ManiDigitalTH · ซิมฉบับฟรีใช้กับนักเรียนของคุณได้ กรุณาอย่านำไปขายต่อ</p>
-  <p>ตัวซิมไม่เก็บข้อมูลส่วนตัว · ลิงก์ร้านค้าในแถบ “ของจริง &amp; สินค้าแนะนำ” เป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อมีการซื้อ โดยผู้ซื้อไม่ต้องจ่ายเพิ่ม</p>
+  <p>ตัวซิมไม่เก็บข้อมูลส่วนตัว (เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น) · ลิงก์ร้านค้าในแถบ “ของจริง &amp; สินค้าแนะนำ” เป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อมีการซื้อ โดยผู้ซื้อไม่ต้องจ่ายเพิ่ม</p>
   <p><a href="kits/?sim=circuit&amp;lang=en" style="text-decoration:underline">English: recommended kits</a></p>
 </div></footer>
 
@@ -216,6 +216,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const safe=u=>/^https:\/\//.test(u)?u:'#';
 const GR=['ประถม','ม.ต้น','ม.ปลาย'];
 let ALL=[],FORM='',CUR=null,SITE={};
+function track(ev,sim){ if(!/^https:\/\/script\.google\.com\//.test(FORM)||location.protocol!=='https:')return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev:ev,sim:sim||''}));}catch(_){} }
 const st={cat:'all',q:'',grade:'',subj:'',price:'',sort:'rec',view:'list'};
 try{const v=localStorage.getItem('mdth-view');if(v==='grid'||v==='list')st.view=v;}catch(_){}
 
@@ -270,6 +271,8 @@ function render(){
   $('clr').hidden=!(st.grade||st.subj||st.price||st.q||st.cat!=='all');
   $('vList').classList.toggle('on',st.view==='list');$('vGrid').classList.toggle('on',st.view==='grid');
   $('list').querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>openDl(ALL.find(x=>x.key===b.dataset.dl)));
+  $('list').querySelectorAll('a[href^="sim/"]').forEach(a=>a.addEventListener('click',()=>{const k=(ALL.find(x=>a.getAttribute('href')==='sim/'+encodeURIComponent(x.file))||{}).key;track('play',k);}));
+  $('list').querySelectorAll('a[href^="kits/"]').forEach(a=>a.addEventListener('click',()=>track('kits',(a.getAttribute('href').match(/sim=([a-z]+)/)||[])[1])));
 }
 $('sf').addEventListener('submit',e=>{e.preventDefault();st.q=$('q').value.trim().toLowerCase();render();});
 $('q').addEventListener('input',()=>{st.q=$('q').value.trim().toLowerCase();render();});
@@ -304,7 +307,7 @@ fetch('data/catalog.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   if(SITE.lead) $('lead').textContent=SITE.lead;
   const subs=[...new Set(ALL.map(x=>x.subject))];
   $('fSubj').insertAdjacentHTML('beforeend',subs.map(s=>`<option>${esc(s)}</option>`).join(''));
-  render();
+  render(); track('view','home');
 }).catch(()=>{$('list').innerHTML='<p>โหลดรายการไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>';});
 })();
 </script>

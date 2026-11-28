@@ -539,5 +539,10 @@ setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1'
 window.addEventListener('online',function(){if(!done)load();});
 load();
 })();</script>
+<script>/* นับคนกำลังเล่น (ไม่ระบุตัวตน) เฉพาะเมื่อเปิดจากเว็บ */(function(){if(location.protocol!=='https:')return;
+var sim='magnet',sid;try{sid=sessionStorage.getItem('mdth-sid');if(!sid){sid=Math.random().toString(36).slice(2,12);sessionStorage.setItem('mdth-sid',sid);}}catch(_){sid=Math.random().toString(36).slice(2,12);}
+fetch(new URL('../data/catalog.json',location.href),{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){var F=d.site&&d.site.form;if(!/^https:\/\/script\.google\.com\//.test(F||''))return;
+function ping(){if(document.hidden)return;try{navigator.sendBeacon(F,new URLSearchParams({ev:'ping',sim:sim,sid:sid}));}catch(_){}}
+ping();setInterval(ping,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ping();});}).catch(function(){});})();</script>
 </body>
 </html>
