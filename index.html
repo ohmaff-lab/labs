@@ -216,7 +216,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const safe=u=>/^https:\/\//.test(u)?u:'#';
 const GR=['ประถม','ม.ต้น','ม.ปลาย'];
 let ALL=[],FORM='',CUR=null,SITE={};
-function track(ev,sim){ if(!/^https:\/\/script\.google\.com\//.test(FORM)||location.protocol!=='https:')return; try{new Image().src=FORM+'?ev='+ev+'&sim='+encodeURIComponent(sim||'')+'&t='+Date.now();}catch(_){} }
+function track(ev,sim){ if(!/^https:\/\/script\.google\.com\//.test(FORM)||location.protocol!=='https:')return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev:ev,sim:sim||''}));}catch(_){} }
 const st={cat:'all',q:'',grade:'',subj:'',price:'',sort:'rec',view:'list'};
 try{const v=localStorage.getItem('mdth-view');if(v==='grid'||v==='list')st.view=v;}catch(_){}
 
