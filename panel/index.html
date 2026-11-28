@@ -25,6 +25,11 @@ a{color:inherit;text-decoration:none}
 .hd{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 8px}
 .hd h3{margin:0;font-size:13px;font-weight:700}
 .hd small{color:var(--muted);font-size:11px}
+#list{transition:opacity .35s}#list.fade{opacity:0}
+.tabs button{position:relative;overflow:hidden}
+.tabs button.on .bar{position:absolute;left:0;bottom:0;height:2px;background:rgba(255,255,255,.75);width:0}
+.tabs button.on.run .bar{animation:fill var(--rot,20s) linear forwards}
+@keyframes fill{to{width:100%}}
 .tabs{display:flex;gap:6px;margin:0 2px 8px}.tabs:empty{display:none}
 .tabs button{flex:1;font:600 12px/1 inherit;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:#fff;color:#334155;cursor:pointer}
 .tabs button.on.Shopee{background:#ee4d2d;border-color:#ee4d2d;color:#fff}.tabs button.on.Lazada{background:#0f146d;border-color:#0f146d;color:#fff}
@@ -69,9 +74,19 @@ const T={
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>/^https:\/\//.test(u)?u:'#';
-let DATA=null,LAB=1,STORE=null;
+let DATA=null,LAB=1,STORE=null,AUTO=true,HOVER=false,ROT=null;const ROT_MS=20000;
 function sub(u,pos){ // tag clicks by sim+position where the store supports it (filled in when real affiliate links arrive)
   return u;
+}
+function schedule(stores){
+  clearTimeout(ROT);
+  if(!AUTO||HOVER||stores.length<2)return;
+  ROT=setTimeout(()=>{
+    if(!AUTO||HOVER)return;
+    const nx=stores[(stores.indexOf(STORE)+1)%stores.length];
+    $('list').classList.add('fade');
+    setTimeout(()=>{STORE=nx;render(false);$('list').classList.remove('fade');},350);
+  },ROT_MS);
 }
 function render(hot){
   if(!DATA)return;
@@ -81,8 +96,9 @@ function render(hot){
   const stores=[...new Set(avail.map(it=>it[LANG].store))];
   if(stores.length>1){
     if(!STORE||!stores.includes(STORE)){let sv=null;try{sv=localStorage.getItem('mdth-store')}catch(e){}STORE=stores.includes(sv)?sv:stores[Math.floor(Math.random()*stores.length)];}
-    $('tabs').innerHTML=stores.map(x=>'<button class="'+esc(x)+(x===STORE?' on':'')+'" data-s="'+esc(x)+'">'+esc(x)+'</button>').join('');
-    $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{STORE=b.dataset.s;try{localStorage.setItem('mdth-store',STORE)}catch(e){}render(false);});
+    $('tabs').innerHTML=stores.map(x=>'<button class="'+esc(x)+(x===STORE?' on'+(AUTO&&!HOVER?' run':''):'')+'" data-s="'+esc(x)+'">'+esc(x)+'<span class="bar"></span></button>').join('');
+    $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{AUTO=false;clearTimeout(ROT);STORE=b.dataset.s;try{localStorage.setItem('mdth-store',STORE)}catch(e){}render(false);});
+    schedule(stores);
   } else { STORE=null; $('tabs').innerHTML=''; }
   const items=avail.filter(it=>!STORE||it[LANG].store===STORE).sort((a,b)=>(b.labs.includes(LAB)?1:0)-(a.labs.includes(LAB)?1:0));
   $('list').innerHTML=items.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
@@ -94,9 +110,15 @@ $('more').href='../kits/?sim='+SIM+'&lang='+LANG;
 fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{DATA=d;render(false);
   try{parent.postMessage({mdth:'ready'},'*')}catch(e){}
 }).catch(()=>{try{parent.postMessage({mdth:'fail'},'*')}catch(e){}});
+document.documentElement.style.setProperty('--rot',(ROT_MS/1000)+'s');
+document.addEventListener('mouseenter',()=>{HOVER=true;clearTimeout(ROT);document.querySelectorAll('.tabs button.run').forEach(b=>b.classList.remove('run'));});
+document.addEventListener('mouseleave',()=>{HOVER=false;if(AUTO)render(false);});
+document.addEventListener('touchstart',()=>{AUTO=false;clearTimeout(ROT);},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(ROT);else if(AUTO&&!HOVER)render(false);});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)AUTO=false;
 addEventListener('message',e=>{const m=e.data||{};if(!m||typeof m!=='object')return;
   if(m.mdth==='lab'&&Number.isFinite(+m.n)){LAB=+m.n;$('tip').classList.remove('on');render(false);}
-  if(m.mdth==='success'&&Number.isFinite(+m.n)){LAB=+m.n;$('tip').textContent=T.tip(LAB);$('tip').classList.add('on');render(true);}
+  if(m.mdth==='success'&&Number.isFinite(+m.n)){AUTO=false;clearTimeout(ROT);LAB=+m.n;$('tip').textContent=T.tip(LAB);$('tip').classList.add('on');render(true);}
 });
 })();
 </script>
