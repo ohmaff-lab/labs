@@ -54,22 +54,24 @@
    }
   },
   {
-   "k": "robot",
-   "ic": "🚗",
-   "labs": [],
-   "img": "https://cf.shopee.co.th/file/cn-11134207-7r98o-llfst6wmqqs495",
+   "k": "meterpro",
+   "ic": "📟",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mjqsg03di60y3f",
    "tier": "pro",
    "th": {
-    "n": "⭐ ชุดรถหุ่นยนต์ Arduino STEM DIY",
-    "s": "โปรเจกต์ใหญ่สำหรับชมรม/ครอบครัว · ฿1346",
+    "n": "⭐ มัลติมิเตอร์อัจฉริยะ HABOTEST HT82A",
+    "s": "วัดอัตโนมัติ ใช้ง่ายสำหรับนักเรียน · ฿289",
     "store": "Shopee",
-    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F365943678%2F20583972433&affiliate_id=15363340067&sub_id=circuit"
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F968443680%2F45905026969&affiliate_id=15363340067&sub_id=circuit"
    },
    "en": {
-    "n": "Arduino robot car kit",
-    "s": "Big STEM project",
+    "n": "Digital multimeter",
+    "s": "Measure volts, amps, ohms",
     "store": "Amazon",
-    "u": "https://www.amazon.com/s?k=arduino+robot+car+kit"
+    "u": "https://www.amazon.com/s?k=digital+multimeter+beginner"
    }
   },
   {
@@ -196,27 +198,6 @@
    }
   },
   {
-   "k": "meterpro",
-   "ic": "📟",
-   "labs": [
-    1
-   ],
-   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mjqsg03di60y3f",
-   "tier": "pro",
-   "th": {
-    "n": "⭐ มัลติมิเตอร์อัจฉริยะ HABOTEST HT82A",
-    "s": "วัดอัตโนมัติ ใช้ง่ายสำหรับนักเรียน · ฿289",
-    "store": "Shopee",
-    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F968443680%2F45905026969&affiliate_id=15363340067&sub_id=circuit"
-   },
-   "en": {
-    "n": "Digital multimeter",
-    "s": "Measure volts, amps, ohms",
-    "store": "Amazon",
-    "u": "https://www.amazon.com/s?k=digital+multimeter+beginner"
-   }
-  },
-  {
    "k": "arduino",
    "ic": "🤖",
    "labs": [
@@ -235,6 +216,25 @@
     "s": "Next step: coding + circuits",
     "store": "Amazon",
     "u": "https://www.amazon.com/s?k=arduino+uno+r3+super+starter+kit"
+   }
+  },
+  {
+   "k": "robot",
+   "ic": "🚗",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7r98o-llfst6wmqqs495",
+   "tier": "pro",
+   "th": {
+    "n": "⭐ ชุดรถหุ่นยนต์ Arduino STEM DIY",
+    "s": "โปรเจกต์ใหญ่สำหรับชมรม/ครอบครัว · ฿1346",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F365943678%2F20583972433&affiliate_id=15363340067&sub_id=circuit"
+   },
+   "en": {
+    "n": "Arduino robot car kit",
+    "s": "Big STEM project",
+    "store": "Amazon",
+    "u": "https://www.amazon.com/s?k=arduino+robot+car+kit"
    }
   }
  ]
