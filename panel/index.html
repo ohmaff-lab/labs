@@ -74,7 +74,7 @@ const T={
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>/^https:\/\//.test(u)?u:'#';
-let DATA=null,LAB=1,STORE=null,AUTO=true,HOVER=false,ROT=null;const ROT_MS=20000;
+let DATA=null,LAB=1,STORE=null,AUTO=true,HOVER=false,ROT=null;const ROT_MS=30000;
 function sub(u,pos){ // tag clicks by sim+position where the store supports it (filled in when real affiliate links arrive)
   return u;
 }
