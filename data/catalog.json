@@ -10,6 +10,25 @@
  },
  "sims": [
   {
+   "key": "bundle",
+   "type": "bundle",
+   "name": "Physical Science Bundle",
+   "th": "ชุดซิมฟิสิกส์ 6 ตัว (ตัวเต็ม) + ใบงานพร้อมเฉลย",
+   "desc": "รวมซิมตัวเต็ม 6 ตัว: วงจรไฟฟ้า แม่เหล็ก แสง คลื่น แรงและการเคลื่อนที่ ลอจิกเกต ตัวอย่างครบทุกบท พร้อมใบงานพิมพ์ได้และเฉลย",
+   "level": "ม.ต้น–ม.ปลาย",
+   "subject": "ชุดรวม",
+   "icon": "📦",
+   "url": "https://payhip.com/b/Rj1aK",
+   "thumbs": [
+    "circuit",
+    "magnet",
+    "optics",
+    "wave",
+    "motion",
+    "logic"
+   ]
+  },
+  {
    "key": "junior",
    "name": "Circuit Lab Junior",
    "th": "วงจรไฟฟ้าเบื้องต้น",
