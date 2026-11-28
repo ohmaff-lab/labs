@@ -65,6 +65,20 @@ footer{color:var(--muted);font-size:13px;padding:36px 0 40px}
 footer p{margin:4px 0}
 .empty{color:var(--muted);padding:30px 0;text-align:center;display:none}
 @media (max-width:560px){.logo span{display:none}.top nav a.hide{display:none}.hero{padding:26px 0 40px}}
+.modal{position:fixed;inset:0;background:rgba(20,33,61,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.mbox h3{margin:0 0 4px;font-size:20px}.mbox .sub{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+.mbox label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.mbox input[type=text],.mbox input[type=email]{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.mbox .ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:12px}
+.mbox .ck input{margin-top:4px}
+.mbox .btn{width:100%;margin-top:16px;padding:11px;font-size:15px;cursor:pointer}
+.mbox .x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.mbox .err{color:#b91c1c;font-size:13.5px;min-height:1em;margin-top:6px}
+.mbox .fine{font-size:12px;color:var(--muted);margin:10px 0 0}
+.hp{position:absolute;left:-9999px}
+button.btn{font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -105,12 +119,31 @@ footer p{margin:4px 0}
   <p><a href="kits/?sim=circuit&amp;lang=en" style="text-decoration:underline">English: recommended kits</a></p>
 </div></footer>
 
+<div class="modal" id="dl" role="dialog" aria-modal="true" aria-labelledby="dlh"><div class="mbox">
+  <button class="x" id="dlx" aria-label="ปิด">×</button>
+  <div id="dlform">
+    <h3 id="dlh">รับไฟล์ซิมฟรี</h3><p class="sub" id="dlsim"></p>
+    <form id="f" novalidate>
+      <label for="fn">ชื่อ (ไม่บังคับ)</label><input type="text" id="fn" name="name" autocomplete="name" maxlength="80">
+      <label for="fe">อีเมล</label><input type="email" id="fe" name="email" autocomplete="email" required maxlength="120" placeholder="you@example.com">
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="ck"><input type="checkbox" id="fc"> ยินยอมรับข่าวซิมใหม่และโปรโมชันทางอีเมล (ยกเลิกได้ทุกเมื่อจากลิงก์ในอีเมล)</label>
+      <div class="err" id="ferr"></div>
+      <button class="btn pri" type="submit" id="fs">📧 ส่งลิงก์ดาวน์โหลด</button>
+      <p class="fine">เราใช้อีเมลเพื่อส่งไฟล์และข่าวสาร (ถ้ายินยอม) เท่านั้น ไม่ขายหรือส่งต่อให้ผู้อื่น</p>
+    </form>
+  </div>
+  <div id="dldone" style="display:none">
+    <h3>ส่งลิงก์ไปที่อีเมลแล้ว ✓</h3><p class="sub">ถ้าไม่เห็นในกล่องจดหมาย ลองดูในโฟลเดอร์สแปมหรือโปรโมชัน หรือดาวน์โหลดได้เลยตอนนี้</p>
+    <a class="btn pri" id="dlnow" download>⬇ ดาวน์โหลดตอนนี้</a>
+  </div>
+</div></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>/^https:\/\//.test(u)?u:'#';
-let SIMS=[],SUBJ='ทั้งหมด';
+let SIMS=[],SUBJ='ทั้งหมด',FORM='',CUR=null;
 function render(){
   const q=$('q').value.trim().toLowerCase();
   const list=SIMS.filter(s=>(SUBJ==='ทั้งหมด'||s.subject===SUBJ)&&(!q||[s.name,s.th,s.desc,s.subject,s.level].join(' ').toLowerCase().includes(q)));
@@ -121,13 +154,30 @@ function render(){
         <div class="tags"><span class="tag lv">${esc(s.level)}</span><span class="tag">${esc(s.icon)} ${esc(s.subject)}</span></div>
         <h3>${esc(s.th)}<small>${esc(s.name)} · ฉบับฟรี</small></h3>
         <p>${esc(s.desc)}</p>
-        <div class="acts"><a class="btn pri" href="${f}" target="_blank" rel="noopener">▶ เล่นออนไลน์</a><a class="btn" href="${f}" download="${esc(s.file)}">⬇ ดาวน์โหลด</a></div>
+        <div class="acts"><a class="btn pri" href="${f}" target="_blank" rel="noopener">▶ เล่นออนไลน์</a><button class="btn" type="button" data-dl="${esc(s.key)}">⬇ ดาวน์โหลด</button></div>
         <div class="more"><a href="kits/?sim=${esc(s.key)}&amp;lang=th">🛒 อุปกรณ์ทดลองจริง</a><a href="${esc(safe('https://payhip.com/b/'+s.full))}" target="_blank" rel="noopener">⭐ ตัวเต็ม</a></div>
       </div></article>`;}).join('');
   $('empty').style.display=list.length?'none':'block';
+  $('grid').querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>openDl(SIMS.find(x=>x.key===b.dataset.dl)));
 }
+function fileUrl(s){return 'sim/'+encodeURIComponent(s.file);}
+function direct(s){const a=document.createElement('a');a.href=fileUrl(s);a.download=s.file;document.body.append(a);a.click();a.remove();}
+function openDl(s){ if(!s) return; if(!/^https:\/\/script\.google\.com\//.test(FORM)){direct(s);return;}
+  CUR=s; $('dlsim').textContent=s.th+' · '+s.name; $('dlform').style.display=''; $('dldone').style.display='none'; $('ferr').textContent='';
+  try{const v=JSON.parse(localStorage.getItem('mdth-lead')||'{}'); if(v.e) $('fe').value=v.e; if(v.n) $('fn').value=v.n;}catch(_){}
+  $('dl').classList.add('on'); setTimeout(()=>$('fe').focus(),50); }
+function closeDl(){ $('dl').classList.remove('on'); }
+$('dlx').onclick=closeDl; $('dl').addEventListener('click',e=>{if(e.target.id==='dl')closeDl();}); addEventListener('keydown',e=>{if(e.key==='Escape')closeDl();});
+$('f').addEventListener('submit',e=>{ e.preventDefault(); const em=$('fe').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ $('ferr').textContent='กรุณากรอกอีเมลให้ถูกต้อง'; return; }
+  $('fs').disabled=true; $('fs').textContent='กำลังส่ง…';
+  const body=new URLSearchParams({email:em,name:$('fn').value.trim(),consent:$('fc').checked?'yes':'no',sim:CUR.key,file:CUR.file,website:$('f').website.value});
+  try{localStorage.setItem('mdth-lead',JSON.stringify({e:em,n:$('fn').value.trim()}));}catch(_){}
+  const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlnow').href=fileUrl(CUR); $('dlnow').setAttribute('download',CUR.file); $('dlform').style.display='none'; $('dldone').style.display=''; };
+  fetch(FORM,{method:'POST',mode:'no-cors',body}).then(done,done);
+});
 fetch('data/catalog.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
-  SIMS=d.sims||[]; const st=d.site||{};
+  SIMS=d.sims||[]; const st=d.site||{}; FORM=st.form||'';
   if(st.lead) $('lead').textContent=st.lead;
   if(st.coupon) $('coupon').textContent=st.coupon;
   $('bundle').href=safe(st.bundle||st.shop||'');
