@@ -1,0 +1,154 @@
+{
+ "sim": "static",
+ "ours": {
+  "th": [
+   {
+    "t": "Static Lab ตัวเต็ม",
+    "d": "10 แล็บ + ประจุเหนี่ยวนำ อิเล็กโทรสโคป ฟ้าผ่า",
+    "u": "https://payhip.com/b/aBlKp",
+    "b": "ตัวเต็ม"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Static Lab",
+    "d": "10 labs + electroscope, lightning, Coulomb",
+    "u": "https://payhip.com/b/aBlKp",
+    "b": "Full version"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "balloon0",
+   "ic": "🎈",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/736753630b4f6495e1144a1ef0e5bf17",
+   "th": {
+    "n": "ลูกโป่งนักวิทยาศาสตร์",
+    "s": "ถูกับผ้า ทดลองแรงไฟฟ้าสถิต · ฿15",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F311326757%2F6778254377&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "wool0",
+   "ic": "🧶",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zto-morv5f65w26ka9",
+   "th": {
+    "n": "ผ้าสักหลาด",
+    "s": "ใช้ถูให้เกิดประจุ · ฿58",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1357358719%2F42780320568&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "vdg1",
+   "ic": "❄️",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zte-mns5jw8eobut81",
+   "th": {
+    "n": "ชุดทดลองหิมะไฟฟ้าสถิต DIY",
+    "s": "เห็นแรงไฟฟ้าสถิตชัด · ฿79",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F439635766%2F15149991551&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "neo0",
+   "ic": "🧲",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztq-mqwu4bjwgvlyb4",
+   "th": {
+    "n": "แม่เหล็กแรงสูงก้อนเล็ก",
+    "s": "ต่อยอดเรื่องแรงไม่สัมผัส · ฿16",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F86478117%2F40682793150&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "kitbig3",
+   "ic": "🧪",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8259e-mv4ft69uca2uff",
+   "th": {
+    "n": "ชุดทดลองวิทยาศาสตร์สำหรับเด็ก",
+    "s": "ทดลองได้หลายเรื่อง · ฿139",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F311918370%2F55958403782&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "book_kid3",
+   "ic": "📖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134201-7r990-lu03xq829ho24a",
+   "th": {
+    "n": "การ์ตูนความรู้วิทยาศาสตร์",
+    "s": "อ่านสนุก เข้าใจง่าย · ฿55",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F24761212%2F25223718935&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "book_kid7",
+   "ic": "📖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasl-m94h2j4rje5c00",
+   "th": {
+    "n": "หนังสือ Why? การ์ตูนความรู้วิทยาศาสตร์",
+    "s": "อ่านสนุก เข้าใจง่าย · ฿115",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1480367412%2F29977015040&affiliate_id=15363340067&sub_id=static"
+   }
+  },
+  {
+   "k": "pro10",
+   "ic": "🔮",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztn-mov8reuvhs7jb6",
+   "th": {
+    "n": "⭐ ลูกบอลพลาสมา",
+    "s": "เห็นไฟฟ้าแรงดันสูงอย่างปลอดภัย · ฿459",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F9097506%2F49961419781&affiliate_id=15363340067&sub_id=static"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro30",
+   "ic": "📟",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mjqsg03di60y3f",
+   "th": {
+    "n": "⭐ มัลติมิเตอร์อัจฉริยะ HABOTEST HT82A",
+    "s": "ต่อยอดเรื่องไฟฟ้ากระแส · ฿289",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F968443680%2F45905026969&affiliate_id=15363340067&sub_id=static"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "book_sci2",
+   "ic": "📚",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mnnxhv9gjoqq61",
+   "th": {
+    "n": "⭐ สารานุกรมวิทยาศาสตร์ (นานมีบุ๊คส์)",
+    "s": "อ่านต่อยอดได้ทั้งครอบครัว · ฿833",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F67719803%2F45459752768&affiliate_id=15363340067&sub_id=static"
+   },
+   "tier": "pro"
+  }
+ ]
+}

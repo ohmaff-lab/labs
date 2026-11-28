@@ -1,0 +1,165 @@
+{
+ "sim": "optics",
+ "ours": {
+  "th": [
+   {
+    "t": "Optics Lab ตัวเต็ม",
+    "d": "10 แล็บ + เลนส์ ปริซึม สะท้อนกลับหมด",
+    "u": "https://payhip.com/b/KEIMe",
+    "b": "ตัวเต็ม"
+   },
+   {
+    "t": "ชุดซิมฟิสิกส์ 6 ตัว",
+    "d": "วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "คุ้มสุด"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Optics Lab",
+    "d": "10 labs + lenses, prisms, TIR",
+    "u": "https://payhip.com/b/KEIMe",
+    "b": "Full version"
+   },
+   {
+    "t": "Physical Science Bundle",
+    "d": "6 simulators",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "Best value"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "lens0",
+   "ic": "🔍",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasl-m0lclv1fca0q8a",
+   "th": {
+    "n": "เลนส์นูนแก้ว",
+    "s": "ทดลองการหักเหของแสง · ฿30",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F7504264%2F25736427935&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "mag0",
+   "ic": "🔎",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasm-m1p5y3zrjjopff",
+   "th": {
+    "n": "แว่นขยายสำหรับเด็ก",
+    "s": "ส่องรายละเอียดเล็กๆ · ฿18",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F182297998%2F28714983205&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "kaleido0",
+   "ic": "🔆",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7rfi2-m45fg4zr65l407",
+   "th": {
+    "n": "กล้องสลับลาย (Kaleidoscope)",
+    "s": "แสงสะท้อนหลายครั้ง · ฿14",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1109732716%2F27371580225&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "micro0",
+   "ic": "🔬",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-825af-mr6t5g8mytj9b7",
+   "th": {
+    "n": "กล้องจุลทรรศน์สำหรับเด็ก",
+    "s": "ใช้เลนส์ขยายจริง · ฿132",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F894779532%2F43233055885&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "kitbig3",
+   "ic": "🧪",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8259e-mv4ft69uca2uff",
+   "th": {
+    "n": "ชุดทดลองวิทยาศาสตร์สำหรับเด็ก",
+    "s": "ทดลองได้หลายเรื่อง · ฿139",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F311918370%2F55958403782&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "kitbig4",
+   "ic": "🧪",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8261f-mkj1wbi7ad4z0e",
+   "th": {
+    "n": "ชุดทดลองวิทยาศาสตร์เด็ก 48–80 การทดลอง",
+    "s": "ทดลองได้หลายเรื่องที่บ้าน · ฿190",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F895354437%2F52456028242&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "book_kid7",
+   "ic": "📖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasl-m94h2j4rje5c00",
+   "th": {
+    "n": "หนังสือ Why? การ์ตูนความรู้วิทยาศาสตร์",
+    "s": "อ่านสนุก เข้าใจง่าย · ฿115",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1480367412%2F29977015040&affiliate_id=15363340067&sub_id=optics"
+   }
+  },
+  {
+   "k": "pro10",
+   "ic": "🔬",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7ras8-md3b18irkpd5c1",
+   "th": {
+    "n": "⭐ กล้องจุลทรรศน์ดิจิทัล มีจอ",
+    "s": "เห็นภาพขยายบนจอ · ฿1,335",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1278779995%2F41909419185&affiliate_id=15363340067&sub_id=optics"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro20",
+   "ic": "🔭",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/3d3183a2a49a9dcfbcc9434f1c33178c",
+   "th": {
+    "n": "⭐ กล้องโทรทรรศน์ Celestron Travel Scope 70",
+    "s": "เลนส์ในชีวิตจริง · ฿4,290",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F774375770%2F20307684748&affiliate_id=15363340067&sub_id=optics"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro21",
+   "ic": "🔭",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7rd3p-lu7t2s7qmdfp53",
+   "th": {
+    "n": "⭐ กล้องส่องทางไกล Apexel 8–24X",
+    "s": "ซูมด้วยเลนส์และปริซึม · ฿683",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F64124773%2F24174766148&affiliate_id=15363340067&sub_id=optics"
+   },
+   "tier": "pro"
+  }
+ ]
+}

@@ -1,0 +1,171 @@
+{
+ "sim": "logic",
+ "ours": {
+  "th": [
+   {
+    "t": "Logic Lab ตัวเต็ม",
+    "d": "10 แล็บ + OR XOR วงจรบวก หน่วยความจำ",
+    "u": "https://payhip.com/b/QzMLy",
+    "b": "ตัวเต็ม"
+   },
+   {
+    "t": "ชุดซิมฟิสิกส์ 6 ตัว",
+    "d": "วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "คุ้มสุด"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Logic Lab",
+    "d": "10 labs + OR, XOR, adders, memory",
+    "u": "https://payhip.com/b/QzMLy",
+    "b": "Full version"
+   },
+   {
+    "t": "Physical Science Bundle",
+    "d": "6 simulators",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "Best value"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "bb0",
+   "ic": "🔌",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7r98u-llxohhfvzy872d",
+   "th": {
+    "n": "บอร์ดทดลอง 400 จุด",
+    "s": "ต่อวงจรไม่ต้องบัดกรี · ฿29",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F270502312%2F8102627108&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "ic0",
+   "ic": "🧩",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7r98u-ltke1y5d1rpb1e",
+   "th": {
+    "n": "IC ลอจิก 74LS (AND/OR/NOT)",
+    "s": "เกตลอจิกของจริง · ฿15",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F996599594%2F25371890572&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "led1",
+   "ic": "🔴",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zth-muofcw2gf0g345",
+   "th": {
+    "n": "หลอด LED คละสี",
+    "s": "ใช้แสดงผลเอาต์พุต · ฿20",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F16296953%2F41084904445&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "btn2",
+   "ic": "🔘",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/1e4a033d7519661c8687ea36970e565d",
+   "th": {
+    "n": "สวิตช์กดติด–ปล่อยดับ",
+    "s": "ใช้เป็นอินพุต 0/1 · ฿12",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F237469742%2F19107955327&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "batt1",
+   "ic": "🔋",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7r98z-lqacg49nlteib4",
+   "th": {
+    "n": "รางถ่าน AA มีสวิตช์",
+    "s": "จ่ายไฟให้วงจร · ฿16",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F459630043%2F9272470228&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "microbit0",
+   "ic": "💻",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7rd60-luktott70b7y80",
+   "th": {
+    "n": "บอร์ด micro:bit V2",
+    "s": "เขียนโค้ดง่าย สำหรับนักเรียน · ฿187",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F944231623%2F24726850797&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "book_code0",
+   "ic": "📖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasd-m9ya4xfej03z10",
+   "th": {
+    "n": "หนังสือ Coding สำหรับเด็ก",
+    "s": "ปูพื้นการคิดเชิงคำนวณ · ฿90",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F2181583%2F43651428135&affiliate_id=15363340067&sub_id=logic"
+   }
+  },
+  {
+   "k": "pro10",
+   "ic": "🤖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zte-mr9znldep1xefd",
+   "th": {
+    "n": "⭐ ชุด Arduino Uno R3 Super Starter Kit",
+    "s": "ต่อยอดเป็นโค้ดดิ้ง · ฿389",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1784287029%2F56365127255&affiliate_id=15363340067&sub_id=logic"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro20",
+   "ic": "🚗",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7r98o-llfst6wmqqs495",
+   "th": {
+    "n": "⭐ ชุดรถหุ่นยนต์ Arduino",
+    "s": "โปรเจกต์ใหญ่สำหรับชมรม · ฿1,346",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F365943678%2F20583972433&affiliate_id=15363340067&sub_id=logic"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "book_code3",
+   "ic": "📘",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zti-mkamubkoxkw2bd",
+   "th": {
+    "n": "⭐ หนังสือ Coding ด้วย Scratch 3.0",
+    "s": "เรียนเขียนโปรแกรมแบบบล็อก · ฿293",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F397298787%2F46205817449&affiliate_id=15363340067&sub_id=logic"
+   },
+   "tier": "pro"
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "sim": "junior",
+ "ours": {
+  "th": [
+   {
+    "t": "Circuit Lab Junior ตัวเต็ม",
+    "d": "10 แล็บ + 13 ตัวอย่าง + เฉลย",
+    "u": "https://payhip.com/b/vU8Dj",
+    "b": "ตัวเต็ม"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Circuit Lab Junior",
+    "d": "10 labs + 13 examples + answer key",
+    "u": "https://payhip.com/b/vU8Dj",
+    "b": "Full version"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "kit0",
+   "ic": "🧰",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/cn-11134211-7ras8-m34qowg7smwy94",
+   "th": {
+    "n": "ชุดทดลองวงจรไฟฟ้าพื้นฐาน DIY",
+    "s": "ต่อหลอดไฟ–สวิตช์ได้เอง · ฿98",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1319428569%2F25838609493&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "kit1",
+   "ic": "🔦",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-82619-ml4trhxlxhjf09",
+   "th": {
+    "n": "ชุดทดลองฟิสิกส์ หลอดไฟไม้",
+    "s": "ของเล่นวิทยาศาสตร์เด็ก · ฿57",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F895354437%2F47756444296&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "batt1",
+   "ic": "🔋",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7r98z-lqacg49nlteib4",
+   "th": {
+    "n": "รางถ่าน AA มีฝาปิด+สวิตช์",
+    "s": "แหล่งจ่ายไฟปลอดภัย · ฿16",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F459630043%2F9272470228&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "clip0",
+   "ic": "🐊",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7reo5-m2nfwmypwhil1c",
+   "th": {
+    "n": "สายไฟปากจระเข้",
+    "s": "ต่อวงจรเร็ว ไม่ต้องบัดกรี · ฿15",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1094164883%2F29417772459&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "bulb0",
+   "ic": "💡",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/ec839f9eef1307c77a5ab997beffe769",
+   "th": {
+    "n": "หลอดไฟ E10 สำหรับทดลอง",
+    "s": "หลอดเล็ก 1.5–6V · ฿73",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F683538937%2F19206998915&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "motor2",
+   "ic": "🌀",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztj-mtlwob30en0q02",
+   "th": {
+    "n": "ชุดมอเตอร์ + ใบพัด DIY",
+    "s": "ทำพัดลมจิ๋วสำหรับโครงงาน · ฿14",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F604093915%2F44325922384&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "kitbig4",
+   "ic": "🧪",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8261f-mkj1wbi7ad4z0e",
+   "th": {
+    "n": "ชุดทดลองวิทยาศาสตร์เด็ก 48–80 การทดลอง",
+    "s": "ทดลองได้หลายเรื่องที่บ้าน · ฿190",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F895354437%2F52456028242&affiliate_id=15363340067&sub_id=junior"
+   }
+  },
+  {
+   "k": "book_sci2",
+   "ic": "📚",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mnnxhv9gjoqq61",
+   "th": {
+    "n": "⭐ สารานุกรมวิทยาศาสตร์ (นานมีบุ๊คส์)",
+    "s": "อ่านต่อยอดได้ทั้งครอบครัว · ฿833",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F67719803%2F45459752768&affiliate_id=15363340067&sub_id=junior"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro20",
+   "ic": "🔬",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7ras8-md3b18irkpd5c1",
+   "th": {
+    "n": "⭐ กล้องจุลทรรศน์ดิจิทัล มีจอ",
+    "s": "ส่องสิ่งเล็กๆ รอบตัว · ฿1,335",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1278779995%2F41909419185&affiliate_id=15363340067&sub_id=junior"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro30",
+   "ic": "🔭",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/3d3183a2a49a9dcfbcc9434f1c33178c",
+   "th": {
+    "n": "⭐ กล้องโทรทรรศน์ Celestron Travel Scope 70",
+    "s": "ดูดาว ดูดวงจันทร์ · ฿4,290",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F774375770%2F20307684748&affiliate_id=15363340067&sub_id=junior"
+   },
+   "tier": "pro"
+  }
+ ]
+}

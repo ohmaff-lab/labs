@@ -1,0 +1,169 @@
+{
+ "sim": "wave",
+ "ours": {
+  "th": [
+   {
+    "t": "Wave Lab ตัวเต็ม",
+    "d": "10 แล็บ + ออสซิลโลสโคป เสียงสูง–ต่ำ",
+    "u": "https://payhip.com/b/nW7Tv",
+    "b": "ตัวเต็ม"
+   },
+   {
+    "t": "ชุดซิมฟิสิกส์ 6 ตัว",
+    "d": "วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "คุ้มสุด"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Wave Lab",
+    "d": "10 labs + oscilloscope, pitch, echoes",
+    "u": "https://payhip.com/b/nW7Tv",
+    "b": "Full version"
+   },
+   {
+    "t": "Physical Science Bundle",
+    "d": "6 simulators",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "Best value"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "slinky0",
+   "ic": "🌈",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7qukx-lfzamcxxnozyef",
+   "th": {
+    "n": "สปริงสายรุ้ง",
+    "s": "ทดลองคลื่นตามยาว–ตามขวาง · ฿49",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F265377533%2F22466027848&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "slinky1",
+   "ic": "🌈",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7r98o-ll0k8uvd75nu3c",
+   "th": {
+    "n": "สปริงสายรุ้ง (ยกโหล 12 ชิ้น)",
+    "s": "พอสำหรับทั้งห้องเรียน · ฿174",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F324589592%2F22952897948&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "rope0",
+   "ic": "〰️",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztn-mipqgxhj2y2p64",
+   "th": {
+    "n": "เชือกยาว",
+    "s": "สร้างคลื่นบนเชือก · ฿103",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1699647866%2F41577578323&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "xylo1",
+   "ic": "🎶",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-823q1-moz6xu6ynfgrc4",
+   "th": {
+    "n": "ระนาดของเล่นไม้",
+    "s": "เสียงสูง–ต่ำ กับความยาว · ฿17",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1412981258%2F25289449069&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "fork0",
+   "ic": "🎵",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/f871d4bdaea4242a73d3674b139ef3ab",
+   "th": {
+    "n": "ส้อมเสียง 256/512/440 Hz",
+    "s": "ฟังความถี่เสียงจริง · ฿300",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F31547279%2F6157307260&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "kitbig3",
+   "ic": "🧪",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8259e-mv4ft69uca2uff",
+   "th": {
+    "n": "ชุดทดลองวิทยาศาสตร์สำหรับเด็ก",
+    "s": "ทดลองได้หลายเรื่อง · ฿139",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F311918370%2F55958403782&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "book_kid7",
+   "ic": "📖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasl-m94h2j4rje5c00",
+   "th": {
+    "n": "หนังสือ Why? การ์ตูนความรู้วิทยาศาสตร์",
+    "s": "อ่านสนุก เข้าใจง่าย · ฿115",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1480367412%2F29977015040&affiliate_id=15363340067&sub_id=wave"
+   }
+  },
+  {
+   "k": "pro10",
+   "ic": "📈",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztp-msuysys73ls88a",
+   "th": {
+    "n": "⭐ ออสซิลโลสโคปพกพา FNIRSI",
+    "s": "ดูรูปคลื่นจริงบนจอ · ฿5,280",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1497009867%2F45967584727&affiliate_id=15363340067&sub_id=wave"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro21",
+   "ic": "🎵",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8258j-mvzdas13msch62",
+   "th": {
+    "n": "⭐ ชุดส้อมเสียงหลายความถี่",
+    "s": "เทียบระดับเสียงได้ครบ · ฿380",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1120428126%2F26133550352&affiliate_id=15363340067&sub_id=wave"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "book_sci2",
+   "ic": "📚",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mnnxhv9gjoqq61",
+   "th": {
+    "n": "⭐ สารานุกรมวิทยาศาสตร์ (นานมีบุ๊คส์)",
+    "s": "อ่านต่อยอดได้ทั้งครอบครัว · ฿833",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F67719803%2F45459752768&affiliate_id=15363340067&sub_id=wave"
+   },
+   "tier": "pro"
+  }
+ ]
+}

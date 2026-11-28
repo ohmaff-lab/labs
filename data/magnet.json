@@ -1,0 +1,170 @@
+{
+ "sim": "magnet",
+ "ours": {
+  "th": [
+   {
+    "t": "Magnet Lab ตัวเต็ม",
+    "d": "10 แล็บ + แม่เหล็กไฟฟ้า มอเตอร์ เจนเนอเรเตอร์",
+    "u": "https://payhip.com/b/w1ZGN",
+    "b": "ตัวเต็ม"
+   },
+   {
+    "t": "ชุดซิมฟิสิกส์ 6 ตัว",
+    "d": "วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "คุ้มสุด"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Magnet Lab",
+    "d": "10 labs + electromagnets, motors",
+    "u": "https://payhip.com/b/w1ZGN",
+    "b": "Full version"
+   },
+   {
+    "t": "Physical Science Bundle",
+    "d": "6 simulators",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "Best value"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "bar1",
+   "ic": "🧲",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasj-m9grmkg1sm4p51",
+   "th": {
+    "n": "แท่งแม่เหล็กสำหรับทดลอง",
+    "s": "มีขั้ว N/S ชัดเจน · ฿17",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F145695802%2F23665294700&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "horse0",
+   "ic": "🧲",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/5919ce3d3da18cb6606e914a1d5f0e16",
+   "th": {
+    "n": "แม่เหล็กเกือกม้า (รูปตัวยู)",
+    "s": "สนามแม่เหล็กเข้มระหว่างขั้ว · ฿95",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F471776950%2F14560349402&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "filings2",
+   "ic": "✨",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7ras8-m1fb52zzjxs341",
+   "th": {
+    "n": "ผงเหล็กสำหรับทดลอง",
+    "s": "เห็นเส้นแรงแม่เหล็ก · ฿144",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F716953555%2F26164166646&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "neo0",
+   "ic": "⚫",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztq-mqwu4bjwgvlyb4",
+   "th": {
+    "n": "แม่เหล็กแรงสูงก้อนเล็ก",
+    "s": "ทดลองแรงดูด–ผลัก · ฿16",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F86478117%2F40682793150&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "bar0",
+   "ic": "🏖️",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasj-m3rikzsfg4bf12",
+   "th": {
+    "n": "ทรายแม่เหล็ก",
+    "s": "เล่นสนุกกับแม่เหล็ก · ฿35",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F19684910%2F21886286272&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "toy2",
+   "ic": "🧱",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztq-mrpl9me5fv2944",
+   "th": {
+    "n": "ตัวต่อแม่เหล็ก 3D",
+    "s": "STEM สำหรับเด็กเล็ก · ฿99",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1073079612%2F24456154376&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "compass0",
+   "ic": "🧭",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7rept-m27pmkwgvvwb27",
+   "th": {
+    "n": "เข็มทิศโลหะ",
+    "s": "หาทิศสนามแม่เหล็กโลก · ฿284",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F10599168%2F27416571402&affiliate_id=15363340067&sub_id=magnet"
+   }
+  },
+  {
+   "k": "toy1",
+   "ic": "🧱",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztk-mn3s58ef87pc72",
+   "th": {
+    "n": "⭐ ชุดบล็อกแม่เหล็กขนาดใหญ่ NIKO",
+    "s": "สร้างได้ไม่จำกัด · ฿329",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1269061031%2F50908537187&affiliate_id=15363340067&sub_id=magnet"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro20",
+   "ic": "🤖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-820l4-miwgiwaek45f4f",
+   "th": {
+    "n": "⭐ ชุดประกอบรถหุ่นยนต์แม่เหล็ก 12 in 1",
+    "s": "ประกอบเองได้หลายแบบ · ฿613",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1514826449%2F44006763340&affiliate_id=15363340067&sub_id=magnet"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro22",
+   "ic": "🔷",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rash-m9jng8sqikmp19",
+   "th": {
+    "n": "⭐ Magnetic Tiles ตัวต่อแม่เหล็ก",
+    "s": "ชุดใหญ่ เสริมจินตนาการ · ฿452",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F424502644%2F26736418186&affiliate_id=15363340067&sub_id=magnet"
+   },
+   "tier": "pro"
+  }
+ ]
+}

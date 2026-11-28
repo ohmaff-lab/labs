@@ -1,0 +1,168 @@
+{
+ "sim": "motion",
+ "ours": {
+  "th": [
+   {
+    "t": "Forces & Motion ตัวเต็ม",
+    "d": "10 แล็บ + กฎนิวตัน แรงเสียดทาน กราฟ",
+    "u": "https://payhip.com/b/2BjUC",
+    "b": "ตัวเต็ม"
+   },
+   {
+    "t": "ชุดซิมฟิสิกส์ 6 ตัว",
+    "d": "วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "คุ้มสุด"
+   }
+  ],
+  "en": [
+   {
+    "t": "Full Forces & Motion Lab",
+    "d": "10 labs + Newton's laws, friction, graphs",
+    "u": "https://payhip.com/b/2BjUC",
+    "b": "Full version"
+   },
+   {
+    "t": "Physical Science Bundle",
+    "d": "6 simulators",
+    "u": "https://payhip.com/b/Rj1aK",
+    "b": "Best value"
+   }
+  ],
+  "code": "SCIENCE20"
+ },
+ "items": [
+  {
+   "k": "stopwatch1",
+   "ic": "⏱️",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7qukw-lh9y52ef8qxoa2",
+   "th": {
+    "n": "นาฬิกาจับเวลาดิจิทัล",
+    "s": "จับเวลาวัดอัตราเร็ว · ฿109",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F421136512%2F19888701800&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "tape0",
+   "ic": "📏",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7rdw0-mcucys8mcczb39",
+   "th": {
+    "n": "ตลับเมตร 10 เมตร",
+    "s": "วัดระยะทาง · ฿32",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1420682487%2F42861015722&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "scale1",
+   "ic": "⚖️",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-7rdyx-mcful914pdht08",
+   "th": {
+    "n": "ตาชั่งสปริง (นิวตันมิเตอร์)",
+    "s": "วัดแรงเป็นนิวตัน · ฿67",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1068955166%2F42409266384&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "car1",
+   "ic": "🚚",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7r98o-lz8xgl5osnft73",
+   "th": {
+    "n": "รถของเล่นแรงเฉื่อย",
+    "s": "ทดลองแรงและการเคลื่อนที่ · ฿110",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1311541878%2F29908759508&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "cradle0",
+   "ic": "🔵",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7qul9-ljpchtx6nxahbd",
+   "th": {
+    "n": "ลูกตุ้มนิวตัน",
+    "s": "โมเมนตัมและการชน · ฿99",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F241692463%2F11057067028&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "kitbig3",
+   "ic": "🧪",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/sg-11134201-8259e-mv4ft69uca2uff",
+   "th": {
+    "n": "ชุดทดลองวิทยาศาสตร์สำหรับเด็ก",
+    "s": "ทดลองได้หลายเรื่อง · ฿139",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F311918370%2F55958403782&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "book_kid7",
+   "ic": "📖",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-7rasl-m94h2j4rje5c00",
+   "th": {
+    "n": "หนังสือ Why? การ์ตูนความรู้วิทยาศาสตร์",
+    "s": "อ่านสนุก เข้าใจง่าย · ฿115",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1480367412%2F29977015040&affiliate_id=15363340067&sub_id=motion"
+   }
+  },
+  {
+   "k": "pro10",
+   "ic": "🔵",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztd-mogipqvj1ukgbc",
+   "th": {
+    "n": "⭐ ลูกตุ้มนิวตัน Smithsonian",
+    "s": "สาธิตในห้องเรียน · ฿430",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F13188942%2F49410853637&affiliate_id=15363340067&sub_id=motion"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "pro20",
+   "ic": "⚖️",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zto-mlq6lq487tan0d",
+   "th": {
+    "n": "⭐ เครื่องชั่งดิจิทัล",
+    "s": "วัดมวลแม่นยำ · ฿299",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F494855778%2F28116245644&affiliate_id=15363340067&sub_id=motion"
+   },
+   "tier": "pro"
+  },
+  {
+   "k": "book_sci2",
+   "ic": "📚",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mnnxhv9gjoqq61",
+   "th": {
+    "n": "⭐ สารานุกรมวิทยาศาสตร์ (นานมีบุ๊คส์)",
+    "s": "อ่านต่อยอดได้ทั้งครอบครัว · ฿833",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F67719803%2F45459752768&affiliate_id=15363340067&sub_id=motion"
+   },
+   "tier": "pro"
+  }
+ ]
+}
