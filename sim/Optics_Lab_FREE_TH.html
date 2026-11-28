@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="ManiDigitalTH">
+<meta name="copyright" content="© 2026 ManiDigitalTH. Licensed for single-teacher / single-classroom use.">
+<!-- Optics Lab — Light & Lenses Simulator — © 2026 ManiDigitalTH. All rights reserved.
+     Licensed to the original purchaser for use with their own students. Do not resell, re-upload or share publicly. -->
+<title>ฟรี — Optics Lab — ซิมแสงและเลนส์</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#1f2937;--muted:#64748b;--line:#d6dde6;--accent:#2563eb;--warn:#dc2626;--board:#fbfcfd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#1e293b;color:#fff;flex-shrink:0}
+header h1{font-size:18px;margin:0 10px 0 0;font-weight:700;white-space:nowrap}
+header h1 span{color:#fbbf24}
+header .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select,input[type=number]{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 10px;cursor:pointer}
+header button,header select{background:#334155;color:#fff;border-color:#475569;font-size:13px;padding:5px 8px}
+header button:hover{background:#475569}
+header button.on{background:#f59e0b;border-color:#f59e0b;color:#1f2937}
+header .sep{width:1px;height:24px;background:#475569;margin:0 2px}
+#preset{max-width:250px}
+main{display:flex;flex:1;min-height:420px}
+#palette{width:150px;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto;flex-shrink:0}
+#palette h3,#panel h3{font-size:13px;color:var(--muted);margin:4px 2px 8px;font-weight:600}
+.pitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px 4px;text-align:center;cursor:grab;user-select:none;touch-action:none;background:#fff;font-size:13px}
+.pitem:hover{border-color:var(--accent);box-shadow:0 2px 6px rgba(37,99,235,.15)}
+.pitem canvas{display:block;margin:0 auto 2px;pointer-events:none}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--board)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+#legend:empty{display:none}
+#brand{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;cursor:pointer;user-select:none}
+#brand:hover{color:var(--accent)}
+#warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--warn);color:#fff;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap}
+#panel{width:290px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;flex-shrink:0}
+.ptitle{font-size:18px;font-weight:700;margin-bottom:10px}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:10px 12px;font-family:Consolas,"Courier New",monospace;font-size:15px;margin-bottom:12px}
+.read span:nth-child(odd){color:#94a3b8;font-family:inherit}
+.big{font-size:26px;color:#fde68a;grid-column:1/3;text-align:right}
+.ctl{margin:10px 0}
+.ctl label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ctl input[type=range]{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:3px 8px;font-size:13px}
+.chip.sel{background:#dbeafe;border-color:#2563eb}
+.help ol{padding-left:20px;margin:0;font-size:14px;line-height:1.6}
+.tip{background:#fef9c3;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px;line-height:1.5}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+button.danger{color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal .box{background:#fff;color:var(--ink);border-radius:14px;max-width:520px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+#modal h2{margin:0 0 8px;font-size:20px}
+#modal p,#modal li{font-size:14px;line-height:1.55}
+#modal .close{float:right}
+#printSheet{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;display:block}
+  header,main,#modal{display:none!important}
+  #printSheet{display:block;font-size:13px;color:#000}
+  #printSheet .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #printSheet .ph b{font-size:18px}
+  #printSheet .fields{display:flex;gap:24px;margin:8px 0 12px}
+  #printSheet .fields span{flex:1;border-bottom:1px solid #000;padding-bottom:2px}
+  #printSheet img{width:100%;border:1px solid #999}
+  #printSheet table{margin-top:10px;border-collapse:collapse}
+  #printSheet td,#printSheet th{border:1px solid #000;padding:4px 8px}
+  #printSheet .foot{margin-top:8px;font-size:10px;color:#555;text-align:right}
+}
+@media (max-width:820px){
+  main{flex-direction:column;flex:none}
+  #palette{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #palette h3{display:none}
+  .pitem{min-width:96px;margin:0}
+  #stage{height:60vh;flex:none}
+  #panel{width:auto;border-left:0;border-top:1px solid var(--line)}
+}
+
+
+#shop{width:250px;flex-shrink:0;border-left:1px solid var(--line);background:#f8fafc;display:flex;flex-direction:column;transition:width .2s}
+#shop .sbar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:#334155}
+#shop .sbar button{font-size:12px;padding:2px 8px;cursor:pointer}
+#shop iframe{flex:1;width:100%;border:0;display:none;background:#f8fafc}
+#shop.ok iframe{display:block}
+#shop .fb{padding:10px;overflow:auto;font-size:12.5px;color:#0f172a}
+#shop.ok .fb{display:none}
+#shop .fb a{display:block;background:#1e293b;color:#fff;border-radius:9px;padding:9px;margin-bottom:8px;text-decoration:none}
+#shop .fb a b{display:block}#shop .fb a span{color:#cbd5e1;font-size:11.5px}
+#shop .fb p{color:#64748b;font-size:11.5px;margin:6px 2px}
+#shop.mini{width:38px}
+#shop.mini iframe,#shop.mini .fb,#shop.mini .sbar span{display:none}
+#shop.mini .sbar{flex-direction:column;gap:6px;border-bottom:0;padding:8px 4px}
+@media (max-width:820px){#shop{width:auto;border-left:0;border-top:1px solid var(--line);height:420px}#shop.mini{height:auto;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔦 Optics<span>Lab</span></h1>
+  <div class="grp">
+    <select id="preset" title="เลือกตัวอย่าง"></select>
+    <button id="bAngles">📐 มุม</button><button id="bNormals">เส้นแนวฉาก</button><button id="bDark">🌑 ห้องมืด</button><button id="bClear">🗑 ล้างทั้งหมด</button>
+    <span class="sep"></span>
+    <button id="bSave" title="ดาวน์โหลดการตั้งค่านี้เป็นไฟล์">💾 บันทึก</button>
+    <button id="bOpen" title="เปิดไฟล์ที่บันทึกไว้">📂 เปิดไฟล์</button>
+    <button id="bPng" title="ดาวน์โหลดเป็นรูปภาพ PNG">🖼 รูปภาพ</button>
+    <button id="bPrint" title="พิมพ์พร้อมช่องชื่อ/ชั้น และค่าที่วัดได้">🖨 พิมพ์</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <aside id="palette"><h3>อุปกรณ์ (ลากไปวาง)</h3></aside>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="warn"></div>
+    <div id="legend"></div>
+    <div id="brand" title="เกี่ยวกับ &amp; สิทธิ์การใช้งาน">© ManiDigitalTH · Optics Lab</div>
+  </div>
+  <aside id="panel"></aside>
+  <aside id="shop">
+    <div class="sbar"><span>🛒 ของจริง &amp; สินค้าแนะนำ</span><button id="shopTog" title="ซ่อน / แสดง">–</button></div>
+    <iframe id="shopFrame" title="อุปกรณ์แนะนำ" referrerpolicy="no-referrer"></iframe>
+    <div class="fb" id="shopFb"></div>
+  </aside>
+</main>
+<div id="modal"><div class="box"></div></div>
+<div id="printSheet"></div>
+<script>
+/* ===== Shared shell: save / open / image / print / license — © ManiDigitalTH ===== */
+const Shell=(()=>{
+  const $=s=>document.querySelector(s);
+  let P=null;
+  const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;};
+  function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+  function snapshot(){
+    if(P.beforeSnapshot) P.beforeSnapshot();
+    const cv=$('#cv'), dpr=cv.width/cv.clientWidth||1;
+    const box=(P.contentBox&&P.contentBox())||{x:0,y:0,w:cv.clientWidth,h:cv.clientHeight};
+    const foot=26, out=document.createElement('canvas');
+    out.width=Math.round(box.w*dpr); out.height=Math.round((box.h+foot)*dpr);
+    const g=out.getContext('2d'); g.fillStyle=P.bgColor?P.bgColor():'#fbfcfd'; g.fillRect(0,0,out.width,out.height);
+    g.drawImage(cv,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,box.w*dpr,box.h*dpr);
+    g.scale(dpr,dpr); g.font='11px system-ui,sans-serif'; g.textAlign='right'; g.textBaseline='middle';
+    g.fillStyle='rgba(100,116,139,.9)'; g.fillText(P.short+' · © ManiDigitalTH',box.w-10,box.h+foot/2);
+    if(P.afterSnapshot) P.afterSnapshot();
+    return out;
+  }
+  function about(){
+    const m=$('#modal'),box=m.querySelector('.box');
+    box.innerHTML=`<button class="close" id="mClose">✕</button><h2>${P.title}</h2>
+    <p>${P.tagline} · เวอร์ชัน 1.0<br>© 2026 <b>ManiDigitalTH</b> สงวนลิขสิทธิ์</p>
+    <p><b>สิทธิ์การใช้งาน:</b> ฉบับฟรีนี้ใช้ได้ฟรีกับนักเรียนของคุณเอง (ในห้องเรียน โฮมสคูล หรือติวเตอร์) แชร์ให้นักเรียนผ่านระบบของโรงเรียนได้</p>
+    <ul><li>กรุณาอย่านำไปขายต่อหรืออัปโหลดขึ้นเว็บไซต์สาธารณะ</li>
+    <li>ต้องการใช้ทั้งกลุ่มสาระหรือทั้งโรงเรียน ติดต่อร้านเพื่อขอสิทธิ์หลายครู</li></ul>
+    <p>ใช้งานออฟไลน์ได้ใน Chrome, Edge, Firefox และ Safari ไม่ต้องสมัคร ไม่ต้องติดตั้ง ตัวซิมไม่เก็บข้อมูล ไฟล์ที่บันทึกอยู่ในเครื่องของคุณ (แถบสินค้าแนะนำด้านขวาโหลดจากเว็บของเราเมื่อออนไลน์)</p>`;
+    m.style.display='flex'; $('#mClose').onclick=()=>m.style.display='none';
+  }
+  function buildPresets(){
+    const s=$('#preset'); s.innerHTML='<option value="">📂 ตัวอย่าง…</option>'; let parent=s;
+    for(const [v,label] of P.presets){
+      if(v==='|'){ parent=document.createElement('optgroup'); parent.label=label; s.append(parent); continue; }
+      const o=document.createElement('option'); o.value=v; o.textContent=label; parent.append(o);
+    }
+    s.onchange=e=>{ if(e.target.value){ P.loadPreset(e.target.value); autosave(); } e.target.value=''; };
+  }
+  function autosave(){ try{ localStorage.setItem(P.key, JSON.stringify(P.serialize())); }catch(e){} }
+  function restore(){ try{ const s=JSON.parse(localStorage.getItem(P.key)); if(s){ P.deserialize(s); return true; } }catch(e){} return false; }
+  function init(prod){
+    P=prod; buildPresets();
+    $('#bSave').onclick=()=>download(`${P.file}-${stamp()}.json`,new Blob([JSON.stringify({app:P.file,version:1,data:P.serialize()},null,1)],{type:'application/json'}));
+    $('#bOpen').onclick=()=>$('#fileIn').click();
+    $('#fileIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader();
+      rd.onload=()=>{ try{ const s=JSON.parse(rd.result); if(!s||s.app!==P.file) throw 0; P.deserialize(s.data); autosave(); }catch(_){ alert('ขออภัย ไฟล์นี้ไม่ใช่ไฟล์ของ '+P.short); } }; rd.readAsText(f); };
+    $('#bPng').onclick=()=>snapshot().toBlob(b=>download(`${P.file}-${stamp()}.png`,b),'image/png');
+    $('#bPrint').onclick=()=>{
+      const url=snapshot().toDataURL('image/png'); const rows=(P.readings?P.readings():[]);
+      $('#printSheet').innerHTML=`<div class="ph"><b>${P.title}</b><span>${new Date().toLocaleDateString('th-TH')}</span></div>
+      <div class="fields"><span>ชื่อ:</span><span>ชั้น:</span><span>กิจกรรม:</span></div><img src="${url}" alt="">
+      ${rows.length?`<table><tr><th>ปริมาณที่วัด</th><th>ค่า</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`:''}
+      <div class="foot">${P.short} · © ManiDigitalTH</div>`;
+      const img=$('#printSheet img'), go=()=>setTimeout(()=>window.print(),50); img.complete?go():img.onload=go;
+    };
+    $('#brand').onclick=about;
+    $('#modal').onclick=e=>{ if(e.target.id==='modal') e.currentTarget.style.display='none'; };
+    if(!restore()) P.loadPreset(P.defaultPreset);
+  }
+  return {init,autosave,snapshot,$};
+})();
+</script>
+<script>
+(()=>{"use strict";
+/* Optics Lab — light, mirrors & lenses ray simulator. © 2026 ManiDigitalTH */
+const $=Shell.$, cv=$('#cv'), ctx=cv.getContext('2d');
+const SC=10;                      // px per cm
+const view={ox:0,oy:0}; const opts={angles:true,normals:true,dark:false};
+let objs=[], nid=1, sel=null, act=null, W=0,H=0,DPR=1, mouse={x:0,y:0,in:false};
+const MATS=[['อากาศ',1.00],['น้ำ',1.33],['อะคริลิก',1.49],['แก้ว',1.50],['เพชร',2.42]];const CN={red:'แดง',green:'เขียว',blue:'น้ำเงิน',white:'ขาว'};
+const COLORS={red:['#ff3b30',700],green:['#22c55e',532],blue:['#3b82f6',450],white:['#ffffff',0]};
+const SPECTRUM=[['#ff2a2a',700],['#ff8c1a',620],['#ffe11a',580],['#33dd55',530],['#1aa3ff',475],['#4f46e5',445],['#a21caf',410]];
+const TYPES={
+  laser:{name:'เลเซอร์', def:{ang:0,color:'red'}},
+  beam:{name:'ลำแสงขนาน', def:{ang:0,width:6,rays:7,color:'red'}},
+  bulb:{name:'หลอดไฟ', def:{rays:24}},
+  mirror:{name:'กระจกเงาราบ', def:{ang:90,len:12}},
+  curved:{name:'กระจกโค้ง', def:{ang:180,R:20,concave:true}},
+  block:{name:'แท่งแก้ว', def:{ang:0,w:12,h:8,n:1.5}},
+  semi:{name:'แก้วครึ่งวงกลม', def:{ang:0,r:6,n:1.5}},
+  prism:{name:'ปริซึม', def:{ang:0,size:10,n:1.5}},
+  lens:{name:'เลนส์', def:{f:10,len:14,mystery:false}},
+  object:{name:'วัตถุ (ลูกศร)', def:{h:4}},
+};
+const mk=(type,x,y,p={})=>Object.assign({id:nid++,type,x,y},JSON.parse(JSON.stringify(TYPES[type].def)),p);
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const V=(x,y)=>({x,y}), add=(a,b)=>V(a.x+b.x,a.y+b.y), sub=(a,b)=>V(a.x-b.x,a.y-b.y), mul=(a,k)=>V(a.x*k,a.y*k), dot=(a,b)=>a.x*b.x+a.y*b.y, len=a=>Math.hypot(a.x,a.y), nrm=a=>{const l=len(a)||1;return V(a.x/l,a.y/l);}, rot=(a,t)=>V(a.x*Math.cos(t)-a.y*Math.sin(t),a.x*Math.sin(t)+a.y*Math.cos(t)), perp=a=>V(-a.y,a.x);
+const dirOf=o=>V(Math.cos(rad(o.ang)),Math.sin(rad(o.ang)));
+function nLam(n,lam){ if(!lam||n<=1.0001) return n; const k=0.006*(n-1)/0.5; return n+k*(1/((lam/1000)**2)-1/(0.70**2)); }
+
+/* ===== geometry of optical parts ===== */
+function polyOf(o){ const c=V(o.x,o.y), t=rad(o.ang);
+  if(o.type==='block'){ return [[-o.w/2,-o.h/2],[o.w/2,-o.h/2],[o.w/2,o.h/2],[-o.w/2,o.h/2]].map(([x,y])=>add(c,rot(V(x,y),t))); }
+  if(o.type==='prism'){ const s=o.size, h=s*Math.sqrt(3)/2; return [[0,-2*h/3],[s/2,h/3],[-s/2,h/3]].map(([x,y])=>add(c,rot(V(x,y),t))); }
+  return null; }
+function surfaces(){
+  const S=[];
+  for(const o of objs){ const c=V(o.x,o.y);
+    if(o.type==='mirror'){ const d=dirOf(o); S.push({k:'mirror',o,a:add(c,mul(d,-o.len/2)),b:add(c,mul(d,o.len/2))}); }
+    else if(o.type==='curved'){ const f=dirOf(o), h=6, R=o.R; const C=o.concave?add(c,mul(f,R)):add(c,mul(f,-R)); const axis=o.concave?mul(f,-1):f; S.push({k:'arcm',o,C,R,axis,cmin:Math.cos(Math.asin(Math.min(1,h/R)))}); }
+    else if(o.type==='block'||o.type==='prism'){ const P=polyOf(o); const cen=mul(P.reduce((s,p)=>add(s,p),V(0,0)),1/P.length);
+      for(let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length]; let n=nrm(perp(sub(b,a))); if(dot(n,sub(mul(add(a,b),.5),cen))<0) n=mul(n,-1); S.push({k:'gseg',o,a,b,nOut:n,n:o.n}); } }
+    else if(o.type==='semi'){ const d=dirOf(o), t=perp(d); // flat edge along t through centre; arc on +d side
+      S.push({k:'gseg',o,a:add(c,mul(t,-o.r)),b:add(c,mul(t,o.r)),nOut:mul(d,-1),n:o.n}); S.push({k:'garc',o,C:c,R:o.r,axis:d,n:o.n}); }
+    else if(o.type==='lens'){ const t=V(0,1), u=V(1,0); S.push({k:'lens',o,a:add(c,mul(t,-o.len/2)),b:add(c,mul(t,o.len/2)),c,t,u,f:o.f}); }
+  }
+  return S;
+}
+function segHit(p,d,a,b){ const e=sub(b,a), den=d.x*e.y-d.y*e.x; if(Math.abs(den)<1e-12) return null; const w=sub(a,p); const t=(w.x*e.y-w.y*e.x)/den, s=(w.x*d.y-w.y*d.x)/den; return (t>1e-6&&s>=-1e-9&&s<=1+1e-9)?{t,s}:null; }
+function circHits(p,d,C,R){ const m=sub(p,C), b=dot(m,d), c=dot(m,m)-R*R, disc=b*b-c; if(disc<0) return []; const sq=Math.sqrt(disc); return [-b-sq,-b+sq].filter(t=>t>1e-6); }
+function nearest(p,d,S){ let best=null;
+  for(const s of S){
+    if(s.k==='mirror'||s.k==='gseg'||s.k==='lens'){ const h=segHit(p,d,s.a,s.b); if(h&&(!best||h.t<best.t)) best={t:h.t,s,sP:h.s}; }
+    else if(s.k==='arcm'){ for(const t of circHits(p,d,s.C,s.R)){ const q=add(p,mul(d,t)), r=mul(sub(q,s.C),1/s.R); if(dot(r,s.axis)>=s.cmin-1e-9){ if(!best||t<best.t) best={t,s}; break; } } }
+    else if(s.k==='garc'){ for(const t of circHits(p,d,s.C,s.R)){ const q=add(p,mul(d,t)), r=sub(q,s.C); if(dot(r,s.axis)>=-1e-9){ if(!best||t<best.t) best={t,s}; break; } } }
+  } return best; }
+function refractDir(d,N,n1,n2){ const ci=-dot(N,d), eta=n1/n2, k=1-eta*eta*(1-ci*ci); if(k<0) return null; return {d:nrm(add(mul(d,eta),mul(N,eta*ci-Math.sqrt(k)))),ct:Math.sqrt(k),ci}; }
+const reflectDir=(d,N)=>nrm(sub(d,mul(N,2*dot(d,N))));
+
+/* trace one ray; returns {segs:[{a,b,col,al}], hits:[...main path interactions]} */
+function trace(p,d,col,lam,S,opt={}){
+  const segs=[], hits=[]; const stack=[{p,d,al:1,depth:0,main:true}];
+  let guard=0;
+  while(stack.length&&guard++<400){ let {p,d,al,depth,main}=stack.pop();
+    for(let bounce=0;bounce<60;bounce++){
+      const h=nearest(p,d,S); if(!h){ segs.push({a:p,b:add(p,mul(d,400)),col,al}); break; }
+      const q=add(p,mul(d,h.t)); segs.push({a:p,b:q,col,al}); const s=h.s;
+      if(s.k==='mirror'){ let N=nrm(perp(sub(s.b,s.a))); if(dot(N,d)>0) N=mul(N,-1); const nd=reflectDir(d,N);
+        if(main) hits.push({type:'กระจกเงา',q,N,i:deg(Math.acos(Math.min(1,-dot(N,d)))),out:deg(Math.acos(Math.min(1,dot(N,nd)))),outLabel:'r',d,nd,kind:'reflect'}); p=q; d=nd; continue; }
+      if(s.k==='arcm'){ let N=nrm(sub(q,s.C)); const facing=s.o.concave?mul(N,-1):N; if(dot(d,facing)>0){ break; } const nd=reflectDir(d,facing);
+        if(main) hits.push({type:'กระจกโค้ง',q,N:facing,i:deg(Math.acos(Math.min(1,-dot(facing,d)))),out:deg(Math.acos(Math.min(1,dot(facing,nd)))),outLabel:'r',d,nd,kind:'reflect'}); p=q; d=nd; continue; }
+      if(s.k==='lens'){ const dn=dot(d,s.u), dt=dot(d,s.t); const hgt=dot(sub(q,s.c),s.t); const sl=dt/Math.abs(dn)-hgt/s.f; const nd=nrm(add(mul(s.u,Math.sign(dn)),mul(s.t,sl)));
+        if(main) hits.push({type:'เลนส์',q,kind:'lens',d,nd}); p=q; d=nd; if(opt.onLens) opt.onLens(q); continue; }
+      if(s.k==='gseg'||s.k==='garc'){ let nOut=s.k==='gseg'?s.nOut:nrm(sub(q,s.C)); const entering=dot(d,nOut)<0; const nG=nLam(s.n,lam); const n1=entering?1:nG, n2=entering?nG:1; const N=entering?nOut:mul(nOut,-1);
+        const r=refractDir(d,N,n1,n2); const ci=-dot(N,d); const ri=deg(Math.acos(Math.min(1,ci)));
+        if(!r){ const nd=reflectDir(d,N); if(main) hits.push({type:entering?'เข้าสู่ตัวกลาง':'ออกจากตัวกลาง',q,N,i:ri,out:ri,outLabel:'r',tir:true,d,nd,kind:'tir',n1,n2}); p=q; d=nd; continue; }
+        const ct=r.ct; const Rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2, Rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2, Rf=(Rs+Rp)/2;
+        if(opt.partial&&al*Rf>0.04&&depth<3) stack.push({p:q,d:reflectDir(d,N),al:al*Rf,depth:depth+1,main:false});
+        if(main) hits.push({type:entering?'อากาศ → ตัวกลาง':'ตัวกลาง → อากาศ',q,N,i:ri,out:deg(Math.acos(Math.min(1,ct))),outLabel:'r',d,nd:r.d,kind:'refract',n1,n2});
+        p=q; d=r.d; al=al*(1-Rf*0.5); continue; }
+    }
+  }
+  return {segs,hits};
+}
+
+/* ===== sources → rays ===== */
+function sourceRays(o){ const R=[]; const cols=o.color==='white'?SPECTRUM:[[COLORS[o.color||'red'][0],COLORS[o.color||'red'][1]]];
+  if(o.type==='laser'){ const d=dirOf(o); const p=add(V(o.x,o.y),mul(d,2.2)); cols.forEach(([c,l])=>R.push({p,d,col:c,lam:l,main:true})); }
+  if(o.type==='beam'){ const d=dirOf(o), t=perp(d); for(let i=0;i<o.rays;i++){ const off=o.rays===1?0:-o.width/2+i*o.width/(o.rays-1); const p=add(add(V(o.x,o.y),mul(t,off)),mul(d,0.6)); cols.forEach(([c,l])=>R.push({p,d,col:c,lam:l})); } }
+  if(o.type==='bulb'){ for(let i=0;i<o.rays;i++){ const a=2*Math.PI*i/o.rays; const d=V(Math.cos(a),Math.sin(a)); R.push({p:add(V(o.x,o.y),mul(d,1.3)),d,col:'#fbbf24',lam:0}); } }
+  if(o.type==='object'){ const tip=V(o.x,o.y-o.h); const L=nearestLens(o);
+    if(L){ const c=V(L.x,L.y), F1=V(L.x-L.f,L.y); const dirs=[V(1,0), nrm(sub(c,tip))]; const d3=L.f>0&&Math.abs(L.x-o.x-L.f)>0.3?(L.x-o.x>L.f?nrm(sub(F1,tip)):nrm(sub(tip,F1))):(L.f<0?nrm(sub(V(L.x-L.f,L.y),tip)):null);
+      if(d3&&d3.x>0) dirs.push(d3); dirs.forEach((d,i)=>R.push({p:tip,d,col:['#ef4444','#22c55e','#3b82f6'][i],lam:0,obj:o,lens:L})); }
+    else { for(let k=-4;k<=4;k++){ const a=rad(k*6); R.push({p:tip,d:V(Math.cos(a),Math.sin(a)),col:'#ef4444',lam:0}); } } }
+  return R; }
+function nearestLens(o){ let best=null; for(const L of objs) if(L.type==='lens'&&L.x>o.x&&Math.abs(L.y-o.y)<3){ if(!best||L.x<best.x) best=L; } return best; }
+function imageOf(o){ const L=nearestLens(o); if(!L) return null; const u=L.x-o.x, f=L.f; if(Math.abs(u-f)<1e-6) return {inf:true,L,u}; const v=u*f/(u-f); return {u,v,m:-v/u,L,x:L.x+v,h:-v/u*o.h,virtual:v<0}; }
+
+/* ===== drawing ===== */
+const toS=p=>V(p.x*SC+view.ox,p.y*SC+view.oy);
+const toW=(x,y)=>V((x-view.ox)/SC,(y-view.oy)/SC);
+function resize(){ const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1; W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); }
+new ResizeObserver(resize).observe(cv);
+let LAST={rays:[],hitsBy:new Map()};
+function compute(){ const S=surfaces(); const out=[]; const hitsBy=new Map();
+  for(const o of objs){ const rs=sourceRays(o); for(const r of rs){ const lensHits=[]; const t=trace(r.p,r.d,r.col,r.lam,S,{partial:o.type==='laser',onLens:q=>lensHits.push(q)}); out.push({...t,col:r.col,src:o,white:o.color==='white',r,lensHits});
+      if(o.type==='laser'&&(!hitsBy.has(o.id))) hitsBy.set(o.id,t.hits); } }
+  LAST={rays:out,hitsBy}; return LAST; }
+function drawGrid(){
+  ctx.fillStyle=opts.dark?'#05070d':'#fbfcfd'; ctx.fillRect(0,0,W,H);
+  const x0=Math.floor(-view.ox/SC), x1=Math.ceil((W-view.ox)/SC), y0=Math.floor(-view.oy/SC), y1=Math.ceil((H-view.oy)/SC);
+  for(let x=x0;x<=x1;x++){ if(x%5&&SC<8) continue; const s=x*SC+view.ox; ctx.strokeStyle=opts.dark?(x%10===0?'rgba(255,255,255,.10)':'rgba(255,255,255,.03)'):(x%10===0?'rgba(15,23,42,.12)':'rgba(15,23,42,.035)'); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(s+.5,0); ctx.lineTo(s+.5,H); ctx.stroke(); }
+  for(let y=y0;y<=y1;y++){ const s=y*SC+view.oy; ctx.strokeStyle=opts.dark?(y%10===0?'rgba(255,255,255,.10)':'rgba(255,255,255,.03)'):(y%10===0?'rgba(15,23,42,.12)':'rgba(15,23,42,.035)'); ctx.beginPath(); ctx.moveTo(0,s+.5); ctx.lineTo(W,s+.5); ctx.stroke(); }
+}
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawObj(o,isSel){ const c=toS(V(o.x,o.y)); ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  const selFill='rgba(37,99,235,.22)';
+  if(o.type==='laser'){ ctx.translate(c.x,c.y); ctx.rotate(rad(o.ang)); if(isSel){ ctx.fillStyle=selFill; rr(-28,-14,54,28,8); ctx.fill(); } ctx.fillStyle='#1f2937'; rr(-22,-8,40,16,4); ctx.fill(); ctx.fillStyle=COLORS[o.color][0]==='#ffffff'?'#e5e7eb':COLORS[o.color][0]; ctx.fillRect(14,-4,6,8); ctx.fillStyle='#9ca3af'; ctx.fillRect(-18,-5,10,10); }
+  else if(o.type==='beam'){ ctx.translate(c.x,c.y); ctx.rotate(rad(o.ang)); const w=o.width*SC; if(isSel){ ctx.fillStyle=selFill; rr(-16,-w/2-8,26,w+16,6); ctx.fill(); } ctx.fillStyle='#1f2937'; rr(-10,-w/2-4,14,w+8,4); ctx.fill(); ctx.fillStyle=COLORS[o.color][0]==='#ffffff'?'#e5e7eb':COLORS[o.color][0]; ctx.fillRect(2,-w/2-2,3,w+4); }
+  else if(o.type==='bulb'){ if(isSel){ ctx.fillStyle=selFill; ctx.beginPath(); ctx.arc(c.x,c.y,20,0,7); ctx.fill(); } const g=ctx.createRadialGradient(c.x,c.y,2,c.x,c.y,14); g.addColorStop(0,'#fff7cc'); g.addColorStop(1,'#fbbf24'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(c.x,c.y,12,0,7); ctx.fill(); ctx.strokeStyle='#92400e'; ctx.lineWidth=1.5; ctx.stroke(); }
+  else if(o.type==='mirror'){ ctx.translate(c.x,c.y); ctx.rotate(rad(o.ang)); const L=o.len*SC; if(isSel){ ctx.fillStyle=selFill; rr(-L/2-6,-10,L+12,20,6); ctx.fill(); } ctx.strokeStyle='#64748b'; ctx.lineWidth=1.2; for(let x=-L/2+4;x<L/2;x+=7){ ctx.beginPath(); ctx.moveTo(x,2); ctx.lineTo(x-5,8); ctx.stroke(); } ctx.strokeStyle=opts.dark?'#e2e8f0':'#0f172a'; ctx.lineWidth=3.5; ctx.beginPath(); ctx.moveTo(-L/2,0); ctx.lineTo(L/2,0); ctx.stroke(); }
+  else if(o.type==='curved'){ const f=dirOf(o), R=o.R, C=o.concave?add(V(o.x,o.y),mul(f,R)):add(V(o.x,o.y),mul(f,-R)); const axis=o.concave?mul(f,-1):f; const half=Math.asin(Math.min(1,6/R)); const a0=Math.atan2(axis.y,axis.x); const Cs=toS(C);
+    if(isSel){ ctx.strokeStyle=selFill; ctx.lineWidth=16; ctx.beginPath(); ctx.arc(Cs.x,Cs.y,R*SC,a0-half,a0+half); ctx.stroke(); }
+    ctx.strokeStyle=opts.dark?'#e2e8f0':'#0f172a'; ctx.lineWidth=3.5; ctx.beginPath(); ctx.arc(Cs.x,Cs.y,R*SC,a0-half,a0+half); ctx.stroke();
+    ctx.strokeStyle='#64748b'; ctx.lineWidth=1.2; const back=o.concave?1:-1; for(let a=a0-half+0.03;a<a0+half;a+=0.06){ const p=V(Cs.x+Math.cos(a)*R*SC,Cs.y+Math.sin(a)*R*SC); const q=V(p.x+Math.cos(a)*6*back,p.y+Math.sin(a)*6*back); ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x+Math.sin(a)*3,q.y-Math.cos(a)*3); ctx.stroke(); }
+    // focal point marker
+    const F=add(V(o.x,o.y),mul(f,o.concave?R/2:-R/2)); const Fs=toS(F); ctx.fillStyle='#7c3aed'; ctx.beginPath(); ctx.arc(Fs.x,Fs.y,3,0,7); ctx.fill(); ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('F',Fs.x,Fs.y-8); }
+  else if(o.type==='block'||o.type==='prism'||o.type==='semi'){ ctx.beginPath();
+    if(o.type==='semi'){ const d=dirOf(o); const a0=Math.atan2(d.y,d.x); ctx.arc(c.x,c.y,o.r*SC,a0-Math.PI/2,a0+Math.PI/2); ctx.closePath(); }
+    else { polyOf(o).map(toS).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); }
+    const tint=o.n>=2?'rgba(186,230,253,.45)':o.n<=1.34?'rgba(125,211,252,.35)':'rgba(165,243,252,.32)'; ctx.fillStyle=tint; ctx.fill(); ctx.strokeStyle=isSel?'#2563eb':(opts.dark?'#7dd3fc':'#0e7490'); ctx.lineWidth=isSel?3:2; ctx.stroke();
+    ctx.fillStyle=opts.dark?'#bae6fd':'#0e7490'; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.fillText('n = '+o.n.toFixed(2),c.x,c.y+(o.type==='prism'?14:4)); }
+  else if(o.type==='lens'){ const L=o.len*SC, conv=o.f>0; if(isSel){ ctx.fillStyle=selFill; rr(c.x-14,c.y-L/2-8,28,L+16,8); ctx.fill(); }
+    ctx.fillStyle=opts.dark?'rgba(125,211,252,.25)':'rgba(125,211,252,.35)'; ctx.strokeStyle=opts.dark?'#7dd3fc':'#0e7490'; ctx.lineWidth=2; ctx.beginPath();
+    if(conv){ ctx.moveTo(c.x,c.y-L/2); ctx.quadraticCurveTo(c.x+16,c.y,c.x,c.y+L/2); ctx.quadraticCurveTo(c.x-16,c.y,c.x,c.y-L/2); }
+    else { ctx.moveTo(c.x-9,c.y-L/2); ctx.lineTo(c.x+9,c.y-L/2); ctx.quadraticCurveTo(c.x+1,c.y,c.x+9,c.y+L/2); ctx.lineTo(c.x-9,c.y+L/2); ctx.quadraticCurveTo(c.x-1,c.y,c.x-9,c.y-L/2); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([4,6]); ctx.strokeStyle=opts.dark?'rgba(255,255,255,.25)':'rgba(15,23,42,.25)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(c.x-60*SC,c.y); ctx.lineTo(c.x+60*SC,c.y); ctx.stroke(); ctx.setLineDash([]);
+    if(!o.mystery){ for(const s of [-1,1]){ const F=toS(V(o.x+s*o.f,o.y)); ctx.fillStyle='#7c3aed'; ctx.beginPath(); ctx.arc(F.x,F.y,3,0,7); ctx.fill(); ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('F',F.x,F.y-8); } }
+    else { ctx.fillStyle='#7c3aed'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.fillText('?',c.x,c.y-L/2-10); } }
+  else if(o.type==='object'){ const t=toS(V(o.x,o.y-o.h)); if(isSel){ ctx.fillStyle=selFill; rr(c.x-12,t.y-10,24,c.y-t.y+18,6); ctx.fill(); } ctx.strokeStyle='#dc2626'; ctx.fillStyle='#dc2626'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(t.x,t.y+6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(t.x,t.y); ctx.lineTo(t.x-6,t.y+9); ctx.lineTo(t.x+6,t.y+9); ctx.closePath(); ctx.fill();
+    const im=imageOf(o); if(im&&!im.inf&&Math.abs(im.v)<200){ const b=toS(V(im.x,o.y)), tt=toS(V(im.x,o.y-im.h)); ctx.globalAlpha=.85; ctx.strokeStyle='#7c3aed'; ctx.fillStyle='#7c3aed'; if(im.virtual) ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(tt.x,tt.y); ctx.stroke(); ctx.setLineDash([]); const s=Math.sign(tt.y-b.y)||-1; ctx.beginPath(); ctx.moveTo(tt.x,tt.y); ctx.lineTo(tt.x-6,tt.y-9*s); ctx.lineTo(tt.x+6,tt.y-9*s); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText(im.virtual?'virtual image':'image',b.x,b.y+(s<0?14:-6)+ (s>0?0:0)); } }
+  ctx.restore(); }
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); drawGrid(); const R=compute();
+  // rays
+  ctx.save(); if(opts.dark) ctx.globalCompositeOperation='lighter'; ctx.lineCap='round';
+  for(const r of R.rays){ const white=r.white; for(const s of r.segs){ const a=toS(s.a), b=toS(s.b); const col=(!opts.dark&&r.col==='#ffffff')?'#334155':r.col;
+      ctx.strokeStyle=col; ctx.globalAlpha=Math.max(.12,s.al)*(white?(opts.dark?.75:.6):1); ctx.lineWidth=white?2:2.2; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    if(r.r.obj){ const im=imageOf(r.r.obj); if(im&&im.virtual&&r.lensHits.length){ const a=toS(r.lensHits[0]), b=toS(V(im.x,r.r.obj.y-im.h)); ctx.globalAlpha=.6; ctx.setLineDash([4,5]); ctx.strokeStyle=r.col; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.setLineDash([]); } } }
+  ctx.restore(); ctx.globalAlpha=1;
+  for(const o of objs) drawObj(o,sel===o);
+  // normals & angles for each laser's main path
+  if(opts.normals||opts.angles){ for(const [id,hits] of R.hitsBy){ for(const h of hits.slice(0,5)){ if(!h.N||(h.i<0.5&&h.kind==='refract')) continue; const q=toS(h.q); const Ns=V(h.N.x,h.N.y);
+        if(opts.normals){ ctx.setLineDash([5,4]); ctx.strokeStyle=opts.dark?'rgba(255,255,255,.55)':'rgba(15,23,42,.55)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(q.x-Ns.x*50,q.y-Ns.y*50); ctx.lineTo(q.x+Ns.x*50,q.y+Ns.y*50); ctx.stroke(); ctx.setLineDash([]); }
+        if(opts.angles){ const inc=mul(h.d,-1); const outd=h.nd; const lab=(txt,dirv,col,ref)=>{ ctx.font='bold 12px system-ui'; const w=ctx.measureText(txt).width+10; const side=Math.sign(ref.x*dirv.y-ref.y*dirv.x)||1; const pn=perp(ref); const p=V(q.x+dirv.x*58+pn.x*side*(w/2+2),q.y+dirv.y*58+pn.y*side*(w/2+2)); ctx.fillStyle=col; rr(p.x-w/2,p.y-9,w,18,5); ctx.fill(); ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,p.x,p.y+.5); };
+          const bis=(a,b)=>nrm(add(nrm(a),nrm(b)));
+          lab('i = '+h.i.toFixed(1)+'°',bis(inc,h.N),'#b45309',h.N);
+          const outN=h.kind==='refract'?mul(h.N,-1):h.N; lab('r = '+h.out.toFixed(1)+'°'+(h.tir?' TIR':''),bis(outd,outN),h.kind==='refract'?'#0e7490':'#7c3aed',outN); } } } }
+  const w=toW(mouse.x,mouse.y); $('#legend').textContent = mouse.in ? `ตำแหน่งเมาส์: x = ${w.x.toFixed(1)} cm, y = ${(-w.y).toFixed(1)} cm` : 'ตาราง: ช่องละ 1 cm · เส้นหนาทุก 10 cm';
+  $('#legend').style.background=opts.dark?'rgba(15,23,42,.8)':'rgba(255,255,255,.85)'; $('#legend').style.color=opts.dark?'#cbd5e1':'';
+}
+function frame(){ draw(); liveTick(); requestAnimationFrame(frame); }
+
+/* ===== interaction ===== */
+function hit(sx,sy){ const w=toW(sx,sy);
+  for(let i=objs.length-1;i>=0;i--){ const o=objs[i], c=V(o.x,o.y), d=sub(w,c);
+    if(o.type==='mirror'){ const u=dirOf(o); if(Math.abs(dot(d,u))<o.len/2+.5&&Math.abs(dot(d,perp(u)))<1) return o; }
+    else if(o.type==='curved'){ if(len(d)<1.6) return o; const f=dirOf(o); const C=o.concave?add(c,mul(f,o.R)):add(c,mul(f,-o.R)); if(Math.abs(len(sub(w,C))-o.R)<1&&len(d)<7) return o; }
+    else if(o.type==='block'){ const u=dirOf(o); if(Math.abs(dot(d,u))<o.w/2&&Math.abs(dot(d,perp(u)))<o.h/2) return o; }
+    else if(o.type==='prism'){ if(len(d)<o.size*0.45) return o; }
+    else if(o.type==='semi'){ if(len(d)<o.r&&dot(d,dirOf(o))>-0.5) return o; }
+    else if(o.type==='lens'){ if(Math.abs(d.x)<1.4&&Math.abs(d.y)<o.len/2) return o; }
+    else if(o.type==='object'){ if(Math.abs(d.x)<1.2&&d.y<0.5&&d.y>-o.h-0.5) return o; }
+    else if(len(d)<(o.type==='beam'?Math.max(1.5,o.width/2):2.2)) return o; }
+  return null; }
+const snap=v=>Math.round(v*2)/2;
+const rel=e=>{ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top,in:e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}; };
+cv.addEventListener('pointerdown',e=>{ const p=rel(e); mouse=p; cv.setPointerCapture?.(e.pointerId); const o=hit(p.x,p.y);
+  if(o){ objs.splice(objs.indexOf(o),1); objs.push(o); select(o); act={mode:'move',o,sx:p.x,sy:p.y,ox:o.x,oy:o.y}; } else { select(null); act={mode:'pan',sx:p.x,sy:p.y,ox:view.ox,oy:view.oy}; } });
+window.addEventListener('pointermove',e=>{ const p=rel(e); mouse=p; if(!act) return;
+  if(act.mode==='move'){ act.o.x=snap(act.ox+(p.x-act.sx)/SC); act.o.y=snap(act.oy+(p.y-act.sy)/SC); }
+  else if(act.mode==='pan'){ view.ox=act.ox+p.x-act.sx; view.oy=act.oy+p.y-act.sy; }
+  else if(act.mode==='new'){ const w=toW(p.x,p.y); act.o.x=snap(w.x); act.o.y=snap(w.y); act.inside=p.in; } });
+window.addEventListener('pointerup',()=>{ if(!act) return; const a=act; act=null; if(a.mode==='new'){ if(!a.inside){ const w=toW(W/2,H/2); a.o.x=snap(w.x); a.o.y=snap(w.y); } select(a.o); } if(a.mode!=='pan') Shell.autosave(); });
+cv.addEventListener('pointerleave',()=>{ mouse.in=false; });
+const rotatable=o=>o&&'ang' in o;
+cv.addEventListener('wheel',e=>{ if(!rotatable(sel)) return; const p=rel(e); if(hit(p.x,p.y)!==sel) return; e.preventDefault(); sel.ang=((sel.ang+(e.deltaY<0?-1:1)*(e.shiftKey?1:5))%360+360)%360; renderPanel(); Shell.autosave(); },{passive:false});
+window.addEventListener('keydown',e=>{ if(['INPUT','SELECT'].includes(e.target.tagName)) return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){ e.preventDefault(); objs=objs.filter(o=>o!==sel); select(null); Shell.autosave(); }
+  else if((e.key==='r'||e.key==='R')&&rotatable(sel)){ sel.ang=(sel.ang+15)%360; renderPanel(); Shell.autosave(); }
+  else if(e.key==='Escape') select(null); });
+
+/* palette */
+const pal=$('#palette');
+function icon(g,t){ g.save(); g.translate(55,28); g.lineCap='round';
+  if(t==='laser'){ g.fillStyle='#1f2937'; g.fillRect(-30,-8,40,16); g.fillStyle='#ff3b30'; g.fillRect(10,-4,6,8); g.strokeStyle='#ff3b30'; g.lineWidth=2; g.beginPath(); g.moveTo(16,0); g.lineTo(44,0); g.stroke(); }
+  if(t==='beam'){ g.fillStyle='#1f2937'; g.fillRect(-30,-16,10,32); g.strokeStyle='#ff3b30'; g.lineWidth=1.5; for(let y=-12;y<=12;y+=6){ g.beginPath(); g.moveTo(-20,y); g.lineTo(40,y); g.stroke(); } }
+  if(t==='bulb'){ g.fillStyle='#fbbf24'; g.beginPath(); g.arc(0,0,10,0,7); g.fill(); g.strokeStyle='#fbbf24'; for(let k=0;k<8;k++){ const a=k*Math.PI/4; g.beginPath(); g.moveTo(14*Math.cos(a),14*Math.sin(a)); g.lineTo(22*Math.cos(a),22*Math.sin(a)); g.stroke(); } }
+  if(t==='mirror'){ g.strokeStyle='#0f172a'; g.lineWidth=3.5; g.beginPath(); g.moveTo(-36,0); g.lineTo(36,0); g.stroke(); g.lineWidth=1; for(let x=-32;x<36;x+=7){ g.beginPath(); g.moveTo(x,2); g.lineTo(x-5,8); g.stroke(); } }
+  if(t==='curved'){ g.strokeStyle='#0f172a'; g.lineWidth=3.5; g.beginPath(); g.arc(-40,0,48,-0.5,0.5); g.stroke(); }
+  if(t==='block'){ g.fillStyle='rgba(165,243,252,.6)'; g.strokeStyle='#0e7490'; g.lineWidth=2; g.fillRect(-30,-16,60,32); g.strokeRect(-30,-16,60,32); }
+  if(t==='semi'){ g.fillStyle='rgba(165,243,252,.6)'; g.strokeStyle='#0e7490'; g.lineWidth=2; g.beginPath(); g.arc(-10,0,22,-Math.PI/2,Math.PI/2); g.closePath(); g.fill(); g.stroke(); }
+  if(t==='prism'){ g.fillStyle='rgba(165,243,252,.6)'; g.strokeStyle='#0e7490'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-20); g.lineTo(22,18); g.lineTo(-22,18); g.closePath(); g.fill(); g.stroke(); }
+  if(t==='lens'){ g.fillStyle='rgba(125,211,252,.5)'; g.strokeStyle='#0e7490'; g.lineWidth=2; g.beginPath(); g.moveTo(0,-22); g.quadraticCurveTo(12,0,0,22); g.quadraticCurveTo(-12,0,0,-22); g.fill(); g.stroke(); }
+  if(t==='object'){ g.strokeStyle='#dc2626'; g.fillStyle='#dc2626'; g.lineWidth=3; g.beginPath(); g.moveTo(0,20); g.lineTo(0,-14); g.stroke(); g.beginPath(); g.moveTo(0,-22); g.lineTo(-6,-12); g.lineTo(6,-12); g.fill(); }
+  g.restore(); }
+for(const t of Object.keys(TYPES)){ const d=document.createElement('div'); d.className='pitem'; const c=document.createElement('canvas'), dp=window.devicePixelRatio||1; c.width=110*dp; c.height=56*dp; c.style.width='110px'; c.style.height='56px'; const g=c.getContext('2d'); g.scale(dp,dp); icon(g,t);
+  d.append(c,Object.assign(document.createElement('div'),{textContent:TYPES[t].name})); pal.append(d);
+  d.addEventListener('pointerdown',e=>{ e.preventDefault(); const n=mk(t,-999,-999); objs.push(n); act={mode:'new',o:n,inside:false}; }); }
+
+/* ===== panel ===== */
+const panel=$('#panel');
+const HELP=`<div class="help"><h3>วิธีใช้</h3><ol>
+<li><b>ลากอุปกรณ์</b> จากแถบซ้ายมาวางบนกระดาน</li>
+<li><b>ลาก</b>อุปกรณ์เพื่อย้าย · ลากพื้นที่ว่างเพื่อเลื่อนกระดาน</li>
+<li><b>คลิก</b>อุปกรณ์เพื่อปรับค่า</li>
+<li><b>หมุน</b>: กด R (15°) เลื่อนลูกกลิ้งเมาส์บนอุปกรณ์ (5° กด Shift ค้างได้ 1°) หรือใช้แถบปรับมุม</li>
+<li><b>📐 มุม</b> แสดงมุมตกกระทบ (i) และมุมสะท้อน/มุมหักเห (r) ของเลเซอร์แต่ละเส้น</li></ol>
+<div class="tip">📏 ตารางมีช่องละ 1 cm และเส้นหนาทุก 10 cm ชี้เมาส์เพื่ออ่านตำแหน่ง</div>
+<div class="tip" style="background:#e0f2fe">📐 วัดมุมจาก<b>เส้นแนวฉาก</b>เสมอ คือเส้นประที่ตั้งฉาก 90° กับผิว</div></div>`;
+function select(o){ sel=o; renderPanel(); }
+const ctlRange=(id,label,min,max,step,val,unit='')=>`<div class="ctl"><label>${label}: <b id="${id}v">${val}${unit}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+const colorSel=o=>`<div class="ctl"><label>สี</label><div class="row">${Object.keys(COLORS).map(k=>`<button class="chip ${o.color===k?'sel':''}" data-col="${k}">${CN[k]||k}</button>`).join('')}</div></div>`;
+const matSel=o=>`<div class="ctl"><label>ตัวกลาง (ดัชนีหักเห n)</label><div class="row">${MATS.filter(m=>m[1]>1).map(([nm,n])=>`<button class="chip ${Math.abs(o.n-n)<.001?'sel':''}" data-n="${n}">${nm} ${n.toFixed(2)}</button>`).join('')}</div></div>`;
+function renderPanel(){
+  if(!sel){ panel.innerHTML=HELP; return; } const o=sel; let h='', note='';
+  if('ang' in o) h+=ctlRange('ang','มุม',0,359,1,Math.round(o.ang),'°');
+  if(o.type==='laser'){ h+=colorSel(o)+`<div class="ctl"><label>เส้นทางของเลเซอร์นี้</label><div class="read" id="hitlist" style="font-size:12.5px;display:block"></div></div>`; note='มุม 0° ชี้ไปทางขวา 90° ชี้ลง · แสงขาวประกอบด้วยแสงทุกสีของรุ้ง'; }
+  if(o.type==='beam'){ h+=ctlRange('width','ความกว้างลำแสง',2,14,1,o.width,' cm')+ctlRange('rays','จำนวนรังสี',1,15,1,o.rays)+colorSel(o); note='ลำแสงขนานเหมือนแสงจากแหล่งที่อยู่ไกลมาก เช่น ดวงอาทิตย์'; }
+  if(o.type==='bulb'){ h+=ctlRange('rays','จำนวนรังสี',8,72,4,o.rays); note='แสงจากหลอดไฟกระจายออกทุกทิศทาง'; }
+  if(o.type==='mirror'){ h+=ctlRange('len','ความยาว',4,30,1,o.len,' cm'); note='กฎการสะท้อน: มุมตกกระทบ = มุมสะท้อน โดยวัดจากเส้นแนวฉาก'; }
+  if(o.type==='curved'){ h+=ctlRange('R','รัศมีความโค้ง',10,60,1,o.R,' cm')+`<div class="row"><button class="chip ${o.concave?'sel':''}" id="cc">เว้า</button><button class="chip ${!o.concave?'sel':''}" id="cx">นูน</button></div>`; note=`ความยาวโฟกัส = รัศมี ÷ 2 = <b>${(o.R/2).toFixed(1)} cm</b> · กระจกเว้ารวมรังสีขนานที่จุดโฟกัส F กระจกนูนกระจายรังสีออก`; }
+  if(o.type==='block'){ h+=ctlRange('w','ความกว้าง',4,40,1,o.w,' cm')+ctlRange('h','ความสูง',2,20,1,o.h,' cm')+matSel(o); note='แสงเคลื่อนที่ช้าลงในแก้วและหักเหเข้าหาเส้นแนวฉาก เมื่อออกจากแก้วจะหักเหออกจากเส้นแนวฉาก'; }
+  if(o.type==='semi'){ h+=ctlRange('r','รัศมี',3,12,1,o.r,' cm')+matSel(o); note='เล็งเลเซอร์ไปที่กึ่งกลางด้านแบน รังสีที่ผ่านแนวรัศมีจะผ่านผิวโค้งโดยไม่หักเห'; }
+  if(o.type==='prism'){ h+=ctlRange('size','ขนาด',6,20,1,o.size,' cm')+matSel(o); note='แสงแต่ละสีมีดัชนีหักเหต่างกันเล็กน้อย ปริซึมจึงแยกแสงขาวเป็นสเปกตรัม (การกระจายแสง)'; }
+  if(o.type==='lens'){ h+=o.mystery?`<p class="note"><b>เลนส์ปริศนา</b> — ซ่อนความยาวโฟกัสไว้ ลองวัดหาดู!</p><div class="row"><button id="reveal">เฉลยความยาวโฟกัส</button></div>`:ctlRange('f','ความยาวโฟกัส (− = เลนส์เว้า)',-30,30,1,o.f,' cm')+ctlRange('len','ความสูงเลนส์',6,30,1,o.len,' cm'); note='เลนส์นูน (รวมแสง) มีความยาวโฟกัสเป็นบวก เลนส์เว้า (กระจายแสง) เป็นลบ · กำลังเลนส์ = 1 ÷ f (หน่วยเมตร) มีหน่วยไดออปเตอร์'; }
+  if(o.type==='object'){ h+=ctlRange('h','ความสูงวัตถุ',1,8,0.5,o.h,' cm')+`<div class="read" id="objread" style="display:block;font-size:13px"></div>`; note='ภาพ (สีม่วง) เกิดตรงที่รังสีตัดกัน ภาพเส้นประคือ<b>ภาพเสมือน</b> รังสีเพียงดูเหมือนมาจากตรงนั้น'; }
+  panel.innerHTML=`<div class="ptitle">${TYPES[o.type].name}</div>${h}<div class="row"><button class="danger" id="bDel">🗑 ลบ</button></div><p class="note">${note}</p>`;
+  $('#bDel').onclick=()=>{ objs=objs.filter(x=>x!==o); select(null); Shell.autosave(); };
+  panel.querySelectorAll('input[type=range]').forEach(el=>{ el.oninput=()=>{ o[el.id]=+el.value; const lab=$('#'+el.id+'v'); lab.textContent=el.value+(lab.textContent.replace(/^[-\d.]+/,'')); if(el.id==='R') renderPanel(); Shell.autosave(); }; });
+  panel.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{ o.color=b.dataset.col; renderPanel(); Shell.autosave(); });
+  panel.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ o.n=+b.dataset.n; renderPanel(); Shell.autosave(); });
+  const cc=$('#cc'), cx=$('#cx'); if(cc){ cc.onclick=()=>{ o.concave=true; renderPanel(); Shell.autosave(); }; cx.onclick=()=>{ o.concave=false; renderPanel(); Shell.autosave(); }; }
+  const rv=$('#reveal'); if(rv) rv.onclick=()=>{ o.mystery=false; renderPanel(); Shell.autosave(); };
+}
+function liveTick(){ if(!sel) return;
+  if(sel.type==='laser'){ const el=$('#hitlist'); if(!el) return; const hits=LAST.hitsBy.get(sel.id)||[];
+    el.innerHTML=hits.length?hits.slice(0,6).map((h,i)=>`<div>${i+1}. ${h.type}${h.kind==='lens'?'':`: i = ${h.i.toFixed(1)}°, r = ${h.out.toFixed(1)}°${h.tir?' (สะท้อนกลับหมด)':''}`}</div>`).join(''):'<div>ไม่กระทบผิวใด</div>'; }
+  if(sel.type==='object'){ const el=$('#objread'); if(!el) return; const im=imageOf(sel); el.innerHTML=im?`ระยะวัตถุ u = ${im.u.toFixed(1)} cm<br>ความยาวโฟกัสเลนส์ f = ${im.L.mystery?'?':im.L.f+' cm'}<br>${im.inf?'ภาพอยู่ที่ระยะอนันต์ (รังสีขนาน)':`ภาพ: ${im.virtual?'ภาพเสมือน หัวตั้ง':'ภาพจริง หัวกลับ'}`}`:'วางเลนส์ไว้ทางขวาของวัตถุ ในแนวเดียวกัน'; } }
+
+/* ===== toolbar ===== */
+function tg(id,key,after){ const b=$('#'+id); b.classList.toggle('on',opts[key]); b.onclick=()=>{ opts[key]=!opts[key]; b.classList.toggle('on',opts[key]); if(after) after(); Shell.autosave(); }; }
+tg('bAngles','angles'); tg('bNormals','normals'); tg('bDark','dark');
+$('#bClear').onclick=()=>{ if(objs.length&&confirm('ล้างกระดานทั้งหมด?')){ objs=[]; select(null); Shell.autosave(); } };
+function syncBtns(){ [['bAngles','angles'],['bNormals','normals'],['bDark','dark']].forEach(([id,k])=>$('#'+id).classList.toggle('on',opts[k])); }
+
+/* ===== presets ===== */
+const PRE={
+  reflect(){ objs=[mk('mirror',0,0,{ang:0,len:30}),mk('laser',-10,-6,{ang:60})]; },
+  periscope(){ objs=[mk('mirror',0,0,{ang:315,len:8}),mk('mirror',0,-20,{ang:315,len:8}),mk('laser',-16,0,{ang:0})]; },
+  block(){ objs=[mk('block',0,0,{w:24,h:10,n:1.5}),mk('laser',-6,-13,{ang:60})]; },
+  snell(){ objs=[mk('semi',0,0,{ang:30,r:8,n:1.5}),mk('laser',-16,0,{ang:0})]; },
+  critical(){ objs=[mk('semi',0,0,{ang:210,r:8,n:1.5}),mk('laser',-16,0,{ang:0})]; },
+  fibre(){ objs=[mk('block',0,0,{w:60,h:4,n:1.5}),mk('laser',-32.5,0,{ang:20})]; },
+  prism(){ objs=[mk('prism',0,0,{size:14,n:1.5}),mk('laser',-18,6,{ang:-20,color:'white'})]; opts.dark=true; },
+  convex(){ objs=[mk('lens',0,0,{f:10,len:16}),mk('beam',-20,0,{ang:0,width:10,rays:9})]; },
+  concave(){ objs=[mk('lens',0,0,{f:-10,len:16}),mk('beam',-20,0,{ang:0,width:10,rays:9})]; },
+  mystery(){ objs=[mk('lens',0,0,{f:15,len:16,mystery:true}),mk('beam',-20,0,{ang:0,width:10,rays:9})]; },
+  image(){ objs=[mk('lens',0,0,{f:10,len:18}),mk('object',-30,0,{h:4})]; },
+  magnifier(){ objs=[mk('lens',0,0,{f:10,len:18}),mk('object',-6,0,{h:3})]; },
+  mirrorfocus(){ objs=[mk('curved',10,0,{ang:180,R:30,concave:true}),mk('beam',-15,0,{ang:0,width:8,rays:9})]; },
+};
+function setInside(L,i){ // laser aimed at centre of a semicircle (flat face on the right, ang 180 → arc on the left) through the curved side, angle i to the flat face normal
+  const a=rad(i); L.ang=i; L.x=-13*Math.cos(a); L.y=-13*Math.sin(a); }
+function loadPreset(n){ opts.dark=false; opts.angles=true; opts.normals=true; objs=[]; PRE[n](); view.ox=Math.round(W/2); view.oy=Math.round(H/2); select(null); syncBtns(); Shell.autosave(); }
+
+window.__lab={objs:()=>objs,mk,loadPreset,select,opts,setInside,imageOf,view,SC,
+  hits:o=>{ compute(); return (LAST.hitsBy.get(o.id)||[]).map(h=>({type:h.type,i:h.i,out:h.out,tir:!!h.tir,kind:h.kind,q:h.q})); },
+  rays:()=>{ compute(); return LAST.rays.map(r=>({col:r.col,segs:r.segs.map(s=>({a:s.a,b:s.b}))})); }, set:a=>{objs=a;} };
+resize();
+Shell.init({title:'Optics Lab — ซิมแสงและเลนส์',short:'Optics Lab',file:'optics-lab',key:'optics-lab-v1',tagline:'ซิมแสง กระจก และเลนส์แบบโต้ตอบ',defaultPreset:'block',
+  presets:[['reflect','1. กฎการสะท้อน'],['periscope','2. กล้องเพริสโคป (กระจก 2 บาน)'],['block','3. การหักเหในแท่งแก้ว'],['snell','4. กฎของสเนลล์ (แก้วครึ่งวงกลม)'],['critical','5. มุมวิกฤตและการสะท้อนกลับหมด'],['fibre','6. เส้นใยนำแสง'],['prism','7. ปริซึมและแสงขาว'],
+    ['|','เลนส์และกระจกโค้ง'],['convex','8. จุดโฟกัสเลนส์นูน'],['concave','9. เลนส์เว้า'],['mystery','10. เลนส์ปริศนา — หา f'],['image','11. ภาพจากเลนส์นูน'],['magnifier','12. แว่นขยาย (ภาพเสมือน)'],['mirrorfocus','13. จุดโฟกัสกระจกเว้า']],
+  loadPreset, serialize:()=>({objs,opts:{...opts},view:{...view}}),
+  deserialize:d=>{ objs=d.objs.filter(o=>TYPES[o.type]).map(o=>Object.assign(mk(o.type,o.x,o.y),o)); nid=Math.max(1,...objs.map(o=>o.id+1)); Object.assign(opts,d.opts||{}); view.ox=Math.round(W/2); view.oy=Math.round(H/2); syncBtns(); select(null); },
+  bgColor:()=>opts.dark?'#05070d':'#fbfcfd',
+  readings:()=>{ compute(); const r=[]; let k=0; for(const o of objs){ if(o.type==='laser'){ k++; (LAST.hitsBy.get(o.id)||[]).slice(0,4).forEach((h,i)=>{ if(h.kind!=='lens') r.push([`เลเซอร์ ${k} ผิวที่ ${i+1} (${h.type})`,`i = ${h.i.toFixed(1)}°, r = ${h.out.toFixed(1)}°${h.tir?' TIR':''}`]); }); }
+      if(o.type==='object'){ const im=imageOf(o); if(im) r.push(['ระยะวัตถุ u',im.u.toFixed(1)+' cm']); } } return r; },
+  beforeSnapshot:()=>{ const s=sel; sel=null; mouse.in=false; draw(); sel=s; },
+  contentBox:()=>{ if(!objs.length) return null; const xs=objs.map(o=>toS(V(o.x,o.y)).x), ys=objs.map(o=>toS(V(o.x,o.y)).y); const pad=200;
+    let x0=Math.max(0,Math.min(...xs)-pad), x1=Math.min(W,Math.max(...xs)+pad), y0=Math.max(0,Math.min(...ys)-pad*.8), y1=Math.min(H,Math.max(...ys)+pad*.8); return {x:x0,y:y0,w:x1-x0,h:y1-y0}; },
+});
+renderPanel();
+requestAnimationFrame(frame);
+})();
+
+</script>
+<script>(function(){var K=3,T=13,NM='Optics Lab';function lim(){var s=document.getElementById('preset');if(!s||s.dataset.fl==='1')return;s.dataset.fl='1';var i=0,rm=[];[].slice.call(s.querySelectorAll('option')).forEach(function(o){if(!o.value)return;i++;if(i>K)rm.push(o)});rm.forEach(function(o){o.remove()});[].slice.call(s.querySelectorAll('optgroup')).forEach(function(g){if(!g.querySelector('option'))g.remove()});var g=document.createElement('optgroup');g.label='🔒 เฉพาะตัวเต็ม — อีก '+(T-K)+' ตัวอย่าง';s.appendChild(g);}
+function ban(){if(document.getElementById('__free'))return;var d=document.createElement('div');d.id='__free';d.style.cssText='position:fixed;left:166px;bottom:40px;z-index:9999;max-width:330px;background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:9px 30px 9px 12px;font:13px/1.4 Inter,Arial,sans-serif;color:#0f172a;box-shadow:0 6px 18px rgba(0,0,0,.18)';d.innerHTML='⭐ <b>ฉบับฟรี</b> · <b>'+NM+'</b> ตัวเต็มมี '+T+' ตัวอย่าง และใบงาน 10+ แล็บพร้อมเฉลย ที่ <b>payhip.com/b/KEIMe</b><span style="position:absolute;right:8px;top:4px;cursor:pointer;font-weight:700" title="ปิด">×</span>';d.lastChild.onclick=function(){d.remove()};document.body.appendChild(d);}
+function go(){lim();ban();var s=document.getElementById('preset');if(s)new MutationObserver(function(){if(!s.querySelector('optgroup[label^="🔒"]')){s.dataset.fl='';lim();}}).observe(s,{childList:true});}
+if(document.readyState==='complete')setTimeout(go,50);else window.addEventListener('load',function(){setTimeout(go,50)});})();</script>
+<script>(function(){
+var SITE="https://ohmaff-lab.github.io/labs", SIM="optics", FB="<a href=\"https://payhip.com/b/KEIMe\" target=\"_blank\" rel=\"noopener\"><b>⭐ Optics Lab ตัวเต็ม</b><span>แสง เลนส์ กระจก · ตัวอย่างครบ + ใบงานพร้อมเฉลย</span></a><a href=\"https://payhip.com/b/Rj1aK\" target=\"_blank\" rel=\"noopener\"><b>ชุดซิมฟิสิกส์ 6 ตัว</b><span>วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>";
+var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog');
+var tm=null,done=false;
+function load(){shop.classList.remove('ok'); fb.innerHTML=FB; if(!navigator.onLine)return; clearTimeout(tm);
+ fr.src=SITE+'/panel/?sim='+SIM+'&lang=th'; tm=setTimeout(function(){if(!done)shop.classList.remove('ok');},6000);}
+window.addEventListener('message',function(e){if(e.source!==fr.contentWindow)return;var m=e.data||{};
+ if(m.mdth==='ready'){done=true;clearTimeout(tm);shop.classList.add('ok');}
+ if(m.mdth==='fail'){clearTimeout(tm);shop.classList.remove('ok');}});
+function setMini(on){shop.classList.toggle('mini',on);tog.textContent=on?'🛒':'–';try{localStorage.setItem('mdth-shop-mini',on?'1':'0');}catch(_){}}
+tog.onclick=function(){setMini(!shop.classList.contains('mini'));};
+var saved=null;try{saved=localStorage.getItem('mdth-shop-mini');}catch(_){}
+setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1');
+window.addEventListener('online',function(){if(!done)load();});
+load();
+})();</script>
+</body>
+</html>

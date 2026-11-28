@@ -1,0 +1,100 @@
+{
+ "_อ่านก่อน": "ไฟล์นี้คือหลังบ้านของหน้าเว็บ แก้ข้อความ/เพิ่มซิมได้ที่นี่ ไฟล์ซิมวางในโฟลเดอร์ sim/ รูปปกในโฟลเดอร์ img/ (ชื่อ = key.jpg)",
+ "site": {
+  "title": "ห้องแล็บวิทยาศาสตร์ออนไลน์ ฟรี",
+  "lead": "ซิมวิทยาศาสตร์ภาษาไทย เล่นได้ทันทีบนเว็บ หรือดาวน์โหลดไปใช้ในห้องเรียนแบบออฟไลน์ ไม่ต้องสมัคร ไม่ต้องติดตั้ง",
+  "coupon": "SCIENCE20",
+  "shop": "https://payhip.com/ManiDigitalTH",
+  "bundle": "https://payhip.com/b/Rj1aK"
+ },
+ "sims": [
+  {
+   "key": "junior",
+   "name": "Circuit Lab Junior",
+   "th": "วงจรไฟฟ้าเบื้องต้น",
+   "desc": "ต่อถ่าน หลอดไฟ สวิตช์ มอเตอร์ เรียนรู้วงจรปิด–วงจรเปิด และไฟฟ้าลัดวงจร",
+   "level": "ประถม",
+   "subject": "ไฟฟ้า",
+   "file": "Circuit_Lab_Junior_FREE_TH.html",
+   "full": "vU8Dj",
+   "icon": "💡"
+  },
+  {
+   "key": "circuit",
+   "name": "Circuit Lab",
+   "th": "วงจรไฟฟ้า",
+   "desc": "ต่อวงจรอนุกรม–ขนาน วัดแรงดันและกระแสด้วยมิเตอร์ ตรวจกฎของโอห์ม",
+   "level": "ม.ต้น–ม.ปลาย",
+   "subject": "ไฟฟ้า",
+   "file": "Circuit_Lab_FREE_TH.html",
+   "full": "86P5V",
+   "icon": "🔋"
+  },
+  {
+   "key": "static",
+   "name": "Static Lab",
+   "th": "ไฟฟ้าสถิต",
+   "desc": "ถูลูกโป่งกับผ้า ดูการย้ายของอิเล็กตรอน แรงดูด–แรงผลักระหว่างประจุ",
+   "level": "ม.ต้น",
+   "subject": "ไฟฟ้า",
+   "file": "Static_Lab_FREE_TH.html",
+   "full": "aBlKp",
+   "icon": "⚡"
+  },
+  {
+   "key": "magnet",
+   "name": "Magnet Lab",
+   "th": "แม่เหล็กและแม่เหล็กไฟฟ้า",
+   "desc": "เส้นสนามแม่เหล็ก ผงเหล็ก เข็มทิศ ขั้วดูด–ผลัก และแม่เหล็กไฟฟ้า",
+   "level": "ม.ต้น–ม.ปลาย",
+   "subject": "แม่เหล็ก",
+   "file": "Magnet_Lab_FREE_TH.html",
+   "full": "w1ZGN",
+   "icon": "🧲"
+  },
+  {
+   "key": "optics",
+   "name": "Optics Lab",
+   "th": "แสง กระจก และเลนส์",
+   "desc": "การสะท้อน การหักเห กฎของสเนลล์ ปริซึม เลนส์นูน–เลนส์เว้า",
+   "level": "ม.ต้น–ม.ปลาย",
+   "subject": "แสง",
+   "file": "Optics_Lab_FREE_TH.html",
+   "full": "KEIMe",
+   "icon": "🔦"
+  },
+  {
+   "key": "wave",
+   "name": "Wave Lab",
+   "th": "คลื่นและเสียง",
+   "desc": "ส่วนประกอบของคลื่น ความถี่ ความยาวคลื่น ออสซิลโลสโคป และเสียงสะท้อน",
+   "level": "ม.ต้น–ม.ปลาย",
+   "subject": "คลื่น",
+   "file": "Wave_Lab_FREE_TH.html",
+   "full": "nW7Tv",
+   "icon": "〰️"
+  },
+  {
+   "key": "motion",
+   "name": "Motion Lab",
+   "th": "แรงและการเคลื่อนที่",
+   "desc": "แรงลัพธ์ กฎของนิวตัน แรงเสียดทาน กราฟระยะทาง–เวลา และอัตราเร็ว–เวลา",
+   "level": "ม.ต้น–ม.ปลาย",
+   "subject": "แรง",
+   "file": "Motion_Lab_FREE_TH.html",
+   "full": "2BjUC",
+   "icon": "🚗"
+  },
+  {
+   "key": "logic",
+   "name": "Logic Lab",
+   "th": "วงจรลอจิกเกต",
+   "desc": "เกต AND OR NOT NAND NOR XOR พร้อมตารางความจริงอัตโนมัติ",
+   "level": "ม.ปลาย",
+   "subject": "คอมพิวเตอร์",
+   "file": "Logic_Lab_FREE_TH.html",
+   "full": "QzMLy",
+   "icon": "🔌"
+  }
+ ]
+}

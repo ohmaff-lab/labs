@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="ManiDigitalTH">
+<meta name="copyright" content="© 2026 ManiDigitalTH. Licensed for single-teacher / single-classroom use.">
+<!-- Wave Lab — Waves & Sound Simulator — © 2026 ManiDigitalTH. All rights reserved.
+     Licensed to the original purchaser for use with their own students. Do not resell, re-upload or share publicly. -->
+<title>ฟรี — Wave Lab — ซิมคลื่นและเสียง</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#1f2937;--muted:#64748b;--line:#d6dde6;--accent:#2563eb;--warn:#dc2626;--board:#fbfcfd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#1e293b;color:#fff;flex-shrink:0}
+header h1{font-size:18px;margin:0 10px 0 0;font-weight:700;white-space:nowrap}
+header h1 span{color:#fbbf24}
+header .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select,input[type=number]{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 10px;cursor:pointer}
+header button,header select{background:#334155;color:#fff;border-color:#475569;font-size:13px;padding:5px 8px}
+header button:hover{background:#475569}
+header button.on{background:#f59e0b;border-color:#f59e0b;color:#1f2937}
+header .sep{width:1px;height:24px;background:#475569;margin:0 2px}
+#preset{max-width:250px}
+main{display:flex;flex:1;min-height:420px}
+#palette{width:150px;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto;flex-shrink:0}
+#palette h3,#panel h3{font-size:13px;color:var(--muted);margin:4px 2px 8px;font-weight:600}
+.pitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px 4px;text-align:center;cursor:grab;user-select:none;touch-action:none;background:#fff;font-size:13px}
+.pitem:hover{border-color:var(--accent);box-shadow:0 2px 6px rgba(37,99,235,.15)}
+.pitem canvas{display:block;margin:0 auto 2px;pointer-events:none}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--board)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+#legend:empty{display:none}
+#brand{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;cursor:pointer;user-select:none}
+#brand:hover{color:var(--accent)}
+#warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--warn);color:#fff;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap}
+#panel{width:290px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;flex-shrink:0}
+.ptitle{font-size:18px;font-weight:700;margin-bottom:10px}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:10px 12px;font-family:Consolas,"Courier New",monospace;font-size:15px;margin-bottom:12px}
+.read span:nth-child(odd){color:#94a3b8;font-family:inherit}
+.big{font-size:26px;color:#fde68a;grid-column:1/3;text-align:right}
+.ctl{margin:10px 0}
+.ctl label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ctl input[type=range]{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:3px 8px;font-size:13px}
+.chip.sel{background:#dbeafe;border-color:#2563eb}
+.help ol{padding-left:20px;margin:0;font-size:14px;line-height:1.6}
+.tip{background:#fef9c3;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px;line-height:1.5}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+button.danger{color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal .box{background:#fff;color:var(--ink);border-radius:14px;max-width:520px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+#modal h2{margin:0 0 8px;font-size:20px}
+#modal p,#modal li{font-size:14px;line-height:1.55}
+#modal .close{float:right}
+#printSheet{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;display:block}
+  header,main,#modal{display:none!important}
+  #printSheet{display:block;font-size:13px;color:#000}
+  #printSheet .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #printSheet .ph b{font-size:18px}
+  #printSheet .fields{display:flex;gap:24px;margin:8px 0 12px}
+  #printSheet .fields span{flex:1;border-bottom:1px solid #000;padding-bottom:2px}
+  #printSheet img{width:100%;border:1px solid #999}
+  #printSheet table{margin-top:10px;border-collapse:collapse}
+  #printSheet td,#printSheet th{border:1px solid #000;padding:4px 8px}
+  #printSheet .foot{margin-top:8px;font-size:10px;color:#555;text-align:right}
+}
+@media (max-width:820px){
+  main{flex-direction:column;flex:none}
+  #palette{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #palette h3{display:none}
+  .pitem{min-width:96px;margin:0}
+  #stage{height:60vh;flex:none}
+  #panel{width:auto;border-left:0;border-top:1px solid var(--line)}
+}
+
+
+#shop{width:250px;flex-shrink:0;border-left:1px solid var(--line);background:#f8fafc;display:flex;flex-direction:column;transition:width .2s}
+#shop .sbar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:#334155}
+#shop .sbar button{font-size:12px;padding:2px 8px;cursor:pointer}
+#shop iframe{flex:1;width:100%;border:0;display:none;background:#f8fafc}
+#shop.ok iframe{display:block}
+#shop .fb{padding:10px;overflow:auto;font-size:12.5px;color:#0f172a}
+#shop.ok .fb{display:none}
+#shop .fb a{display:block;background:#1e293b;color:#fff;border-radius:9px;padding:9px;margin-bottom:8px;text-decoration:none}
+#shop .fb a b{display:block}#shop .fb a span{color:#cbd5e1;font-size:11.5px}
+#shop .fb p{color:#64748b;font-size:11.5px;margin:6px 2px}
+#shop.mini{width:38px}
+#shop.mini iframe,#shop.mini .fb,#shop.mini .sbar span{display:none}
+#shop.mini .sbar{flex-direction:column;gap:6px;border-bottom:0;padding:8px 4px}
+@media (max-width:820px){#shop{width:auto;border-left:0;border-top:1px solid var(--line);height:420px}#shop.mini{height:auto;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>〰️ Wave<span>Lab</span></h1>
+  <div class="grp">
+    <select id="preset" title="เลือกตัวอย่าง"></select>
+    <button id="bRun" class="on">⏸ หยุด</button><button id="bSound">🔇 เสียง: ปิด</button><button id="bRuler" class="on">📏 ไม้บรรทัด</button>
+    <span class="sep"></span>
+    <button id="bSave" title="ดาวน์โหลดการตั้งค่านี้เป็นไฟล์">💾 บันทึก</button>
+    <button id="bOpen" title="เปิดไฟล์ที่บันทึกไว้">📂 เปิดไฟล์</button>
+    <button id="bPng" title="ดาวน์โหลดเป็นรูปภาพ PNG">🖼 รูปภาพ</button>
+    <button id="bPrint" title="พิมพ์พร้อมช่องชื่อ/ชั้น และค่าที่วัดได้">🖨 พิมพ์</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="warn"></div>
+    <div id="legend"></div>
+    <div id="brand" title="เกี่ยวกับ &amp; สิทธิ์การใช้งาน">© ManiDigitalTH · Wave Lab</div>
+  </div>
+  <aside id="panel"></aside>
+  <aside id="shop">
+    <div class="sbar"><span>🛒 ของจริง &amp; สินค้าแนะนำ</span><button id="shopTog" title="ซ่อน / แสดง">–</button></div>
+    <iframe id="shopFrame" title="อุปกรณ์แนะนำ" referrerpolicy="no-referrer"></iframe>
+    <div class="fb" id="shopFb"></div>
+  </aside>
+</main>
+<div id="modal"><div class="box"></div></div>
+<div id="printSheet"></div>
+<script>
+/* ===== Shared shell: save / open / image / print / license — © ManiDigitalTH ===== */
+const Shell=(()=>{
+  const $=s=>document.querySelector(s);
+  let P=null;
+  const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;};
+  function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+  function snapshot(){
+    if(P.beforeSnapshot) P.beforeSnapshot();
+    const cv=$('#cv'), dpr=cv.width/cv.clientWidth||1;
+    const box=(P.contentBox&&P.contentBox())||{x:0,y:0,w:cv.clientWidth,h:cv.clientHeight};
+    const foot=26, out=document.createElement('canvas');
+    out.width=Math.round(box.w*dpr); out.height=Math.round((box.h+foot)*dpr);
+    const g=out.getContext('2d'); g.fillStyle=P.bgColor?P.bgColor():'#fbfcfd'; g.fillRect(0,0,out.width,out.height);
+    g.drawImage(cv,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,box.w*dpr,box.h*dpr);
+    g.scale(dpr,dpr); g.font='11px system-ui,sans-serif'; g.textAlign='right'; g.textBaseline='middle';
+    g.fillStyle='rgba(100,116,139,.9)'; g.fillText(P.short+' · © ManiDigitalTH',box.w-10,box.h+foot/2);
+    if(P.afterSnapshot) P.afterSnapshot();
+    return out;
+  }
+  function about(){
+    const m=$('#modal'),box=m.querySelector('.box');
+    box.innerHTML=`<button class="close" id="mClose">✕</button><h2>${P.title}</h2>
+    <p>${P.tagline} · เวอร์ชัน 1.0<br>© 2026 <b>ManiDigitalTH</b> สงวนลิขสิทธิ์</p>
+    <p><b>สิทธิ์การใช้งาน:</b> ฉบับฟรีนี้ใช้ได้ฟรีกับนักเรียนของคุณเอง (ในห้องเรียน โฮมสคูล หรือติวเตอร์) แชร์ให้นักเรียนผ่านระบบของโรงเรียนได้</p>
+    <ul><li>กรุณาอย่านำไปขายต่อหรืออัปโหลดขึ้นเว็บไซต์สาธารณะ</li>
+    <li>ต้องการใช้ทั้งกลุ่มสาระหรือทั้งโรงเรียน ติดต่อร้านเพื่อขอสิทธิ์หลายครู</li></ul>
+    <p>ใช้งานออฟไลน์ได้ใน Chrome, Edge, Firefox และ Safari ไม่ต้องสมัคร ไม่ต้องติดตั้ง ตัวซิมไม่เก็บข้อมูล ไฟล์ที่บันทึกอยู่ในเครื่องของคุณ (แถบสินค้าแนะนำด้านขวาโหลดจากเว็บของเราเมื่อออนไลน์)</p>`;
+    m.style.display='flex'; $('#mClose').onclick=()=>m.style.display='none';
+  }
+  function buildPresets(){
+    const s=$('#preset'); s.innerHTML='<option value="">📂 ตัวอย่าง…</option>'; let parent=s;
+    for(const [v,label] of P.presets){
+      if(v==='|'){ parent=document.createElement('optgroup'); parent.label=label; s.append(parent); continue; }
+      const o=document.createElement('option'); o.value=v; o.textContent=label; parent.append(o);
+    }
+    s.onchange=e=>{ if(e.target.value){ P.loadPreset(e.target.value); autosave(); } e.target.value=''; };
+  }
+  function autosave(){ try{ localStorage.setItem(P.key, JSON.stringify(P.serialize())); }catch(e){} }
+  function restore(){ try{ const s=JSON.parse(localStorage.getItem(P.key)); if(s){ P.deserialize(s); return true; } }catch(e){} return false; }
+  function init(prod){
+    P=prod; buildPresets();
+    $('#bSave').onclick=()=>download(`${P.file}-${stamp()}.json`,new Blob([JSON.stringify({app:P.file,version:1,data:P.serialize()},null,1)],{type:'application/json'}));
+    $('#bOpen').onclick=()=>$('#fileIn').click();
+    $('#fileIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader();
+      rd.onload=()=>{ try{ const s=JSON.parse(rd.result); if(!s||s.app!==P.file) throw 0; P.deserialize(s.data); autosave(); }catch(_){ alert('ขออภัย ไฟล์นี้ไม่ใช่ไฟล์ของ '+P.short); } }; rd.readAsText(f); };
+    $('#bPng').onclick=()=>snapshot().toBlob(b=>download(`${P.file}-${stamp()}.png`,b),'image/png');
+    $('#bPrint').onclick=()=>{
+      const url=snapshot().toDataURL('image/png'); const rows=(P.readings?P.readings():[]);
+      $('#printSheet').innerHTML=`<div class="ph"><b>${P.title}</b><span>${new Date().toLocaleDateString('th-TH')}</span></div>
+      <div class="fields"><span>ชื่อ:</span><span>ชั้น:</span><span>กิจกรรม:</span></div><img src="${url}" alt="">
+      ${rows.length?`<table><tr><th>ปริมาณที่วัด</th><th>ค่า</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`:''}
+      <div class="foot">${P.short} · © ManiDigitalTH</div>`;
+      const img=$('#printSheet img'), go=()=>setTimeout(()=>window.print(),50); img.complete?go():img.onload=go;
+    };
+    $('#brand').onclick=about;
+    $('#modal').onclick=e=>{ if(e.target.id==='modal') e.currentTarget.style.display='none'; };
+    if(!restore()) P.loadPreset(P.defaultPreset);
+  }
+  return {init,autosave,snapshot,$};
+})();
+</script>
+<script>
+(()=>{"use strict";
+/* Wave Lab — waves & sound simulator. © 2026 ManiDigitalTH */
+const $=Shell.$, cv=$('#cv'), ctx=cv.getContext('2d');
+const S={mode:'string',
+  str:{f:1,A:10,v:2,longit:false},
+  scope:{f:440,vol:100,wave:'sine',tb:1,two:false,f2:444,mystery:''},
+  echo:{medium:'air',d:170}};
+const MYST={A:250,B:400,C:1000};
+const MEDIA={air:['อากาศ',343],water:['น้ำ',1480],steel:['เหล็กกล้า',5960]};const WFN={sine:'ไซน์',square:'สี่เหลี่ยม',triangle:'สามเหลี่ยม',sawtooth:'ฟันเลื่อย'};
+const TBS=[0.1,0.2,0.5,1,2,5,10,20,50];
+const opts={running:true,sound:false,ruler:true};
+let t=0, W=0,H=0,DPR=1, last=performance.now();
+let pulse=null; // echo animation {t0, done, tEcho}
+
+function resize(){ const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1; W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); }
+new ResizeObserver(resize).observe(cv);
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+const freq=()=>S.scope.mystery?MYST[S.scope.mystery]:S.scope.f;
+
+/* ===== string wave ===== */
+const LEN=4; // metres shown
+function disp(x){ const s=S.str, lam=s.v/s.f; if(x>s.v*t) return 0; return s.A*Math.sin(2*Math.PI*(s.f*t - x/lam)); }
+function drawString(){
+  const s=S.str; const x0=120, x1=W-260, k=(x1-x0)/LEN; const cy=H*0.42; const vk=Math.min(4.5,(H*0.3)/Math.max(10,s.A)); // px per cm vertically
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0f172a'; ctx.font='bold 14px system-ui'; ctx.textAlign='left'; ctx.fillText(s.longit?'คลื่นตามยาว (แบบเสียง): อนุภาคสั่นไปมาในแนวเดียวกับคลื่น':'คลื่นตามขวางบนเชือก: อนุภาคสั่นขึ้นลง',16,24);
+  // vibrator
+  ctx.fillStyle='#334155'; rr(x0-46,cy-26,36,52,6); ctx.fill(); ctx.fillStyle='#fbbf24'; ctx.fillRect(x0-10,cy-3+(s.longit?0:-disp(0)*vk*0),10,6);
+  if(!s.longit){
+    if(opts.ruler){ // amplitude ruler
+      ctx.strokeStyle='#94a3b8'; ctx.lineWidth=1; ctx.font='11px system-ui'; ctx.textAlign='right'; ctx.fillStyle='#64748b';
+      const top=Math.ceil(s.A/5)*5+5; for(let c=-top;c<=top;c+=5){ const y=cy-c*vk; ctx.beginPath(); ctx.moveTo(x0-4,y); ctx.lineTo(x1,y); ctx.strokeStyle=c===0?'#94a3b8':'rgba(148,163,184,.25)'; ctx.stroke(); if(c%10===0) ctx.fillText(c+' cm',x0-52,y+4); } }
+    ctx.strokeStyle='#2563eb'; ctx.lineWidth=3; ctx.beginPath(); for(let i=0;i<=600;i++){ const x=LEN*i/600, y=cy-disp(x)*vk; i?ctx.lineTo(x0+x*k,y):ctx.moveTo(x0,y); } ctx.stroke();
+    ctx.fillStyle='#1e40af'; for(let x=0;x<=LEN+1e-9;x+=0.1){ ctx.beginPath(); ctx.arc(x0+x*k,cy-disp(x)*vk,2.4,0,7); ctx.fill(); }
+    ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.arc(x0+1*k,cy-disp(1)*vk,6,0,7); ctx.fill(); ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText('จุดที่ระยะ 1 m',x0+k,cy+ (s.A*vk)+22);
+  } else {
+    const rows=7, dy=14, amp=s.A/100; // cm → m displacement
+    for(let r=0;r<rows;r++) for(let x=0;x<=LEN+1e-9;x+=0.04){ const dx=disp(x)/100; const px=x0+(x+dx)*k; const py=cy-(rows-1)*dy/2+r*dy; ctx.fillStyle=(Math.abs(x-1)<0.02)?'#dc2626':'#334155'; ctx.beginPath(); ctx.arc(px,py,2.3,0,7); ctx.fill(); }
+    ctx.fillStyle='#64748b'; ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText('จุดอัดแน่น = ส่วนอัด · จุดห่าง = ส่วนขยาย',W/2,cy+(rows*dy)/2+22);
+  }
+  if(opts.ruler){ const ry=H*0.78; ctx.strokeStyle='#334155'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x0,ry); ctx.lineTo(x1,ry); ctx.stroke(); ctx.font='11px system-ui'; ctx.fillStyle='#334155'; ctx.textAlign='center';
+    for(let i=0;i<=LEN*10;i++){ const x=x0+i/10*k; const big=i%10===0, mid=i%5===0; ctx.beginPath(); ctx.moveTo(x,ry); ctx.lineTo(x,ry+(big?14:mid?10:6)); ctx.stroke(); if(big||mid) ctx.fillText((i/10).toFixed(1)+' m',x,ry+26); } }
+  readout([['เวลา',t.toFixed(2)+' s'],['ความถี่',s.f+' Hz'],['แอมพลิจูด',s.A+' cm'],['อัตราเร็วคลื่น',s.v+' m/s']]);
+}
+/* ===== oscilloscope ===== */
+function wf(type,ph){ const p=ph-Math.floor(ph); switch(type){ case 'square':return p<0.5?1:-1; case 'triangle':return p<0.25?4*p:p<0.75?2-4*p:4*p-4; case 'sawtooth':return p<0.5?2*p:2*p-2; default:return Math.sin(2*Math.PI*p);} }
+function scopeY(tm){ const s=S.scope, a=s.vol/100*3; if(s.two) return a/2*(wf(s.wave,freq()*tm)+wf(s.wave,s.f2*tm)); return a*wf(s.wave,freq()*tm); }
+function drawScope(){
+  ctx.fillStyle='#e2e8f0'; ctx.fillRect(0,0,W,H);
+  const w=Math.min(W-320,(H-140)*1.25), h=w*0.8, x0=50, y0=60;
+  ctx.fillStyle='#1e293b'; rr(x0-18,y0-18,w+36,h+36,16); ctx.fill(); ctx.fillStyle='#04120a'; ctx.fillRect(x0,y0,w,h);
+  ctx.strokeStyle='rgba(74,222,128,.18)'; ctx.lineWidth=1; for(let i=0;i<=10;i++){ ctx.beginPath(); ctx.moveTo(x0+w*i/10,y0); ctx.lineTo(x0+w*i/10,y0+h); ctx.stroke(); } for(let j=0;j<=8;j++){ ctx.beginPath(); ctx.moveTo(x0,y0+h*j/8); ctx.lineTo(x0+w,y0+h*j/8); ctx.stroke(); }
+  ctx.strokeStyle='rgba(74,222,128,.4)'; for(let i=0;i<=50;i++){ const x=x0+w*i/50; ctx.beginPath(); ctx.moveTo(x,y0+h/2-3); ctx.lineTo(x,y0+h/2+3); ctx.stroke(); } for(let j=0;j<=40;j++){ const y=y0+h*j/40; ctx.beginPath(); ctx.moveTo(x0+w/2-3,y); ctx.lineTo(x0+w/2+3,y); ctx.stroke(); }
+  const s=S.scope, span=s.tb*10/1000; // seconds across screen
+  // trigger: start at a rising zero crossing so the trace is stable
+  const off=opts.running?0:0; const N=Math.max(1200,Math.min(6000,Math.round(w*4)));
+  ctx.strokeStyle='#4ade80'; ctx.lineWidth=2.2; ctx.shadowColor='#22c55e'; ctx.shadowBlur=8; ctx.beginPath();
+  for(let i=0;i<=N;i++){ const tm=off+span*i/N; const y=y0+h/2-scopeY(tm)*h/8; const x=x0+w*i/N; i?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); ctx.shadowBlur=0;
+  ctx.fillStyle='#94a3b8'; ctx.font='13px system-ui'; ctx.textAlign='left'; ctx.fillText(`ฐานเวลา: ${s.tb} ms ต่อช่อง`,x0,y0+h+44); ctx.textAlign='right'; ctx.fillText(`1 ช่อง = 1 ตารางใหญ่`,x0+w,y0+h+44);
+  ctx.fillStyle='#0f172a'; ctx.font='bold 14px system-ui'; ctx.textAlign='left'; ctx.fillText('ออสซิลโลสโคป — สัญญาณเสียงจากไมโครโฟน',16,26);
+  const fdisp=s.mystery?'?':freq()+' Hz'; const rows=[['ความถี่',fdisp],['ระดับเสียง',s.vol+' %'],['ความดัง',(s.vol>0?(20*Math.log10(s.vol/100)).toFixed(1):'−∞')+' dB'],['รูปคลื่น',WFN[s.wave]||s.wave]]; if(s.two) rows.splice(1,0,['เสียงที่ 2',s.f2+' Hz']);
+  readout(rows);
+}
+/* ===== echo ===== */
+function drawEcho(){
+  const e=S.echo, v=MEDIA[e.medium][1], tEcho=2*e.d/v;
+  const col={air:'#e0f2fe',water:'#bfdbfe',steel:'#e5e7eb'}[e.medium]; ctx.fillStyle=col; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#0f172a'; ctx.font='bold 14px system-ui'; ctx.textAlign='left'; ctx.fillText(`เสียงสะท้อน: เสียงเดินทางผ่าน${MEDIA[e.medium][0]}ไปกระทบผนังแล้วกลับมา`,16,26);
+  const x0=110, x1=W-90, cy=H*0.48; const k=(x1-x0)/e.d;
+  ctx.fillStyle='#475569'; ctx.fillRect(x1,cy-120,26,240); ctx.fillStyle='#334155'; for(let y=cy-120;y<cy+120;y+=16){ ctx.fillRect(x1+(Math.floor((y-cy)/16)%2?0:13),y,13,1.5); }
+  ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.arc(x0-50,cy-40,14,0,7); ctx.fill(); ctx.fillRect(x0-56,cy-26,12,50); // person
+  ctx.fillStyle='#334155'; rr(x0-30,cy-14,30,28,5); ctx.fill(); // speaker/mic
+  ctx.strokeStyle='#64748b'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x0,cy+150); ctx.lineTo(x1,cy+150); ctx.stroke(); ctx.fillStyle='#334155'; ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText(`ระยะถึงผนัง = ${e.d} m`,(x0+x1)/2,cy+170);
+  for(const xx of [x0,x1]){ ctx.beginPath(); ctx.moveTo(xx,cy+144); ctx.lineTo(xx,cy+156); ctx.stroke(); }
+  let msg='กด 👏 ตบมือ ที่แผงด้านขวาเพื่อส่งพัลส์เสียง';
+  if(pulse){ const el=(performance.now()-pulse.t0)/1000; const slow=Math.max(1,1.8/tEcho*2); const tr=el/slow; // real seconds elapsed in the sim
+    const dist=v*tr; let px, dir=1; if(dist<=e.d){ px=x0+dist*k; } else if(dist<=2*e.d){ px=x1-(dist-e.d)*k; dir=-1; } else px=null;
+    if(px!==null){ ctx.strokeStyle='#dc2626'; ctx.lineWidth=3; for(let i=0;i<3;i++){ ctx.globalAlpha=1-i*0.3; ctx.beginPath(); ctx.arc(px-dir*i*10,cy,40-i*6,dir>0?-0.7:Math.PI-0.7,dir>0?0.7:Math.PI+0.7); ctx.stroke(); } ctx.globalAlpha=1;
+      msg=`พัลส์กำลังเดินทาง… t = ${Math.min(tr,tEcho).toFixed(3)} s`; }
+    else { msg=`ได้ยินเสียงสะท้อนหลัง ${tEcho.toFixed(3)} s`; pulse.done=true; } }
+  ctx.fillStyle='#0f172a'; ctx.font='bold 16px system-ui'; ctx.textAlign='center'; ctx.fillText(msg,W/2,70);
+  readout([['ตัวกลาง',MEDIA[e.medium][0]],['ระยะทาง',e.d+' m'],['เวลาสะท้อน',pulse&&pulse.done?tEcho.toFixed(3)+' s':'—']]);
+}
+function readout(rows){ const w=230, x=W-w-14, y=40; ctx.fillStyle='rgba(15,23,42,.9)'; rr(x,y,w,16+rows.length*20,10); ctx.fill(); ctx.font='13px Consolas,monospace';
+  rows.forEach(([n,v],i)=>{ ctx.textAlign='left'; ctx.fillStyle='#94a3b8'; ctx.fillText(n,x+10,y+22+i*20); ctx.textAlign='right'; ctx.fillStyle='#a7f3d0'; ctx.fillText(v,x+w-10,y+22+i*20); }); }
+function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); if(S.mode==='string') drawString(); else if(S.mode==='scope') drawScope(); else drawEcho(); }
+function frame(now){ const dt=Math.min(0.05,(now-last)/1000); last=now; if(opts.running&&S.mode==='string') t+=dt; draw(); requestAnimationFrame(frame); }
+
+/* ===== audio ===== */
+let AC=null, osc=[], gain=null;
+function audio(){ const want=opts.sound&&S.mode==='scope';
+  if(!want){ if(gain&&AC) gain.gain.setTargetAtTime(0,AC.currentTime,0.02); return; }
+  try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); gain=AC.createGain(); gain.gain.value=0; gain.connect(AC.destination); }
+    if(AC.state==='suspended') AC.resume();
+    const s=S.scope, need=s.two?2:1; while(osc.length<need){ const o=AC.createOscillator(); o.connect(gain); o.start(); osc.push(o); } while(osc.length>need){ const o=osc.pop(); o.stop(); o.disconnect(); }
+    osc[0].type=s.wave; osc[0].frequency.setTargetAtTime(freq(),AC.currentTime,0.01); if(s.two){ osc[1].type=s.wave; osc[1].frequency.setTargetAtTime(s.f2,AC.currentTime,0.01); }
+    const base=s.wave==='square'||s.wave==='sawtooth'?0.06:0.12; gain.gain.setTargetAtTime(base*(s.vol/100)**2/(s.two?1.6:1),AC.currentTime,0.03);
+  }catch(e){} }
+
+/* ===== panel ===== */
+const panel=$('#panel');
+const chip=(attr,val,label,on)=>`<button class="chip ${on?'sel':''}" data-${attr}="${val}">${label}</button>`;
+function range(id,label,min,max,step,val,unit){ return `<div class="ctl"><label>${label}: <b id="${id}v">${val}${unit}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`; }
+function renderPanel(){
+  let h=`<div class="ctl"><label>โหมด</label><div class="row">${chip('mode','string','〰 คลื่นบนเชือก',S.mode==='string')}${chip('mode','scope','🔊 ออสซิลโลสโคป',S.mode==='scope')}${chip('mode','echo','📣 เสียงสะท้อน',S.mode==='echo')}</div></div>`;
+  if(S.mode==='string'){ const s=S.str;
+    h+=range('sf','ความถี่',0.25,3,0.25,s.f,' Hz')+range('sA','แอมพลิจูด',2,20,1,s.A,' cm')+range('sv','อัตราเร็วคลื่น (ความตึงเชือก)',0.5,4,0.5,s.v,' m/s')+
+      `<div class="ctl"><label>ชนิดคลื่น</label><div class="row">${chip('long','0','ตามขวาง',!s.longit)}${chip('long','1','ตามยาว',s.longit)}</div></div><div class="row"><button id="restart">⟲ เริ่มคลื่นใหม่</button></div>
+      <p class="note">กดหยุดคลื่น (แถบด้านบน) แล้วใช้ไม้บรรทัดวัด<b>ความยาวคลื่น</b> คือระยะระหว่างสันคลื่นที่อยู่ติดกัน ดูจุดสีแดงเพื่อจับเวลาการสั่นครบ 1 รอบ (<b>คาบ</b>)</p>`; }
+  if(S.mode==='scope'){ const s=S.scope;
+    h+=(s.mystery?`<p class="note"><b>เสียงปริศนา ${s.mystery}</b> — ซ่อนความถี่ไว้ ลองวัดจากหน้าจอ!</p>`:range('cf','ความถี่ (Hz)',20,2000,1,s.f,' Hz')+`<div class="row">${[100,200,256,440,500,1000].map(f=>chip('fq',f,f+' Hz',s.f===f)).join('')}</div>`)+
+      `<div class="ctl"><label>เสียงปริศนา</label><div class="row">${chip('my','','ปิด',!s.mystery)}${['A','B','C'].map(m=>chip('my',m,m,s.mystery===m)).join('')}</div></div>`+
+      range('cvol','ระดับเสียง',0,100,5,s.vol,' %')+`<div class="ctl"><label>รูปคลื่น</label><div class="row">${['sine','square','triangle','sawtooth'].map(w=>chip('wf',w,WFN[w],s.wave===w)).join('')}</div></div>`+
+      `<div class="ctl"><label>ฐานเวลา (ms ต่อช่อง)</label><div class="row">${TBS.map(tb=>chip('tb',tb,tb,s.tb===tb)).join('')}</div></div>`+
+      `<div class="ctl"><label><input type="checkbox" id="two" ${s.two?'checked':''}> เพิ่มเสียงที่ 2 (บีตส์)</label></div>`+(s.two?range('c2','เสียงที่ 2',20,2000,1,s.f2,' Hz'):'')+
+      `<p class="note">เปิด <b>🔊 เสียง</b> ที่แถบด้านบนเพื่อฟังเสียง ถ้าใช้หูฟังให้เปิดเบาๆ คาบ T = จำนวนช่องของคลื่น 1 ลูก × ฐานเวลา · ความถี่ f = 1 ÷ T</p>`; }
+  if(S.mode==='echo'){ const e=S.echo;
+    h+=`<div class="ctl"><label>ตัวกลาง</label><div class="row">${Object.entries(MEDIA).map(([k,v])=>chip('md',k,v[0],e.medium===k)).join('')}</div></div>`+range('ed','ระยะถึงผนัง',10,500,1,e.d,' m')+`<div class="row">${[17,34,85,100,170,340].map(d=>chip('dd',d,d+' m',e.d===d)).join('')}</div>
+      <div class="row" style="margin-top:12px"><button id="clap" style="font-size:16px;padding:8px 18px">👏 ตบมือ</button></div><p class="note">ภาพเคลื่อนไหวถูกทำให้ช้าลงเพื่อให้เห็นพัลส์ แต่เวลาสะท้อนที่แสดงเป็นเวลาจริง · อัตราเร็วเสียง = 2 × ระยะทาง ÷ เวลาสะท้อน</p>`; }
+  panel.innerHTML=`<div class="ptitle">Wave Lab</div>${h}`;
+  const bind=(id,fn)=>{ const el=$('#'+id); if(el) el.oninput=()=>{ fn(+el.value); const lab=$('#'+id+'v'); lab.textContent=el.value+lab.textContent.replace(/^[-\d.]+/,''); audio(); Shell.autosave(); }; };
+  bind('sf',v=>S.str.f=v); bind('sA',v=>S.str.A=v); bind('sv',v=>S.str.v=v); bind('cf',v=>S.scope.f=v); bind('cvol',v=>S.scope.vol=v); bind('c2',v=>S.scope.f2=v); bind('ed',v=>{S.echo.d=v; pulse=null;});
+  const on=(attr,fn)=>panel.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{ fn(b.dataset[attr]); renderPanel(); audio(); Shell.autosave(); });
+  on('mode',v=>{ S.mode=v; t=0; pulse=null; }); on('long',v=>S.str.longit=v==='1'); on('fq',v=>S.scope.f=+v); on('my',v=>S.scope.mystery=v); on('wf',v=>S.scope.wave=v); on('tb',v=>S.scope.tb=+v);
+  on('md',v=>{S.echo.medium=v; pulse=null;}); on('dd',v=>{S.echo.d=+v; pulse=null;});
+  const two=$('#two'); if(two) two.onchange=()=>{ S.scope.two=two.checked; renderPanel(); audio(); Shell.autosave(); };
+  const rs=$('#restart'); if(rs) rs.onclick=()=>{ t=0; }; const cl=$('#clap'); if(cl) cl.onclick=()=>{ pulse={t0:performance.now(),done:false}; };
+}
+function syncTop(){ $('#bRun').textContent=opts.running?'⏸ หยุด':'▶ เล่น'; $('#bRun').classList.toggle('on',opts.running); $('#bSound').textContent=opts.sound?'🔊 เสียง: เปิด':'🔇 เสียง: ปิด'; $('#bSound').classList.toggle('on',opts.sound); $('#bRuler').classList.toggle('on',opts.ruler); }
+$('#bRun').onclick=()=>{ opts.running=!opts.running; syncTop(); };
+$('#bSound').onclick=()=>{ opts.sound=!opts.sound; syncTop(); audio(); };
+$('#bRuler').onclick=()=>{ opts.ruler=!opts.ruler; syncTop(); };
+
+const PRE={
+  parts:()=>{ S.mode='string'; Object.assign(S.str,{f:1,A:10,v:2,longit:false}); },
+  flam:()=>{ S.mode='string'; Object.assign(S.str,{f:0.5,A:10,v:2,longit:false}); },
+  speed:()=>{ S.mode='string'; Object.assign(S.str,{f:1,A:10,v:1,longit:false}); },
+  longit:()=>{ S.mode='string'; Object.assign(S.str,{f:1,A:10,v:2,longit:true}); },
+  scope:()=>{ S.mode='scope'; Object.assign(S.scope,{f:100,vol:100,wave:'sine',tb:1,two:false,mystery:''}); },
+  mystery:()=>{ S.mode='scope'; Object.assign(S.scope,{f:440,vol:100,wave:'sine',tb:1,two:false,mystery:'A'}); },
+  loud:()=>{ S.mode='scope'; Object.assign(S.scope,{f:256,vol:50,wave:'sine',tb:1,two:false,mystery:''}); },
+  timbre:()=>{ S.mode='scope'; Object.assign(S.scope,{f:440,vol:100,wave:'square',tb:1,two:false,mystery:''}); },
+  beats:()=>{ S.mode='scope'; Object.assign(S.scope,{f:440,f2:444,vol:100,wave:'sine',tb:50,two:true,mystery:''}); },
+  echo:()=>{ S.mode='echo'; Object.assign(S.echo,{medium:'air',d:170}); },
+};
+function loadPreset(n){ PRE[n](); t=n==='longit'||S.mode!=='string'?3.3:3.3; pulse=null; opts.running=S.mode==='string'; syncTop(); renderPanel(); audio(); }
+
+window.__lab={S,loadPreset,setT:v=>{t=v;},disp,freq,scopeY,opts,clap:()=>{pulse={t0:performance.now()-1e6,done:true};},render:renderPanel,sync:syncTop};
+resize();
+Shell.init({title:'Wave Lab — ซิมคลื่นและเสียง',short:'Wave Lab',file:'wave-lab',key:'wave-lab-v1',tagline:'ซิมคลื่นและเสียงแบบโต้ตอบ',defaultPreset:'parts',
+  presets:[['parts','1. ส่วนประกอบของคลื่น'],['flam','2. ความถี่และความยาวคลื่น'],['speed','3. อัตราเร็วคลื่น'],['longit','4. คลื่นตามยาว'],['|','เสียง'],['scope','5. ออสซิลโลสโคป: คาบและความถี่'],['mystery','6. เสียงปริศนา (ระดับเสียง)'],['loud','7. ความดังและแอมพลิจูด'],['timbre','8. รูปคลื่นและคุณภาพเสียง'],['beats','9. บีตส์'],['echo','10. เสียงสะท้อนและอัตราเร็วเสียง']],
+  loadPreset, serialize:()=>JSON.parse(JSON.stringify(S)), deserialize:d=>{ Object.assign(S.str,d.str||{}); Object.assign(S.scope,d.scope||{}); Object.assign(S.echo,d.echo||{}); S.mode=d.mode||'string'; t=3.3; renderPanel(); syncTop(); },
+  bgColor:()=>S.mode==='scope'?'#e2e8f0':'#f8fafc',
+  readings:()=>{ if(S.mode==='string') return [['ความถี่',S.str.f+' Hz'],['แอมพลิจูด',S.str.A+' cm'],['อัตราเร็วคลื่น',S.str.v+' m/s'],['ชนิดคลื่น',S.str.longit?'ตามยาว':'ตามขวาง'],['เวลา',t.toFixed(2)+' s']];
+    if(S.mode==='scope') return [['ความถี่',S.scope.mystery?'ปริศนา '+S.scope.mystery:freq()+' Hz'],['ระดับเสียง',S.scope.vol+' %'],['รูปคลื่น',WFN[S.scope.wave]||S.scope.wave],['ฐานเวลา',S.scope.tb+' ms/div']].concat(S.scope.two?[['เสียงที่ 2',S.scope.f2+' Hz']]:[]);
+    const e=S.echo; return [['ตัวกลาง',MEDIA[e.medium][0]],['ระยะถึงผนัง',e.d+' m'],['เวลาสะท้อน',(2*e.d/MEDIA[e.medium][1]).toFixed(3)+' s']]; },
+});
+syncTop();
+requestAnimationFrame(frame);
+})();
+
+</script>
+<script>(function(){var K=4,T=10,NM='Wave Lab';function lim(){var s=document.getElementById('preset');if(!s||s.dataset.fl==='1')return;s.dataset.fl='1';var i=0,rm=[];[].slice.call(s.querySelectorAll('option')).forEach(function(o){if(!o.value)return;i++;if(i>K)rm.push(o)});rm.forEach(function(o){o.remove()});[].slice.call(s.querySelectorAll('optgroup')).forEach(function(g){if(!g.querySelector('option'))g.remove()});var g=document.createElement('optgroup');g.label='🔒 เฉพาะตัวเต็ม — อีก '+(T-K)+' ตัวอย่าง';s.appendChild(g);}
+function ban(){if(document.getElementById('__free'))return;var d=document.createElement('div');d.id='__free';d.style.cssText='position:fixed;left:166px;bottom:40px;z-index:9999;max-width:330px;background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:9px 30px 9px 12px;font:13px/1.4 Inter,Arial,sans-serif;color:#0f172a;box-shadow:0 6px 18px rgba(0,0,0,.18)';d.innerHTML='⭐ <b>ฉบับฟรี</b> · <b>'+NM+'</b> ตัวเต็มมี '+T+' ตัวอย่าง และใบงาน 10+ แล็บพร้อมเฉลย ที่ <b>payhip.com/b/nW7Tv</b><span style="position:absolute;right:8px;top:4px;cursor:pointer;font-weight:700" title="ปิด">×</span>';d.lastChild.onclick=function(){d.remove()};document.body.appendChild(d);}
+function go(){lim();ban();var s=document.getElementById('preset');if(s)new MutationObserver(function(){if(!s.querySelector('optgroup[label^="🔒"]')){s.dataset.fl='';lim();}}).observe(s,{childList:true});}
+if(document.readyState==='complete')setTimeout(go,50);else window.addEventListener('load',function(){setTimeout(go,50)});})();</script>
+<script>(function(){
+var SITE="https://ohmaff-lab.github.io/labs", SIM="wave", FB="<a href=\"https://payhip.com/b/nW7Tv\" target=\"_blank\" rel=\"noopener\"><b>⭐ Wave Lab ตัวเต็ม</b><span>คลื่นและเสียง · ตัวอย่างครบ + ใบงานพร้อมเฉลย</span></a><a href=\"https://payhip.com/b/Rj1aK\" target=\"_blank\" rel=\"noopener\"><b>ชุดซิมฟิสิกส์ 6 ตัว</b><span>วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>";
+var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog');
+var tm=null,done=false;
+function load(){shop.classList.remove('ok'); fb.innerHTML=FB; if(!navigator.onLine)return; clearTimeout(tm);
+ fr.src=SITE+'/panel/?sim='+SIM+'&lang=th'; tm=setTimeout(function(){if(!done)shop.classList.remove('ok');},6000);}
+window.addEventListener('message',function(e){if(e.source!==fr.contentWindow)return;var m=e.data||{};
+ if(m.mdth==='ready'){done=true;clearTimeout(tm);shop.classList.add('ok');}
+ if(m.mdth==='fail'){clearTimeout(tm);shop.classList.remove('ok');}});
+function setMini(on){shop.classList.toggle('mini',on);tog.textContent=on?'🛒':'–';try{localStorage.setItem('mdth-shop-mini',on?'1':'0');}catch(_){}}
+tog.onclick=function(){setMini(!shop.classList.contains('mini'));};
+var saved=null;try{saved=localStorage.getItem('mdth-shop-mini');}catch(_){}
+setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1');
+window.addEventListener('online',function(){if(!done)load();});
+load();
+})();</script>
+</body>
+</html>

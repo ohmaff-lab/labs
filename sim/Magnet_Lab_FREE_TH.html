@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="ManiDigitalTH">
+<meta name="copyright" content="© 2026 ManiDigitalTH. Licensed for single-teacher / single-classroom use.">
+<!-- Magnet Lab — Magnetism Simulator — © 2026 ManiDigitalTH. All rights reserved.
+     Licensed to the original purchaser for use with their own students. Do not resell, re-upload or share publicly. -->
+<title>ฟรี — Magnet Lab — ซิมแม่เหล็ก</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#1f2937;--muted:#64748b;--line:#d6dde6;--accent:#2563eb;--warn:#dc2626;--board:#fbfcfd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#1e293b;color:#fff;flex-shrink:0}
+header h1{font-size:18px;margin:0 10px 0 0;font-weight:700;white-space:nowrap}
+header h1 span{color:#fbbf24}
+header .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select,input[type=number]{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 10px;cursor:pointer}
+header button,header select{background:#334155;color:#fff;border-color:#475569;font-size:13px;padding:5px 8px}
+header button:hover{background:#475569}
+header button.on{background:#f59e0b;border-color:#f59e0b;color:#1f2937}
+header .sep{width:1px;height:24px;background:#475569;margin:0 2px}
+#preset{max-width:250px}
+main{display:flex;flex:1;min-height:420px}
+#palette{width:150px;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto;flex-shrink:0}
+#palette h3,#panel h3{font-size:13px;color:var(--muted);margin:4px 2px 8px;font-weight:600}
+.pitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px 4px;text-align:center;cursor:grab;user-select:none;touch-action:none;background:#fff;font-size:13px}
+.pitem:hover{border-color:var(--accent);box-shadow:0 2px 6px rgba(37,99,235,.15)}
+.pitem canvas{display:block;margin:0 auto 2px;pointer-events:none}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--board)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+#legend:empty{display:none}
+#brand{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;cursor:pointer;user-select:none}
+#brand:hover{color:var(--accent)}
+#warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--warn);color:#fff;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap}
+#panel{width:290px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;flex-shrink:0}
+.ptitle{font-size:18px;font-weight:700;margin-bottom:10px}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:10px 12px;font-family:Consolas,"Courier New",monospace;font-size:15px;margin-bottom:12px}
+.read span:nth-child(odd){color:#94a3b8;font-family:inherit}
+.big{font-size:26px;color:#fde68a;grid-column:1/3;text-align:right}
+.ctl{margin:10px 0}
+.ctl label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ctl input[type=range]{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:3px 8px;font-size:13px}
+.chip.sel{background:#dbeafe;border-color:#2563eb}
+.help ol{padding-left:20px;margin:0;font-size:14px;line-height:1.6}
+.tip{background:#fef9c3;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px;line-height:1.5}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+button.danger{color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal .box{background:#fff;color:var(--ink);border-radius:14px;max-width:520px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+#modal h2{margin:0 0 8px;font-size:20px}
+#modal p,#modal li{font-size:14px;line-height:1.55}
+#modal .close{float:right}
+#printSheet{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;display:block}
+  header,main,#modal{display:none!important}
+  #printSheet{display:block;font-size:13px;color:#000}
+  #printSheet .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #printSheet .ph b{font-size:18px}
+  #printSheet .fields{display:flex;gap:24px;margin:8px 0 12px}
+  #printSheet .fields span{flex:1;border-bottom:1px solid #000;padding-bottom:2px}
+  #printSheet img{width:100%;border:1px solid #999}
+  #printSheet table{margin-top:10px;border-collapse:collapse}
+  #printSheet td,#printSheet th{border:1px solid #000;padding:4px 8px}
+  #printSheet .foot{margin-top:8px;font-size:10px;color:#555;text-align:right}
+}
+@media (max-width:820px){
+  main{flex-direction:column;flex:none}
+  #palette{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #palette h3{display:none}
+  .pitem{min-width:96px;margin:0}
+  #stage{height:60vh;flex:none}
+  #panel{width:auto;border-left:0;border-top:1px solid var(--line)}
+}
+
+
+#shop{width:250px;flex-shrink:0;border-left:1px solid var(--line);background:#f8fafc;display:flex;flex-direction:column;transition:width .2s}
+#shop .sbar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:#334155}
+#shop .sbar button{font-size:12px;padding:2px 8px;cursor:pointer}
+#shop iframe{flex:1;width:100%;border:0;display:none;background:#f8fafc}
+#shop.ok iframe{display:block}
+#shop .fb{padding:10px;overflow:auto;font-size:12.5px;color:#0f172a}
+#shop.ok .fb{display:none}
+#shop .fb a{display:block;background:#1e293b;color:#fff;border-radius:9px;padding:9px;margin-bottom:8px;text-decoration:none}
+#shop .fb a b{display:block}#shop .fb a span{color:#cbd5e1;font-size:11.5px}
+#shop .fb p{color:#64748b;font-size:11.5px;margin:6px 2px}
+#shop.mini{width:38px}
+#shop.mini iframe,#shop.mini .fb,#shop.mini .sbar span{display:none}
+#shop.mini .sbar{flex-direction:column;gap:6px;border-bottom:0;padding:8px 4px}
+@media (max-width:820px){#shop{width:auto;border-left:0;border-top:1px solid var(--line);height:420px}#shop.mini{height:auto;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧲 Magnet<span>Lab</span></h1>
+  <div class="grp">
+    <select id="preset" title="เลือกตัวอย่าง"></select>
+    <button id="bLines">เส้นสนาม</button><button id="bFil">ผงเหล็ก</button><button id="bEarth">🌍 สนามแม่เหล็กโลก</button><button id="bClear">🗑 ล้างทั้งหมด</button>
+    <span class="sep"></span>
+    <button id="bSave" title="ดาวน์โหลดการตั้งค่านี้เป็นไฟล์">💾 บันทึก</button>
+    <button id="bOpen" title="เปิดไฟล์ที่บันทึกไว้">📂 เปิดไฟล์</button>
+    <button id="bPng" title="ดาวน์โหลดเป็นรูปภาพ PNG">🖼 รูปภาพ</button>
+    <button id="bPrint" title="พิมพ์พร้อมช่องชื่อ/ชั้น และค่าที่วัดได้">🖨 พิมพ์</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <aside id="palette"><h3>อุปกรณ์ (ลากไปวาง)</h3></aside>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="warn"></div>
+    <div id="legend"></div>
+    <div id="brand" title="เกี่ยวกับ &amp; สิทธิ์การใช้งาน">© ManiDigitalTH · Magnet Lab</div>
+  </div>
+  <aside id="panel"></aside>
+  <aside id="shop">
+    <div class="sbar"><span>🛒 ของจริง &amp; สินค้าแนะนำ</span><button id="shopTog" title="ซ่อน / แสดง">–</button></div>
+    <iframe id="shopFrame" title="อุปกรณ์แนะนำ" referrerpolicy="no-referrer"></iframe>
+    <div class="fb" id="shopFb"></div>
+  </aside>
+</main>
+<div id="modal"><div class="box"></div></div>
+<div id="printSheet"></div>
+<script>
+/* ===== Shared shell: save / open / image / print / license — © ManiDigitalTH ===== */
+const Shell=(()=>{
+  const $=s=>document.querySelector(s);
+  let P=null;
+  const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;};
+  function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+  function snapshot(){
+    if(P.beforeSnapshot) P.beforeSnapshot();
+    const cv=$('#cv'), dpr=cv.width/cv.clientWidth||1;
+    const box=(P.contentBox&&P.contentBox())||{x:0,y:0,w:cv.clientWidth,h:cv.clientHeight};
+    const foot=26, out=document.createElement('canvas');
+    out.width=Math.round(box.w*dpr); out.height=Math.round((box.h+foot)*dpr);
+    const g=out.getContext('2d'); g.fillStyle=P.bgColor?P.bgColor():'#fbfcfd'; g.fillRect(0,0,out.width,out.height);
+    g.drawImage(cv,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,box.w*dpr,box.h*dpr);
+    g.scale(dpr,dpr); g.font='11px system-ui,sans-serif'; g.textAlign='right'; g.textBaseline='middle';
+    g.fillStyle='rgba(100,116,139,.9)'; g.fillText(P.short+' · © ManiDigitalTH',box.w-10,box.h+foot/2);
+    if(P.afterSnapshot) P.afterSnapshot();
+    return out;
+  }
+  function about(){
+    const m=$('#modal'),box=m.querySelector('.box');
+    box.innerHTML=`<button class="close" id="mClose">✕</button><h2>${P.title}</h2>
+    <p>${P.tagline} · เวอร์ชัน 1.0<br>© 2026 <b>ManiDigitalTH</b> สงวนลิขสิทธิ์</p>
+    <p><b>สิทธิ์การใช้งาน:</b> ฉบับฟรีนี้ใช้ได้ฟรีกับนักเรียนของคุณเอง (ในห้องเรียน โฮมสคูล หรือติวเตอร์) แชร์ให้นักเรียนผ่านระบบของโรงเรียนได้</p>
+    <ul><li>กรุณาอย่านำไปขายต่อหรืออัปโหลดขึ้นเว็บไซต์สาธารณะ</li>
+    <li>ต้องการใช้ทั้งกลุ่มสาระหรือทั้งโรงเรียน ติดต่อร้านเพื่อขอสิทธิ์หลายครู</li></ul>
+    <p>ใช้งานออฟไลน์ได้ใน Chrome, Edge, Firefox และ Safari ไม่ต้องสมัคร ไม่ต้องติดตั้ง ตัวซิมไม่เก็บข้อมูล ไฟล์ที่บันทึกอยู่ในเครื่องของคุณ (แถบสินค้าแนะนำด้านขวาโหลดจากเว็บของเราเมื่อออนไลน์)</p>`;
+    m.style.display='flex'; $('#mClose').onclick=()=>m.style.display='none';
+  }
+  function buildPresets(){
+    const s=$('#preset'); s.innerHTML='<option value="">📂 ตัวอย่าง…</option>'; let parent=s;
+    for(const [v,label] of P.presets){
+      if(v==='|'){ parent=document.createElement('optgroup'); parent.label=label; s.append(parent); continue; }
+      const o=document.createElement('option'); o.value=v; o.textContent=label; parent.append(o);
+    }
+    s.onchange=e=>{ if(e.target.value){ P.loadPreset(e.target.value); autosave(); } e.target.value=''; };
+  }
+  function autosave(){ try{ localStorage.setItem(P.key, JSON.stringify(P.serialize())); }catch(e){} }
+  function restore(){ try{ const s=JSON.parse(localStorage.getItem(P.key)); if(s){ P.deserialize(s); return true; } }catch(e){} return false; }
+  function init(prod){
+    P=prod; buildPresets();
+    $('#bSave').onclick=()=>download(`${P.file}-${stamp()}.json`,new Blob([JSON.stringify({app:P.file,version:1,data:P.serialize()},null,1)],{type:'application/json'}));
+    $('#bOpen').onclick=()=>$('#fileIn').click();
+    $('#fileIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader();
+      rd.onload=()=>{ try{ const s=JSON.parse(rd.result); if(!s||s.app!==P.file) throw 0; P.deserialize(s.data); autosave(); }catch(_){ alert('ขออภัย ไฟล์นี้ไม่ใช่ไฟล์ของ '+P.short); } }; rd.readAsText(f); };
+    $('#bPng').onclick=()=>snapshot().toBlob(b=>download(`${P.file}-${stamp()}.png`,b),'image/png');
+    $('#bPrint').onclick=()=>{
+      const url=snapshot().toDataURL('image/png'); const rows=(P.readings?P.readings():[]);
+      $('#printSheet').innerHTML=`<div class="ph"><b>${P.title}</b><span>${new Date().toLocaleDateString('th-TH')}</span></div>
+      <div class="fields"><span>ชื่อ:</span><span>ชั้น:</span><span>กิจกรรม:</span></div><img src="${url}" alt="">
+      ${rows.length?`<table><tr><th>ปริมาณที่วัด</th><th>ค่า</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`:''}
+      <div class="foot">${P.short} · © ManiDigitalTH</div>`;
+      const img=$('#printSheet img'), go=()=>setTimeout(()=>window.print(),50); img.complete?go():img.onload=go;
+    };
+    $('#brand').onclick=about;
+    $('#modal').onclick=e=>{ if(e.target.id==='modal') e.currentTarget.style.display='none'; };
+    if(!restore()) P.loadPreset(P.defaultPreset);
+  }
+  return {init,autosave,snapshot,$};
+})();
+</script>
+<script>
+(()=>{"use strict";
+/* Magnet Lab — magnetism & electromagnets simulator. © 2026 ManiDigitalTH */
+const $=Shell.$, cv=$('#cv'), ctx=cv.getContext('2d');
+const S=20;                       // px per cm
+const Q0=12000;                   // pole strength of a standard bar magnet (µT·cm²)
+const COIL_K=3, CORE_MU=40;       // electromagnet pole strength = COIL_K·N·I·(core?CORE_MU:1)
+const WIRE_K=20;                  // straight wire: B = 20·I / r  (µT, A, cm)  = µ0 I / 2πr
+const EARTH=50;                   // µT, points to top of screen (north)
+const FORCE_C=6e-8;               // newtons per (µT·cm²)² / cm²
+const CLIP_B=1000;                // µT needed per paper clip held
+const view={ox:0,oy:0}; const opts={lines:true,filings:false,earth:false};
+let objs=[], nid=1, sel=null, act=null, W=0,H=0,DPR=1, dirty=true, cache=null;
+
+const TYPES={
+  magnet:{name:'แท่งแม่เหล็ก', def:{ang:0,len:6,str:1}},
+  coil:{name:'แม่เหล็กไฟฟ้า', def:{ang:0,len:6,turns:50,I:2,core:true}},
+  wire:{name:'ลวดตรง', def:{I:10}},
+  compass:{name:'เข็มทิศ', def:{}},
+  probe:{name:'หัววัดสนาม', def:{}},
+};
+const mk=(type,x,y,p={})=>Object.assign({id:nid++,type,x,y},JSON.parse(JSON.stringify(TYPES[type].def)),p);
+const rad=d=>d*Math.PI/180;
+
+/* ===== physics ===== */
+function poleQ(o){ return o.type==='magnet' ? Q0*o.str : COIL_K*o.turns*o.I*(o.core?CORE_MU:1); }
+function poles(o){ // [{x,y,q}] — q>0 = N
+  if(o.type!=='magnet'&&o.type!=='coil') return [];
+  const q=poleQ(o), c=Math.cos(rad(o.ang)), s=Math.sin(rad(o.ang)), h=o.len/2;
+  return [{x:o.x+c*h,y:o.y+s*h,q,o},{x:o.x-c*h,y:o.y-s*h,q:-q,o}];
+}
+let PL=[], WR=[];
+function prep(){ PL=objs.flatMap(poles); WR=objs.filter(o=>o.type==='wire'); }
+function field(x,y,skip){ // µT vector (screen coords: +y = down = south)
+  let bx=0,by=0;
+  for(const p of PL){ if(skip&&p.o===skip) continue; const dx=x-p.x, dy=y-p.y, r2=Math.max(dx*dx+dy*dy,0.04), r=Math.sqrt(r2); bx+=p.q*dx/(r2*r); by+=p.q*dy/(r2*r); }
+  for(const w of WR){ const dx=x-w.x, dy=y-w.y, r2=Math.max(dx*dx+dy*dy,0.04); const k=WIRE_K*w.I/r2; bx+=k*dy; by+=-k*dx; } // I>0 = out of page → anticlockwise on screen
+  if(opts.earth) by-=EARTH;
+  return [bx,by];
+}
+const mag=v=>Math.hypot(v[0],v[1]);
+function forceOn(o){ // net force (N) on a magnet/coil from all other magnets/coils
+  let fx=0,fy=0; const mine=poles(o);
+  for(const p of PL){ if(p.o===o) continue; for(const m of mine){ const dx=m.x-p.x, dy=m.y-p.y, r2=Math.max(dx*dx+dy*dy,0.25), r=Math.sqrt(r2); const f=FORCE_C*m.q*p.q/r2; fx+=f*dx/r; fy+=f*dy/r; } }
+  return [fx,fy];
+}
+function clipsHeld(o){ // paper clips an electromagnet can hold at its N end
+  if(o.type!=='coil') return 0; const q=Math.abs(poleQ(o)); const B=q*(1-1/((o.len+1)**2)); return Math.min(40,Math.floor(B/CLIP_B+1e-9));
+}
+function compassAngle(o){ const b=field(o.x,o.y); return mag(b)<1e-6?null:Math.atan2(b[1],b[0]); }
+function bearing(a){ // degrees clockwise from north (top of screen)
+  if(a===null) return null; let d=(a*180/Math.PI)+90; d=((d%360)+360)%360; return d; }
+function nearestPole(o){ let best=null; for(const p of PL){ const d=Math.hypot(o.x-p.x,o.y-p.y); if(!best||d<best.d) best={d,p}; } for(const w of WR){ const d=Math.hypot(o.x-w.x,o.y-w.y); if(!best||d<best.d) best={d,w}; } return best; }
+
+/* ===== view helpers ===== */
+const toS=(x,y)=>({x:x*S+view.ox, y:y*S+view.oy});
+const toW=(sx,sy)=>({x:(sx-view.ox)/S, y:(sy-view.oy)/S});
+function resize(){ const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1; W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); dirty=true; }
+new ResizeObserver(resize).observe(cv);
+
+/* ===== field line tracing ===== */
+function traceLines(){
+  prep(); const lines=[]; const xmin=-view.ox/S-2, xmax=(W-view.ox)/S+2, ymin=-view.oy/S-2, ymax=(H-view.oy)/S+2;
+  const step=0.18;
+  const trace=(x,y,dir,stopAt)=>{ const pts=[[x,y]]; for(let i=0;i<1400;i++){ const b=field(x,y); const m=mag(b); if(m<1e-3) break;
+      const k=dir*step/m; const mx=x+b[0]*k/2, my=y+b[1]*k/2; const b2=field(mx,my); const m2=mag(b2); if(m2<1e-3) break;
+      x+=dir*step*b2[0]/m2; y+=dir*step*b2[1]/m2; pts.push([x,y]);
+      if(x<xmin||x>xmax||y<ymin||y>ymax) break;
+      if(stopAt&&stopAt(x,y,i)) break; }
+    return pts; };
+  const nearS=(x,y)=>PL.some(p=>p.q<0&&Math.hypot(x-p.x,y-p.y)<0.35);
+  const nearN=(x,y)=>PL.some(p=>p.q>0&&Math.hypot(x-p.x,y-p.y)<0.35);
+  for(const p of PL){ if(Math.abs(p.q)<50) continue; const n=14, dir=p.q>0?1:-1; for(let k=0;k<n;k++){ const a=2*Math.PI*(k+.5)/n; lines.push(trace(p.x+0.4*Math.cos(a),p.y+0.4*Math.sin(a),dir,dir>0?nearS:nearN)); } }
+  for(const w of WR){ if(Math.abs(w.I)<0.01) continue; for(const r of [1,2,3.5,5.5,8]){ const sx=w.x+r, sy=w.y; lines.push(trace(sx,sy,1,(x,y,i)=>i>10&&Math.hypot(x-sx,y-sy)<0.2)); } }
+  if(opts.earth && !PL.length && !WR.length){ for(let x=Math.ceil(xmin/4)*4;x<xmax;x+=4) lines.push([[x,ymax],[x,ymin]]); }
+  return lines;
+}
+
+/* ===== drawing ===== */
+function drawGrid(){
+  ctx.fillStyle='#fbfcfd'; ctx.fillRect(0,0,W,H);
+  const x0=Math.floor(-view.ox/S), x1=Math.ceil((W-view.ox)/S), y0=Math.floor(-view.oy/S), y1=Math.ceil((H-view.oy)/S);
+  for(let x=x0;x<=x1;x++){ const s=x*S+view.ox; ctx.strokeStyle= x%5===0?'rgba(15,23,42,.10)':'rgba(15,23,42,.04)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(s+.5,0); ctx.lineTo(s+.5,H); ctx.stroke(); }
+  for(let y=y0;y<=y1;y++){ const s=y*S+view.oy; ctx.strokeStyle= y%5===0?'rgba(15,23,42,.10)':'rgba(15,23,42,.04)'; ctx.beginPath(); ctx.moveTo(0,s+.5); ctx.lineTo(W,s+.5); ctx.stroke(); }
+  // scale bar + north arrow
+  ctx.fillStyle='#334155'; ctx.fillRect(W-130,H-46,100,4); ctx.font='12px system-ui'; ctx.textAlign='center'; ctx.fillText('5 cm',W-80,H-54);
+  ctx.save(); ctx.translate(W-30,40); ctx.fillStyle=opts.earth?'#dc2626':'#94a3b8'; ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(7,8); ctx.lineTo(0,3); ctx.lineTo(-7,8); ctx.closePath(); ctx.fill(); ctx.font='bold 12px system-ui'; ctx.fillText('N',0,22); ctx.restore();
+}
+function drawFilings(){
+  const st=14; ctx.lineCap='round';
+  for(let sx=st/2; sx<W; sx+=st) for(let sy=st/2; sy<H; sy+=st){
+    const jx=sx+((sx*7+sy*13)%5-2), jy=sy+((sx*11+sy*3)%5-2);
+    const w=toW(jx,jy); const b=field(w.x,w.y), m=mag(b); if(m<2) continue;
+    const a=Math.min(1,Math.log10(m)/3.6), L=5;
+    ctx.strokeStyle=`rgba(55,65,81,${0.15+0.75*a})`; ctx.lineWidth=1.6;
+    const ux=b[0]/m, uy=b[1]/m; ctx.beginPath(); ctx.moveTo(jx-ux*L,jy-uy*L); ctx.lineTo(jx+ux*L,jy+uy*L); ctx.stroke();
+  }
+}
+function drawLines(lines){
+  ctx.lineWidth=1.6; ctx.strokeStyle='rgba(30,64,175,.55)'; ctx.fillStyle='rgba(30,64,175,.75)';
+  for(const L of lines){ if(L.length<3) continue; ctx.beginPath(); L.forEach((p,i)=>{ const s=toS(p[0],p[1]); i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y); }); ctx.stroke();
+    for(let i=Math.floor(L.length*0.35); i<L.length-2; i+=60){ const a=toS(L[i][0],L[i][1]), b=toS(L[i+1][0],L[i+1][1]); const an=Math.atan2(b.y-a.y,b.x-a.x);
+      ctx.save(); ctx.translate(a.x,a.y); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(5,0); ctx.lineTo(-4,-4); ctx.lineTo(-4,4); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+}
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawMagnet(o,isSel){
+  const s=toS(o.x,o.y), L=o.len*S, T=1.6*S;
+  ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(rad(o.ang));
+  if(isSel){ ctx.fillStyle='rgba(37,99,235,.18)'; rr(-L/2-8,-T/2-8,L+16,T+16,10); ctx.fill(); }
+  ctx.shadowColor='rgba(0,0,0,.25)'; ctx.shadowBlur=6;
+  ctx.fillStyle='#2563eb'; rr(-L/2,-T/2,L/2,T,4); ctx.fill(); ctx.fillStyle='#dc2626'; rr(0,-T/2,L/2,T,4); ctx.fill(); ctx.fillRect(0,-T/2,6,T); ctx.fillStyle='#2563eb'; ctx.fillRect(-6,-T/2,6,T);
+  ctx.shadowBlur=0; ctx.fillStyle='#fff'; ctx.font='bold 18px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.save(); ctx.translate(L/4,0); ctx.rotate(-rad(o.ang)); ctx.fillText('N',0,1); ctx.restore();
+  ctx.save(); ctx.translate(-L/4,0); ctx.rotate(-rad(o.ang)); ctx.fillText('S',0,1); ctx.restore();
+  ctx.restore();
+}
+function drawCoil(o,isSel){
+  const s=toS(o.x,o.y), L=o.len*S, T=1.4*S, q=poleQ(o);
+  ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(rad(o.ang));
+  if(isSel){ ctx.fillStyle='rgba(37,99,235,.18)'; rr(-L/2-10,-T/2-12,L+20,T+42,10); ctx.fill(); }
+  if(o.core){ const g=ctx.createLinearGradient(0,-T/2,0,T/2); g.addColorStop(0,'#9ca3af'); g.addColorStop(.5,'#e5e7eb'); g.addColorStop(1,'#6b7280'); ctx.fillStyle=g; rr(-L/2-6,-T/2+5,L+12,T-10,3); ctx.fill(); }
+  else { ctx.setLineDash([4,3]); ctx.strokeStyle='#94a3b8'; ctx.lineWidth=1; rr(-L/2-6,-T/2+5,L+12,T-10,3); ctx.stroke(); ctx.setLineDash([]); }
+  const n=Math.max(4,Math.min(24,Math.round(o.turns/5)));
+  ctx.strokeStyle='#b45309'; ctx.lineWidth=3; ctx.lineCap='round';
+  for(let i=0;i<n;i++){ const x=-L/2+ (i+.5)*L/n; ctx.beginPath(); ctx.moveTo(x-3,-T/2); ctx.lineTo(x+3,T/2); ctx.stroke(); }
+  // leads + power label
+  ctx.strokeStyle='#334155'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-L/2+3,T/2); ctx.lineTo(-L/2+3,T/2+20); ctx.lineTo(L/2-3,T/2+20); ctx.lineTo(L/2-3,T/2); ctx.stroke();
+  ctx.fillStyle='#0f172a'; rr(-26,T/2+12,52,17,4); ctx.fill();
+  ctx.restore();
+  ctx.save(); const lab=toS(o.x,o.y); const c=Math.cos(rad(o.ang)), sn=Math.sin(rad(o.ang)); const off=(T/2+20.5);
+  ctx.fillStyle='#fde68a'; ctx.font='bold 11px Consolas,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText((o.I>=0?'+':'−')+Math.abs(o.I).toFixed(1)+' A', lab.x-sn*off, lab.y+c*off);
+  if(Math.abs(q)>1){ const Nend=q>0?1:-1; ctx.font='bold 15px system-ui';
+    ctx.fillStyle='#dc2626'; ctx.fillText('N',lab.x+Nend*c*(L/2+18),lab.y+Nend*sn*(L/2+18));
+    ctx.fillStyle='#2563eb'; ctx.fillText('S',lab.x-Nend*c*(L/2+18),lab.y-Nend*sn*(L/2+18)); }
+  // paper clips at the N end
+  const k=clipsHeld(o); if(k>0){ const Nend=q>0?1:-1; const ex=lab.x+Nend*c*(L/2+8), ey=lab.y+Nend*sn*(L/2+8);
+    ctx.strokeStyle='#64748b'; ctx.lineWidth=1.5; for(let i=0;i<Math.min(k,12);i++){ rr(ex-4+(i%2)*2, ey+4+i*9, 8, 12, 4); ctx.stroke(); }
+    if(k>12){ ctx.fillStyle='#334155'; ctx.font='11px system-ui'; ctx.fillText('+'+(k-12),ex,ey+4+12*9+10); } }
+  ctx.restore();
+}
+function drawWire(o,isSel){
+  const s=toS(o.x,o.y);
+  if(isSel){ ctx.fillStyle='rgba(37,99,235,.18)'; ctx.beginPath(); ctx.arc(s.x,s.y,22,0,7); ctx.fill(); }
+  ctx.fillStyle='#fef3c7'; ctx.strokeStyle='#b45309'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(s.x,s.y,13,0,7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#b45309'; ctx.strokeStyle='#b45309';
+  if(o.I>0){ ctx.beginPath(); ctx.arc(s.x,s.y,4,0,7); ctx.fill(); }
+  else if(o.I<0){ ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(s.x-6,s.y-6); ctx.lineTo(s.x+6,s.y+6); ctx.moveTo(s.x+6,s.y-6); ctx.lineTo(s.x-6,s.y+6); ctx.stroke(); }
+  ctx.font='bold 11px Consolas,monospace'; ctx.textAlign='center'; ctx.fillStyle='#0f172a';
+  ctx.fillText(Math.abs(o.I).toFixed(1)+' A '+(o.I>0?'⊙ ออก':o.I<0?'⊗ เข้า':''), s.x, s.y+28);
+}
+function drawCompass(o,isSel){
+  const s=toS(o.x,o.y), R=17, a=compassAngle(o);
+  if(isSel){ ctx.fillStyle='rgba(37,99,235,.18)'; ctx.beginPath(); ctx.arc(s.x,s.y,R+8,0,7); ctx.fill(); }
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#334155'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(s.x,s.y,R,0,7); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(a===null?-Math.PI/2:a);
+  ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.moveTo(R-3,0); ctx.lineTo(0,-4); ctx.lineTo(0,4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#94a3b8'; ctx.beginPath(); ctx.moveTo(-R+3,0); ctx.lineTo(0,-4); ctx.lineTo(0,4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#334155'; ctx.beginPath(); ctx.arc(0,0,2.2,0,7); ctx.fill(); ctx.restore();
+}
+function drawProbe(o,isSel){
+  const s=toS(o.x,o.y); const b=field(o.x,o.y), m=mag(b);
+  if(isSel){ ctx.fillStyle='rgba(37,99,235,.18)'; ctx.beginPath(); ctx.arc(s.x,s.y,16,0,7); ctx.fill(); }
+  ctx.strokeStyle='#7c3aed'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(s.x,s.y,7,0,7); ctx.moveTo(s.x-12,s.y); ctx.lineTo(s.x+12,s.y); ctx.moveTo(s.x,s.y-12); ctx.lineTo(s.x,s.y+12); ctx.stroke();
+  if(opts.noRead) return;
+  const t=fB(m); ctx.font='bold 12px Consolas,monospace'; const w=ctx.measureText(t).width+12;
+  ctx.fillStyle='#0f172a'; rr(s.x+12,s.y-30,w,19,5); ctx.fill(); ctx.fillStyle='#a7f3d0'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(t,s.x+18,s.y-20.5);
+}
+function fB(m){ return m>=1000 ? (m/1000).toFixed(2)+' mT' : m>=10 ? m.toFixed(0)+' µT' : m.toFixed(1)+' µT'; }
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); prep(); drawGrid();
+  if(opts.filings) drawFilings();
+  if(opts.lines){ if(dirty||!cache){ cache=traceLines(); dirty=false; } drawLines(cache); }
+  for(const o of objs){ const f={magnet:drawMagnet,coil:drawCoil,wire:drawWire,compass:drawCompass,probe:drawProbe}[o.type]; f(o, sel===o); }
+  $('#legend').textContent = opts.earth ? 'เปิดสนามแม่เหล็กโลก (50 µT ไปทางเหนือ)' : '';
+}
+function frame(){ draw(); requestAnimationFrame(frame); }
+const changed=()=>{ dirty=true; Shell.autosave(); };
+
+/* ===== hit testing & interaction ===== */
+function hit(sx,sy){
+  const w=toW(sx,sy);
+  for(let i=objs.length-1;i>=0;i--){ const o=objs[i];
+    if(o.type==='magnet'||o.type==='coil'){ const c=Math.cos(rad(o.ang)), s=Math.sin(rad(o.ang)), dx=w.x-o.x, dy=w.y-o.y; const lx=dx*c+dy*s, ly=-dx*s+dy*c; if(Math.abs(lx)<o.len/2+0.4&&Math.abs(ly)<1.1) return o; }
+    else { const r={wire:0.9,compass:1.0,probe:0.8}[o.type]; if(Math.hypot(w.x-o.x,w.y-o.y)<r) return o; } }
+  return null;
+}
+const snap=v=>Math.round(v*2)/2;
+cv.addEventListener('pointerdown',e=>{ const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; cv.setPointerCapture?.(e.pointerId);
+  const o=hit(x,y); if(o){ objs.splice(objs.indexOf(o),1); objs.push(o); select(o); act={mode:'move',o,sx:x,sy:y,ox:o.x,oy:o.y}; }
+  else { select(null); act={mode:'pan',sx:x,sy:y,ox:view.ox,oy:view.oy}; } });
+window.addEventListener('pointermove',e=>{ if(!act) return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(act.mode==='move'){ act.o.x=snap(act.ox+(x-act.sx)/S); act.o.y=snap(act.oy+(y-act.sy)/S); dirty=true; liveTick(true); }
+  else if(act.mode==='pan'){ view.ox=act.ox+x-act.sx; view.oy=act.oy+y-act.sy; dirty=true; }
+  else if(act.mode==='new'){ const inside=x>=0&&y>=0&&x<=r.width&&y<=r.height; const w=toW(x,y); act.o.x=snap(w.x); act.o.y=snap(w.y); act.inside=inside; dirty=true; } });
+window.addEventListener('pointerup',()=>{ if(!act) return; const a=act; act=null;
+  if(a.mode==='new'){ if(!a.inside){ objs=objs.filter(o=>o!==a.o); const c=toW(W/2,H/2); a.o.x=snap(c.x); a.o.y=snap(c.y); objs.push(a.o); } select(a.o); }
+  if(a.mode!=='pan') changed(); });
+cv.addEventListener('wheel',e=>{ if(!sel) return; const r=cv.getBoundingClientRect(); if(hit(e.clientX-r.left,e.clientY-r.top)!==sel) return; e.preventDefault();
+  if(sel.type==='magnet'||sel.type==='coil'){ sel.ang=(sel.ang+(e.deltaY<0?15:-15)+360)%360; changed(); renderPanel(); } },{passive:false});
+window.addEventListener('keydown',e=>{ if(['INPUT','SELECT'].includes(e.target.tagName)) return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){ e.preventDefault(); del(); }
+  else if((e.key==='r'||e.key==='R')&&sel&&(sel.type==='magnet'||sel.type==='coil')){ sel.ang=(sel.ang+45)%360; changed(); renderPanel(); }
+  else if(e.key==='Escape') select(null); });
+function del(){ if(!sel) return; objs=objs.filter(o=>o!==sel); select(null); changed(); }
+
+/* palette */
+const pal=$('#palette');
+for(const t of Object.keys(TYPES)){
+  const d=document.createElement('div'); d.className='pitem';
+  const c=document.createElement('canvas'), dp=window.devicePixelRatio||1; c.width=110*dp; c.height=56*dp; c.style.width='110px'; c.style.height='56px';
+  const g=c.getContext('2d'); g.scale(dp,dp); icon(g,t);
+  d.append(c, Object.assign(document.createElement('div'),{textContent:TYPES[t].name})); pal.append(d);
+  d.addEventListener('pointerdown',e=>{ e.preventDefault(); const n=mk(t,-999,-999); objs.push(n); act={mode:'new',o:n,inside:false}; });
+}
+function icon(g,t){
+  g.save(); g.translate(55,28); g.textAlign='center'; g.textBaseline='middle';
+  if(t==='magnet'){ g.fillStyle='#2563eb'; g.fillRect(-40,-11,40,22); g.fillStyle='#dc2626'; g.fillRect(0,-11,40,22); g.fillStyle='#fff'; g.font='bold 14px system-ui'; g.fillText('S',-20,1); g.fillText('N',20,1); }
+  if(t==='coil'){ g.fillStyle='#d1d5db'; g.fillRect(-42,-7,84,14); g.strokeStyle='#b45309'; g.lineWidth=3; for(let i=0;i<10;i++){ const x=-38+i*8.4; g.beginPath(); g.moveTo(x-2,-12); g.lineTo(x+2,12); g.stroke(); } }
+  if(t==='wire'){ g.fillStyle='#fef3c7'; g.strokeStyle='#b45309'; g.lineWidth=3; g.beginPath(); g.arc(0,0,13,0,7); g.fill(); g.stroke(); g.fillStyle='#b45309'; g.beginPath(); g.arc(0,0,4,0,7); g.fill(); }
+  if(t==='compass'){ g.fillStyle='#fff'; g.strokeStyle='#334155'; g.lineWidth=2; g.beginPath(); g.arc(0,0,17,0,7); g.fill(); g.stroke(); g.fillStyle='#dc2626'; g.beginPath(); g.moveTo(0,-14); g.lineTo(-4,0); g.lineTo(4,0); g.fill(); g.fillStyle='#94a3b8'; g.beginPath(); g.moveTo(0,14); g.lineTo(-4,0); g.lineTo(4,0); g.fill(); }
+  if(t==='probe'){ g.strokeStyle='#7c3aed'; g.lineWidth=2; g.beginPath(); g.arc(0,0,7,0,7); g.moveTo(-12,0); g.lineTo(12,0); g.moveTo(0,-12); g.lineTo(0,12); g.stroke(); }
+  g.restore();
+}
+
+/* ===== panel ===== */
+const panel=$('#panel');
+const HELP=`<div class="help"><h3>วิธีใช้</h3><ol>
+<li><b>ลากอุปกรณ์</b> จากแถบซ้ายมาวางบนกระดาน (หรือคลิก)</li>
+<li><b>ลาก</b>อุปกรณ์เพื่อย้าย · ลากพื้นที่ว่างเพื่อเลื่อนกระดาน</li>
+<li><b>คลิก</b>อุปกรณ์เพื่อดูค่าที่วัดได้และปรับค่า</li>
+<li>กด <b>R</b> (หรือเลื่อนลูกกลิ้งเมาส์) เพื่อหมุนแม่เหล็ก · กด <b>Delete</b> เพื่อลบ</li>
+<li>ใช้ปุ่ม <b>เส้นสนาม</b> <b>ผงเหล็ก</b> และ <b>สนามแม่เหล็กโลก</b> ที่แถบด้านบน</li></ol>
+<div class="tip">🧲 เส้นสนามแม่เหล็กมีทิศจาก<b>ขั้ว N</b> ไปยัง<b>ขั้ว S</b> บริเวณที่เส้นอยู่ชิดกันสนามจะแรงกว่า</div>
+<div class="tip" style="background:#e0f2fe">🧭 ปลายสีแดงของเข็มทิศชี้ตามทิศสนาม คือชี้เข้าหาขั้ว S และชี้ออกจากขั้ว N ของแม่เหล็ก</div>
+<div class="tip" style="background:#ede9fe">📏 ตารางมีหน่วยเซนติเมตร: เส้นจางทุก 1 cm เส้นเข้มทุก 5 cm</div></div>`;
+function select(o){ sel=o; renderPanel(); }
+function slider(id,label,min,max,step,val,fmt){ return `<div class="ctl"><label>${label}: <b id="${id}v">${fmt(val)}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`; }
+function renderPanel(){
+  if(!sel){ panel.innerHTML=HELP; return; }
+  const o=sel; let read='', ctl='', note='';
+  if(o.type==='magnet'){
+    read=`<span>ความแรงขั้ว</span><span>${o.str.toFixed(1)}×</span><span>มุม</span><span data-l="ang"></span><span>แรงจากแม่เหล็กอื่น</span><span data-l="F"></span><span>ลักษณะ</span><span data-l="Fd"></span>`;
+    ctl=slider('str','ความแรง',0.5,2,0.1,o.str,v=>(+v).toFixed(1)+'×')+`<div class="row"><button id="rotL">⟲ 15°</button><button id="rotR">⟳ 15°</button><button id="flip">⇄ กลับขั้ว N/S</button></div>`;
+    note='ขั้วเหมือนกัน (N–N, S–S) <b>ผลักกัน</b> ขั้วต่างกัน (N–S) <b>ดูดกัน</b> แรงจะลดลงมากเมื่อแม่เหล็กอยู่ห่างกัน';
+  } else if(o.type==='coil'){
+    read=`<span>จำนวนรอบขดลวด</span><span>${o.turns}</span><span>กระแสไฟฟ้า</span><span>${o.I.toFixed(1)} A</span><span>แกนเหล็ก</span><span>${o.core?'มี':'ไม่มี'}</span><span>สนามที่ปลาย N</span><span data-l="Bend"></span><span>ดูดลวดเสียบกระดาษได้</span><span data-l="clips"></span>`;
+    ctl=slider('turns','จำนวนรอบ',10,100,10,o.turns,v=>v)+slider('cur','กระแสไฟฟ้า (A)',-3,3,0.5,o.I,v=>(+v).toFixed(1)+' A')+
+      `<div class="ctl"><label><input type="checkbox" id="core" ${o.core?'checked':''}> แกนเหล็กอ่อน</label></div><div class="row"><button id="rotL">⟲ 15°</button><button id="rotR">⟳ 15°</button><button id="rev">⇄ กลับทิศกระแส</button></div>`;
+    note='แม่เหล็กไฟฟ้าคือขดลวดที่มีกระแสไฟฟ้าไหลผ่าน เพิ่ม<b>จำนวนรอบ</b> เพิ่ม<b>กระแส</b> หรือใส่<b>แกนเหล็ก</b> จะทำให้แรงขึ้น กลับทิศกระแสแล้วขั้ว N กับ S จะสลับกัน ถ้ากระแสเป็น 0 จะไม่เป็นแม่เหล็ก';
+  } else if(o.type==='wire'){
+    read=`<span>กระแสไฟฟ้า</span><span>${Math.abs(o.I).toFixed(1)} A ${o.I>0?'(พุ่งออกจากจอ ⊙)':o.I<0?'(พุ่งเข้าจอ ⊗)':''}</span>`;
+    ctl=slider('wcur','กระแสไฟฟ้า (A)  + = พุ่งออกจากจอ',-20,20,1,o.I,v=>(+v).toFixed(0)+' A')+`<div class="row"><button id="wrev">⇄ กลับทิศกระแส</button></div>`;
+    note='ลวดที่มีกระแสไหลผ่านจะมีสนามแม่เหล็กเป็นวงกลมรอบลวด ใช้<b>กฎมือขวา</b>: นิ้วโป้งชี้ทิศกระแส นิ้วที่เหลือวนตามทิศสนาม · B = µ₀I ÷ 2πr ระยะเพิ่มเป็น 2 เท่า สนามลดลงครึ่งหนึ่ง';
+  } else if(o.type==='compass'){
+    read=`<span>มุมทิศของเข็ม</span><span data-l="bear"></span><span>สนามตรงนี้</span><span data-l="B"></span>`;
+    note='มุมทิศวัดตามเข็มนาฬิกาจากทิศเหนือ (ด้านบนของกระดาน): 0° = เหนือ, 90° = ตะวันออก, 180° = ใต้, 270° = ตะวันตก';
+  } else if(o.type==='probe'){
+    read=`<span class="big" data-l="B"></span><span>ความเข้มสนาม</span><span></span><span>ทิศ (มุมทิศ)</span><span data-l="bear"></span><span>ระยะถึงขั้ว/ลวดที่ใกล้สุด</span><span data-l="d"></span>`;
+    note='1 mT = 1000 µT · เทียบกับสนามแม่เหล็กโลกประมาณ 50 µT · หัววัดจะขยับทีละ 0.5 cm';
+  }
+  panel.innerHTML=`<div class="ptitle">${TYPES[o.type].name}</div><div class="read">${read}</div>${ctl}
+    <div class="row"><button class="danger" id="bDel">🗑 ลบ</button></div><p class="note">${note}</p>`;
+  const on=(id,f)=>{ const el=$('#'+id); if(el) el.oninput=el.onclick=f; };
+  $('#bDel').onclick=del;
+  on('rotL',()=>{ o.ang=(o.ang+345)%360; changed(); renderPanel(); }); on('rotR',()=>{ o.ang=(o.ang+15)%360; changed(); renderPanel(); });
+  on('flip',()=>{ o.ang=(o.ang+180)%360; changed(); renderPanel(); });
+  const sl=(id,key,fmt)=>{ const el=$('#'+id); if(!el) return; el.oninput=()=>{ o[key]=+el.value; $('#'+id+'v').textContent=fmt(el.value); changed(); liveTick(true); }; el.onchange=()=>renderPanel(); };
+  sl('str','str',v=>(+v).toFixed(1)+'×'); sl('turns','turns',v=>v); sl('cur','I',v=>(+v).toFixed(1)+' A'); sl('wcur','I',v=>(+v).toFixed(0)+' A');
+  const core=$('#core'); if(core) core.onchange=()=>{ o.core=core.checked; changed(); renderPanel(); };
+  on('rev',()=>{ o.I=-o.I; changed(); renderPanel(); }); on('wrev',()=>{ o.I=-o.I; changed(); renderPanel(); });
+  liveTick(true);
+}
+function liveTick(){
+  if(!sel) return; prep(); const o=sel, set=(k,v)=>{ const el=panel.querySelector(`[data-l="${k}"]`); if(el) el.textContent=v; };
+  if(o.type==='magnet'){ set('ang',Math.round(bearing(rad(o.ang))??0)+'° (N end)'); const f=forceOn(o), m=mag(f); set('F',m<0.005?'≈ 0 N':m.toFixed(2)+' N');
+    let d='—'; if(m>=0.005){ const others=PL.filter(p=>p.o!==o); if(others.length){ const cx=others.reduce((s,p)=>s+p.o.x,0)/others.length, cy=others.reduce((s,p)=>s+p.o.y,0)/others.length; d=(f[0]*(cx-o.x)+f[1]*(cy-o.y))>0?'ดูดกัน ⟶⟵':'ผลักกัน ⟵⟶'; } } set('Fd',d); }
+  if(o.type==='coil'){ const q=Math.abs(poleQ(o)); set('Bend',fB(q*(1-1/((o.len+1)**2)))); set('clips',String(clipsHeld(o))); }
+  if(o.type==='compass'||o.type==='probe'){ const b=field(o.x,o.y), m=mag(b); set('B',fB(m)); const br=bearing(m<1e-6?null:Math.atan2(b[1],b[0])); set('bear',br===null?'—':Math.round(br)+'°');
+    const np=nearestPole(o); set('d',np?np.d.toFixed(1)+' cm':'—'); }
+}
+setInterval(()=>liveTick(),250);
+
+/* ===== toolbar ===== */
+function tg(id,key){ const b=$('#'+id); b.classList.toggle('on',opts[key]); b.onclick=()=>{ opts[key]=!opts[key]; b.classList.toggle('on',opts[key]); dirty=true; Shell.autosave(); liveTick(); }; }
+tg('bLines','lines'); tg('bFil','filings'); tg('bEarth','earth');
+$('#bClear').onclick=()=>{ if(objs.length&&confirm('ล้างกระดานทั้งหมด?')){ objs=[]; select(null); changed(); } };
+
+/* ===== presets ===== */
+function center(){ view.ox=Math.round(W/2); view.oy=Math.round(H/2); }
+const PRE={
+  bar(){ objs=[mk('magnet',0,0)]; [[-7,0],[7,0],[0,-5],[0,5],[-5,-4],[5,-4],[-5,4],[5,4]].forEach(([x,y])=>objs.push(mk('compass',x,y))); },
+  attract(){ objs=[mk('magnet',-5,0,{ang:0}),mk('magnet',5,0,{ang:0})]; },
+  repel(){ objs=[mk('magnet',-5,0,{ang:0}),mk('magnet',5,0,{ang:180})]; },
+  distance(){ objs=[mk('magnet',-6,0),mk('probe',-2,0)]; },
+  earth(){ opts.earth=true; objs=[mk('compass',0,0),mk('magnet',20,0,{ang:180})]; },
+  electro(){ objs=[mk('coil',0,-2,{turns:50,I:2,core:true}),mk('probe',5,-2)]; },
+  coilcompass(){ objs=[mk('coil',0,0,{turns:60,I:2,core:true}),mk('compass',-7,0),mk('compass',7,0),mk('compass',0,-4),mk('compass',0,6)]; },
+  wire(){ objs=[mk('wire',0,0,{I:10})]; for(let k=0;k<8;k++){ const a=k*Math.PI/4; objs.push(mk('compass',Math.round(4*Math.cos(a)*2)/2,Math.round(4*Math.sin(a)*2)/2)); } objs.push(mk('probe',2,0)); },
+  neutral(){ objs=[mk('magnet',-7,0,{ang:0}),mk('magnet',7,0,{ang:180}),mk('probe',0,0)]; },
+  horseshoe(){ objs=[mk('magnet',0,-3,{ang:0}),mk('magnet',0,3,{ang:180}),mk('compass',0,0)]; },
+};
+function loadPreset(n){ opts.earth=false; opts.lines=true; opts.filings=false; objs=[]; PRE[n](); center(); select(null); ['bLines','bFil','bEarth'].forEach((id,i)=>$('#'+id).classList.toggle('on',opts[['lines','filings','earth'][i]])); changed(); }
+
+window.__lab={objs:()=>objs,mk,field:(x,y)=>{prep();return field(x,y);},forceOn:o=>{prep();return forceOn(o);},clipsHeld,poleQ,opts,loadPreset,select,bearing,
+  set:(arr)=>{objs=arr;changed();}, fB, refresh:()=>{changed();renderPanel();}, view, S};
+
+resize();
+Shell.init({title:'Magnet Lab — ซิมแม่เหล็ก',short:'Magnet Lab',file:'magnet-lab',key:'magnet-lab-v1',tagline:'ซิมแม่เหล็กและแม่เหล็กไฟฟ้าแบบโต้ตอบ',
+  defaultPreset:'bar',
+  presets:[['bar','1. แท่งแม่เหล็ก + เข็มทิศ'],['attract','2. แม่เหล็ก 2 แท่ง — ดูดกัน (N–S)'],['repel','3. แม่เหล็ก 2 แท่ง — ผลักกัน (N–N)'],['neutral','4. จุดสะเทินระหว่างแม่เหล็ก'],['horseshoe','5. ขั้วต่างกันวางเคียงกัน'],['distance','6. ความเข้มสนามกับระยะทาง'],['earth','7. สนามแม่เหล็กโลกและเข็มทิศ'],['|','แม่เหล็กไฟฟ้า'],['electro','8. แม่เหล็กไฟฟ้า + ลวดเสียบกระดาษ'],['coilcompass','9. ขั้วของแม่เหล็กไฟฟ้า'],['wire','10. สนามรอบลวดตรง']],
+  loadPreset, serialize:()=>({objs,opts,view:{...view}}),
+  deserialize:d=>{ objs=d.objs.map(o=>Object.assign(mk(o.type,o.x,o.y),o)); nid=Math.max(1,...objs.map(o=>o.id+1)); Object.assign(opts,d.opts||{}); ['bLines','bFil','bEarth'].forEach((id,i)=>$('#'+id).classList.toggle('on',opts[['lines','filings','earth'][i]])); center(); select(null); dirty=true; },
+  readings:()=>{ prep(); const r=[]; let ip=0,ic=0,ie=0;
+    objs.forEach(o=>{ if(o.type==='probe'){ const b=field(o.x,o.y); r.push(['หัววัด '+(++ip)+' สนาม',fB(mag(b))]); }
+      if(o.type==='compass'){ const b=field(o.x,o.y); const br=bearing(mag(b)<1e-6?null:Math.atan2(b[1],b[0])); r.push(['เข็มทิศ '+(++ic)+' มุมทิศ',br===null?'—':Math.round(br)+'°']); }
+      if(o.type==='coil'){ ie++; r.push(['แม่เหล็กไฟฟ้า '+ie,`${o.turns} รอบ, ${o.I.toFixed(1)} A, ${o.core?'มีแกนเหล็ก':'ไม่มีแกน'} → ${clipsHeld(o)} ตัว`]); } }); return r; },
+  beforeSnapshot:()=>{ const s=sel; sel=null; draw(); sel=s; },
+  contentBox:()=>{ if(!objs.length) return null; const xs=objs.map(o=>toS(o.x,o.y).x), ys=objs.map(o=>toS(o.x,o.y).y); const pad=150;
+    let x0=Math.max(0,Math.min(...xs)-pad), x1=Math.min(W,Math.max(...xs)+pad), y0=Math.max(0,Math.min(...ys)-pad*0.8), y1=Math.min(H,Math.max(...ys)+pad*0.8);
+    if(x1-x0<420){ const c=(x0+x1)/2; x0=Math.max(0,c-210); x1=Math.min(W,c+210); } if(y1-y0<300){ const c=(y0+y1)/2; y0=Math.max(0,c-150); y1=Math.min(H,c+150); }
+    return {x:x0,y:y0,w:x1-x0,h:y1-y0}; },
+});
+renderPanel();
+requestAnimationFrame(frame);
+})();
+
+</script>
+<script>(function(){var K=4,T=10,NM='Magnet Lab';function lim(){var s=document.getElementById('preset');if(!s||s.dataset.fl==='1')return;s.dataset.fl='1';var i=0,rm=[];[].slice.call(s.querySelectorAll('option')).forEach(function(o){if(!o.value)return;i++;if(i>K)rm.push(o)});rm.forEach(function(o){o.remove()});[].slice.call(s.querySelectorAll('optgroup')).forEach(function(g){if(!g.querySelector('option'))g.remove()});var g=document.createElement('optgroup');g.label='🔒 เฉพาะตัวเต็ม — อีก '+(T-K)+' ตัวอย่าง';s.appendChild(g);}
+function ban(){if(document.getElementById('__free'))return;var d=document.createElement('div');d.id='__free';d.style.cssText='position:fixed;left:166px;bottom:40px;z-index:9999;max-width:330px;background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:9px 30px 9px 12px;font:13px/1.4 Inter,Arial,sans-serif;color:#0f172a;box-shadow:0 6px 18px rgba(0,0,0,.18)';d.innerHTML='⭐ <b>ฉบับฟรี</b> · <b>'+NM+'</b> ตัวเต็มมี '+T+' ตัวอย่าง และใบงาน 10+ แล็บพร้อมเฉลย ที่ <b>payhip.com/b/w1ZGN</b><span style="position:absolute;right:8px;top:4px;cursor:pointer;font-weight:700" title="ปิด">×</span>';d.lastChild.onclick=function(){d.remove()};document.body.appendChild(d);}
+function go(){lim();ban();var s=document.getElementById('preset');if(s)new MutationObserver(function(){if(!s.querySelector('optgroup[label^="🔒"]')){s.dataset.fl='';lim();}}).observe(s,{childList:true});}
+if(document.readyState==='complete')setTimeout(go,50);else window.addEventListener('load',function(){setTimeout(go,50)});})();</script>
+<script>(function(){
+var SITE="https://ohmaff-lab.github.io/labs", SIM="magnet", FB="<a href=\"https://payhip.com/b/w1ZGN\" target=\"_blank\" rel=\"noopener\"><b>⭐ Magnet Lab ตัวเต็ม</b><span>แม่เหล็กและสนามแม่เหล็ก · ตัวอย่างครบ + ใบงานพร้อมเฉลย</span></a><a href=\"https://payhip.com/b/Rj1aK\" target=\"_blank\" rel=\"noopener\"><b>ชุดซิมฟิสิกส์ 6 ตัว</b><span>วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>";
+var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog');
+var tm=null,done=false;
+function load(){shop.classList.remove('ok'); fb.innerHTML=FB; if(!navigator.onLine)return; clearTimeout(tm);
+ fr.src=SITE+'/panel/?sim='+SIM+'&lang=th'; tm=setTimeout(function(){if(!done)shop.classList.remove('ok');},6000);}
+window.addEventListener('message',function(e){if(e.source!==fr.contentWindow)return;var m=e.data||{};
+ if(m.mdth==='ready'){done=true;clearTimeout(tm);shop.classList.add('ok');}
+ if(m.mdth==='fail'){clearTimeout(tm);shop.classList.remove('ok');}});
+function setMini(on){shop.classList.toggle('mini',on);tog.textContent=on?'🛒':'–';try{localStorage.setItem('mdth-shop-mini',on?'1':'0');}catch(_){}}
+tog.onclick=function(){setMini(!shop.classList.contains('mini'));};
+var saved=null;try{saved=localStorage.getItem('mdth-shop-mini');}catch(_){}
+setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1');
+window.addEventListener('online',function(){if(!done)load();});
+load();
+})();</script>
+</body>
+</html>

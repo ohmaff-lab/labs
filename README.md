@@ -1,3 +1,18 @@
-# ManiDigitalTH Labs
+# เว็บห้องแล็บวิทย์ ManiDigitalTH
 
-Shop panel and recommended-kits pages for ManiDigitalTH science simulators.
+เว็บ: https://ohmaff-lab.github.io/labs/
+
+## หลังบ้าน (แก้เองได้บนเว็บ GitHub)
+| อยากทำอะไร | แก้ไฟล์ไหน |
+|---|---|
+| แก้ชื่อ/คำอธิบายซิม, ระดับชั้น, หมวด, ลิงก์ตัวเต็ม, คูปอง | `data/catalog.json` |
+| แก้สินค้า affiliate ในแถบขวาของซิม | `data/<ชื่อซิม>.json` |
+| เพิ่มซิมใหม่ | วางไฟล์ใน `sim/` + รูปปก `img/<key>.jpg` + เพิ่มรายการใน `data/catalog.json` |
+
+วิธีแก้: เปิดไฟล์บน github.com → กดไอคอนดินสอ ✏️ → แก้ → กด **Commit changes** → เว็บอัปเดตเองใน 1–2 นาที
+
+## โครงสร้าง
+- `index.html` หน้าแรก (ภาษาไทย) อ่านรายการจาก `data/catalog.json`
+- `sim/` ไฟล์ซิมฉบับฟรีภาษาไทย (เล่นออนไลน์/ดาวน์โหลด)
+- `panel/` แถบสินค้าแนะนำที่ฝังอยู่ในซิม
+- `kits/` หน้าอุปกรณ์ทดลองจริงแบบเต็มหน้า

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="ManiDigitalTH">
+<meta name="copyright" content="© 2026 ManiDigitalTH. Licensed for single-teacher / single-classroom use.">
+<!-- Motion Lab — Forces & Motion Simulator — © 2026 ManiDigitalTH. All rights reserved.
+     Licensed to the original purchaser for use with their own students. Do not resell, re-upload or share publicly. -->
+<title>ฟรี — Motion Lab — ซิมแรงและการเคลื่อนที่</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#1f2937;--muted:#64748b;--line:#d6dde6;--accent:#2563eb;--warn:#dc2626;--board:#fbfcfd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#1e293b;color:#fff;flex-shrink:0}
+header h1{font-size:18px;margin:0 10px 0 0;font-weight:700;white-space:nowrap}
+header h1 span{color:#fbbf24}
+header .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select,input[type=number]{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 10px;cursor:pointer}
+header button,header select{background:#334155;color:#fff;border-color:#475569;font-size:13px;padding:5px 8px}
+header button:hover{background:#475569}
+header button.on{background:#f59e0b;border-color:#f59e0b;color:#1f2937}
+header .sep{width:1px;height:24px;background:#475569;margin:0 2px}
+#preset{max-width:250px}
+main{display:flex;flex:1;min-height:420px}
+#palette{width:150px;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto;flex-shrink:0}
+#palette h3,#panel h3{font-size:13px;color:var(--muted);margin:4px 2px 8px;font-weight:600}
+.pitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px 4px;text-align:center;cursor:grab;user-select:none;touch-action:none;background:#fff;font-size:13px}
+.pitem:hover{border-color:var(--accent);box-shadow:0 2px 6px rgba(37,99,235,.15)}
+.pitem canvas{display:block;margin:0 auto 2px;pointer-events:none}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--board)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+#legend:empty{display:none}
+#brand{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;cursor:pointer;user-select:none}
+#brand:hover{color:var(--accent)}
+#warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--warn);color:#fff;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap}
+#panel{width:290px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;flex-shrink:0}
+.ptitle{font-size:18px;font-weight:700;margin-bottom:10px}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:10px 12px;font-family:Consolas,"Courier New",monospace;font-size:15px;margin-bottom:12px}
+.read span:nth-child(odd){color:#94a3b8;font-family:inherit}
+.big{font-size:26px;color:#fde68a;grid-column:1/3;text-align:right}
+.ctl{margin:10px 0}
+.ctl label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ctl input[type=range]{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:3px 8px;font-size:13px}
+.chip.sel{background:#dbeafe;border-color:#2563eb}
+.help ol{padding-left:20px;margin:0;font-size:14px;line-height:1.6}
+.tip{background:#fef9c3;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px;line-height:1.5}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+button.danger{color:var(--warn)}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal .box{background:#fff;color:var(--ink);border-radius:14px;max-width:520px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+#modal h2{margin:0 0 8px;font-size:20px}
+#modal p,#modal li{font-size:14px;line-height:1.55}
+#modal .close{float:right}
+#printSheet{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;display:block}
+  header,main,#modal{display:none!important}
+  #printSheet{display:block;font-size:13px;color:#000}
+  #printSheet .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #printSheet .ph b{font-size:18px}
+  #printSheet .fields{display:flex;gap:24px;margin:8px 0 12px}
+  #printSheet .fields span{flex:1;border-bottom:1px solid #000;padding-bottom:2px}
+  #printSheet img{width:100%;border:1px solid #999}
+  #printSheet table{margin-top:10px;border-collapse:collapse}
+  #printSheet td,#printSheet th{border:1px solid #000;padding:4px 8px}
+  #printSheet .foot{margin-top:8px;font-size:10px;color:#555;text-align:right}
+}
+@media (max-width:820px){
+  main{flex-direction:column;flex:none}
+  #palette{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #palette h3{display:none}
+  .pitem{min-width:96px;margin:0}
+  #stage{height:60vh;flex:none}
+  #panel{width:auto;border-left:0;border-top:1px solid var(--line)}
+}
+
+
+#shop{width:250px;flex-shrink:0;border-left:1px solid var(--line);background:#f8fafc;display:flex;flex-direction:column;transition:width .2s}
+#shop .sbar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:#334155}
+#shop .sbar button{font-size:12px;padding:2px 8px;cursor:pointer}
+#shop iframe{flex:1;width:100%;border:0;display:none;background:#f8fafc}
+#shop.ok iframe{display:block}
+#shop .fb{padding:10px;overflow:auto;font-size:12.5px;color:#0f172a}
+#shop.ok .fb{display:none}
+#shop .fb a{display:block;background:#1e293b;color:#fff;border-radius:9px;padding:9px;margin-bottom:8px;text-decoration:none}
+#shop .fb a b{display:block}#shop .fb a span{color:#cbd5e1;font-size:11.5px}
+#shop .fb p{color:#64748b;font-size:11.5px;margin:6px 2px}
+#shop.mini{width:38px}
+#shop.mini iframe,#shop.mini .fb,#shop.mini .sbar span{display:none}
+#shop.mini .sbar{flex-direction:column;gap:6px;border-bottom:0;padding:8px 4px}
+@media (max-width:820px){#shop{width:auto;border-left:0;border-top:1px solid var(--line);height:420px}#shop.mini{height:auto;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚗 Motion<span>Lab</span></h1>
+  <div class="grp">
+    <select id="preset" title="เลือกตัวอย่าง"></select>
+    <button id="bRun" class="on">▶ เริ่ม</button><button id="bReset">⟲ รีเซ็ต</button><button id="bSlow">🐢 ช้าลง</button><button id="bFBD" class="on">ลูกศรแรง</button>
+    <span class="sep"></span>
+    <button id="bSave" title="ดาวน์โหลดการตั้งค่านี้เป็นไฟล์">💾 บันทึก</button>
+    <button id="bOpen" title="เปิดไฟล์ที่บันทึกไว้">📂 เปิดไฟล์</button>
+    <button id="bPng" title="ดาวน์โหลดเป็นรูปภาพ PNG">🖼 รูปภาพ</button>
+    <button id="bPrint" title="พิมพ์พร้อมช่องชื่อ/ชั้น และค่าที่วัดได้">🖨 พิมพ์</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="warn"></div>
+    <div id="legend"></div>
+    <div id="brand" title="เกี่ยวกับ &amp; สิทธิ์การใช้งาน">© ManiDigitalTH · Motion Lab</div>
+  </div>
+  <aside id="panel"></aside>
+  <aside id="shop">
+    <div class="sbar"><span>🛒 ของจริง &amp; สินค้าแนะนำ</span><button id="shopTog" title="ซ่อน / แสดง">–</button></div>
+    <iframe id="shopFrame" title="อุปกรณ์แนะนำ" referrerpolicy="no-referrer"></iframe>
+    <div class="fb" id="shopFb"></div>
+  </aside>
+</main>
+<div id="modal"><div class="box"></div></div>
+<div id="printSheet"></div>
+<script>
+/* ===== Shared shell: save / open / image / print / license — © ManiDigitalTH ===== */
+const Shell=(()=>{
+  const $=s=>document.querySelector(s);
+  let P=null;
+  const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;};
+  function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+  function snapshot(){
+    if(P.beforeSnapshot) P.beforeSnapshot();
+    const cv=$('#cv'), dpr=cv.width/cv.clientWidth||1;
+    const box=(P.contentBox&&P.contentBox())||{x:0,y:0,w:cv.clientWidth,h:cv.clientHeight};
+    const foot=26, out=document.createElement('canvas');
+    out.width=Math.round(box.w*dpr); out.height=Math.round((box.h+foot)*dpr);
+    const g=out.getContext('2d'); g.fillStyle=P.bgColor?P.bgColor():'#fbfcfd'; g.fillRect(0,0,out.width,out.height);
+    g.drawImage(cv,box.x*dpr,box.y*dpr,box.w*dpr,box.h*dpr,0,0,box.w*dpr,box.h*dpr);
+    g.scale(dpr,dpr); g.font='11px system-ui,sans-serif'; g.textAlign='right'; g.textBaseline='middle';
+    g.fillStyle='rgba(100,116,139,.9)'; g.fillText(P.short+' · © ManiDigitalTH',box.w-10,box.h+foot/2);
+    if(P.afterSnapshot) P.afterSnapshot();
+    return out;
+  }
+  function about(){
+    const m=$('#modal'),box=m.querySelector('.box');
+    box.innerHTML=`<button class="close" id="mClose">✕</button><h2>${P.title}</h2>
+    <p>${P.tagline} · เวอร์ชัน 1.0<br>© 2026 <b>ManiDigitalTH</b> สงวนลิขสิทธิ์</p>
+    <p><b>สิทธิ์การใช้งาน:</b> ฉบับฟรีนี้ใช้ได้ฟรีกับนักเรียนของคุณเอง (ในห้องเรียน โฮมสคูล หรือติวเตอร์) แชร์ให้นักเรียนผ่านระบบของโรงเรียนได้</p>
+    <ul><li>กรุณาอย่านำไปขายต่อหรืออัปโหลดขึ้นเว็บไซต์สาธารณะ</li>
+    <li>ต้องการใช้ทั้งกลุ่มสาระหรือทั้งโรงเรียน ติดต่อร้านเพื่อขอสิทธิ์หลายครู</li></ul>
+    <p>ใช้งานออฟไลน์ได้ใน Chrome, Edge, Firefox และ Safari ไม่ต้องสมัคร ไม่ต้องติดตั้ง ตัวซิมไม่เก็บข้อมูล ไฟล์ที่บันทึกอยู่ในเครื่องของคุณ (แถบสินค้าแนะนำด้านขวาโหลดจากเว็บของเราเมื่อออนไลน์)</p>`;
+    m.style.display='flex'; $('#mClose').onclick=()=>m.style.display='none';
+  }
+  function buildPresets(){
+    const s=$('#preset'); s.innerHTML='<option value="">📂 ตัวอย่าง…</option>'; let parent=s;
+    for(const [v,label] of P.presets){
+      if(v==='|'){ parent=document.createElement('optgroup'); parent.label=label; s.append(parent); continue; }
+      const o=document.createElement('option'); o.value=v; o.textContent=label; parent.append(o);
+    }
+    s.onchange=e=>{ if(e.target.value){ P.loadPreset(e.target.value); autosave(); } e.target.value=''; };
+  }
+  function autosave(){ try{ localStorage.setItem(P.key, JSON.stringify(P.serialize())); }catch(e){} }
+  function restore(){ try{ const s=JSON.parse(localStorage.getItem(P.key)); if(s){ P.deserialize(s); return true; } }catch(e){} return false; }
+  function init(prod){
+    P=prod; buildPresets();
+    $('#bSave').onclick=()=>download(`${P.file}-${stamp()}.json`,new Blob([JSON.stringify({app:P.file,version:1,data:P.serialize()},null,1)],{type:'application/json'}));
+    $('#bOpen').onclick=()=>$('#fileIn').click();
+    $('#fileIn').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader();
+      rd.onload=()=>{ try{ const s=JSON.parse(rd.result); if(!s||s.app!==P.file) throw 0; P.deserialize(s.data); autosave(); }catch(_){ alert('ขออภัย ไฟล์นี้ไม่ใช่ไฟล์ของ '+P.short); } }; rd.readAsText(f); };
+    $('#bPng').onclick=()=>snapshot().toBlob(b=>download(`${P.file}-${stamp()}.png`,b),'image/png');
+    $('#bPrint').onclick=()=>{
+      const url=snapshot().toDataURL('image/png'); const rows=(P.readings?P.readings():[]);
+      $('#printSheet').innerHTML=`<div class="ph"><b>${P.title}</b><span>${new Date().toLocaleDateString('th-TH')}</span></div>
+      <div class="fields"><span>ชื่อ:</span><span>ชั้น:</span><span>กิจกรรม:</span></div><img src="${url}" alt="">
+      ${rows.length?`<table><tr><th>ปริมาณที่วัด</th><th>ค่า</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`:''}
+      <div class="foot">${P.short} · © ManiDigitalTH</div>`;
+      const img=$('#printSheet img'), go=()=>setTimeout(()=>window.print(),50); img.complete?go():img.onload=go;
+    };
+    $('#brand').onclick=about;
+    $('#modal').onclick=e=>{ if(e.target.id==='modal') e.currentTarget.style.display='none'; };
+    if(!restore()) P.loadPreset(P.defaultPreset);
+  }
+  return {init,autosave,snapshot,$};
+})();
+</script>
+<script>
+(()=>{"use strict";
+/* Motion Lab — forces & motion simulator. © 2026 ManiDigitalTH */
+const $=Shell.$, cv=$('#cv'), ctx=cv.getContext('2d');
+const TRACK=40;   // metres
+const SURF={none:['ไม่มีแรงเสียดทาน',0,'#e2e8f0'],ice:['น้ำแข็ง',0.05,'#bae6fd'],wood:['ไม้',0.3,'#d6a46c'],carpet:['พรม',0.5,'#a78bfa'],rubber:['ยาง',0.8,'#475569']};
+const PLANETS={earth:['โลก',9.8],moon:['ดวงจันทร์',1.6],mars:['ดาวอังคาร',3.7],jupiter:['ดาวพฤหัสบดี',24.8]};
+const S={m:5,F:0,surf:'none',angle:0,v0:0,planet:'earth',pushFor:0};   // pushFor 0 = whole time
+const opts={fbd:true,slow:false};
+let st=null, running=true, W=0,H=0,DPR=1, last=performance.now();
+
+function g(){ return PLANETS[S.planet][1]; }
+function forces(v,t){ const m=S.m, th=S.angle*Math.PI/180, G=g(), mu=SURF[S.surf][1];
+  const Fa=(S.pushFor&&t>=S.pushFor)?0:S.F; const Wt=m*G, Fg=Wt*Math.sin(th), N=Wt*Math.cos(th), fmax=mu*N;
+  const drive=Fa+Fg; let fr;
+  if(Math.abs(v)<1e-9){ fr = Math.abs(drive)<=fmax+1e-9 ? -drive : -Math.sign(drive)*fmax; }
+  else fr=-Math.sign(v)*fmax;
+  return {Fa,Fg,N,Wt,fr,net:drive+fr,fmax}; }
+function reset(){ st={t:0,x:0,v:S.v0,log:[{t:0,x:0,v:S.v0,a:forces(S.v0,0).net/S.m}],done:false,hitEnd:false}; }
+function step(dt){ if(st.done) return; const h=0.001; let n=Math.round(dt/h);
+  while(n-->0){ const f=forces(st.v,st.t); let a=f.net/S.m; let v2=st.v+a*h;
+    if(st.v!==0&&Math.sign(v2)!==Math.sign(st.v)){ v2=0; } // stopped by friction this step — re-evaluate next step
+    st.x+=0.5*(st.v+v2)*h; st.v=v2; st.t=Math.round((st.t+h)*1e6)/1e6;
+    if(st.x>=TRACK){ st.x=TRACK; st.v=0; st.hitEnd=true; } if(st.x<0&&st.v<0){ st.x=0; st.v=0; }
+    if(Math.abs(st.t*50-Math.round(st.t*50))<1e-6){ const ff=forces(st.v,st.t); st.log.push({t:st.t,x:st.x,v:st.v,a:ff.net/S.m}); }
+    if(st.t>=10-1e-9){ st.done=true; break; } } }
+// exact run to time T (for answer keys)
+function runTo(T){ reset(); while(st.t<T-1e-9&&!st.done) step(Math.min(0.02,T-st.t)); return {t:st.t,x:st.x,v:st.v}; }
+
+/* ===== drawing ===== */
+function resize(){ const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1; W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); }
+new ResizeObserver(resize).observe(cv);
+function arrow(x,y,dx,dy,col,label,lw=4){ const L=Math.hypot(dx,dy); if(L<3) return; ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=lw; ctx.lineCap='round';
+  const ux=dx/L, uy=dy/L; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+dx-ux*10,y+dy-uy*10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+dx,y+dy); ctx.lineTo(x+dx-ux*13-uy*7,y+dy-uy*13+ux*7); ctx.lineTo(x+dx-ux*13+uy*7,y+dy-uy*13-ux*7); ctx.closePath(); ctx.fill();
+  if(label){ ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; const tx=x+dx+ux*16, ty=y+dy+uy*16; const w=ctx.measureText(label).width+8; ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(tx-w/2,ty-9,w,18); ctx.fillStyle=col; ctx.fillText(label,tx,ty); } }
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+const nice=v=>{ const p=Math.pow(10,Math.floor(Math.log10(v))); for(const k of [1,2,2.5,5,10]) if(k*p>=v) return k*p; return 10*p; };
+function graph(x,y,w,h,title,key,unit,col){
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=1; rr(x,y,w,h,10); ctx.fill(); ctx.stroke();
+  const px=x+46, py=y+28, pw=w-62, ph=h-62; const L=st.log; const tmax=10;
+  let vmax=Math.max(1,...L.map(p=>Math.abs(p[key]))); vmax=nice(vmax*1.05); const neg=L.some(p=>p[key]<-1e-6); const vmin=neg?-vmax:0;
+  ctx.fillStyle='#0f172a'; ctx.font='bold 13px system-ui'; ctx.textAlign='left'; ctx.fillText(title,x+12,y+17);
+  ctx.font='11px system-ui'; ctx.fillStyle='#64748b'; ctx.strokeStyle='#eef2f7';
+  for(let i=0;i<=10;i++){ const gx=px+pw*i/10; ctx.beginPath(); ctx.moveTo(gx,py); ctx.lineTo(gx,py+ph); ctx.stroke(); ctx.textAlign='center'; ctx.fillText(i,gx,py+ph+13); }
+  for(let j=0;j<=4;j++){ const val=vmin+(vmax-vmin)*j/4, gy=py+ph-ph*j/4; ctx.beginPath(); ctx.moveTo(px,gy); ctx.lineTo(px+pw,gy); ctx.stroke(); ctx.textAlign='right'; ctx.fillText(+val.toFixed(2),px-5,gy+4); }
+  ctx.strokeStyle='#334155'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py+ph); ctx.lineTo(px+pw,py+ph); ctx.stroke();
+  const yz=py+ph-ph*(0-vmin)/(vmax-vmin); if(neg){ ctx.strokeStyle='#94a3b8'; ctx.beginPath(); ctx.moveTo(px,yz); ctx.lineTo(px+pw,yz); ctx.stroke(); }
+  ctx.textAlign='center'; ctx.fillStyle='#64748b'; ctx.fillText('เวลา (s)',px+pw/2,py+ph+27); ctx.save(); ctx.translate(x+12,py+ph/2); ctx.rotate(-Math.PI/2); ctx.fillText(unit,0,0); ctx.restore();
+  ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); L.forEach((p,i)=>{ const gx=px+pw*p.t/tmax, gy=py+ph-ph*(p[key]-vmin)/(vmax-vmin); i?ctx.lineTo(gx,gy):ctx.moveTo(gx,gy); }); ctx.stroke(); }
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,W,H);
+  const sceneH=Math.max(260,H*0.55); const th=S.angle*Math.PI/180;
+  const x0=150, x1=W-60; const trackPx=(x1-x0)/Math.cos(th); let k=Math.min(trackPx/TRACK,(sceneH-150)/(TRACK*Math.sin(th)+1e-9));
+  const len=k*TRACK; const sx=x0, sy=sceneH-40-len*Math.sin(th); const ex=sx+len*Math.cos(th), ey=sy+len*Math.sin(th);
+  // sky / ground
+  const sky=ctx.createLinearGradient(0,0,0,sceneH); sky.addColorStop(0,'#e0f2fe'); sky.addColorStop(1,'#f8fafc'); ctx.fillStyle=sky; ctx.fillRect(0,0,W,sceneH);
+  ctx.fillStyle='#e7e5e4'; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.lineTo(ex,sceneH); ctx.lineTo(sx,sceneH); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle=SURF[S.surf][2]; ctx.lineWidth=8; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+  ctx.fillStyle='#64748b'; ctx.font='11px system-ui'; ctx.textAlign='center';
+  for(let m=0;m<=TRACK;m+=5){ const px=sx+m*k*Math.cos(th), py=sy+m*k*Math.sin(th); ctx.strokeStyle='#64748b'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(px,py+5); ctx.lineTo(px,py+12); ctx.stroke(); ctx.fillText(m+' m',px,py+24); }
+  ctx.fillStyle='#334155'; ctx.fillRect(ex-4,ey-30,8,30);
+  ctx.textAlign='left'; ctx.font='bold 13px system-ui'; ctx.fillStyle='#0f172a'; ctx.fillText(`${SURF[S.surf][0]} (μ = ${SURF[S.surf][1]}) · ${PLANETS[S.planet][0]}, g = ${g()} N/kg${S.angle?` · พื้นเอียง ${S.angle}°`:''}`,14,20);
+  // cart
+  const cx=sx+st.x*k*Math.cos(th), cy=sy+st.x*k*Math.sin(th); const bw=Math.max(56,Math.min(96,44+S.m*2.6)), bh=bw*0.62;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(th); ctx.fillStyle='#f59e0b'; ctx.strokeStyle='#92400e'; ctx.lineWidth=2; rr(-bw/2,-bh-4,bw,bh,6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#78350f'; ctx.font='bold 13px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(S.m+' kg',0,-bh/2-4); ctx.restore();
+  if(opts.fbd){ const f=forces(st.v,st.t); const sc=Math.min(2.2,110/Math.max(1,f.Wt,Math.abs(f.Fa),f.N)); const c=Math.cos(th), s=Math.sin(th);
+    const mx=cx-s*(bh/2+4), my=cy-c*(bh/2+4)+0;
+    if(Math.abs(f.Fa)>0.01) arrow(mx,my-12, c*f.Fa*sc, s*f.Fa*sc,'#16a34a','แรงผลัก '+Math.abs(f.Fa).toFixed(1)+' N');
+    if(Math.abs(f.fr)>0.01) arrow(cx,cy-2, c*f.fr*sc, s*f.fr*sc,'#dc2626','แรงเสียดทาน '+Math.abs(f.fr).toFixed(1)+' N',3.5);
+    arrow(mx,my,0,f.Wt*sc,'#7c3aed','น้ำหนัก '+f.Wt.toFixed(1)+' N',3);
+    arrow(mx,my,s*f.N*sc,-c*f.N*sc,'#2563eb','แรงตั้งฉาก '+f.N.toFixed(1)+' N',3);
+    if(Math.abs(f.net)>0.01) arrow(cx,cy-bh-24, c*f.net*sc, s*f.net*sc,'#0f172a','แรงลัพธ์ '+Math.abs(f.net).toFixed(1)+' N',5);
+    else { ctx.fillStyle='#0f172a'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.fillText('แรงสมดุล (แรงลัพธ์ 0 N)',cx,cy-bh-30); } }
+  // readouts
+  ctx.fillStyle='rgba(15,23,42,.88)'; rr(W-230,34,216,96,10); ctx.fill(); ctx.font='13px Consolas,monospace'; ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillStyle='#a7f3d0';
+  const a=forces(st.v,st.t).net/S.m; [['เวลา',st.t.toFixed(2)+' s'],['ระยะทาง',st.x.toFixed(2)+' m'],['อัตราเร็ว',st.v.toFixed(2)+' m/s'],['ความเร่ง',a.toFixed(2)+' m/s²']].forEach(([n,v],i)=>{ ctx.fillStyle='#94a3b8'; ctx.fillText(n,W-220,56+i*20); ctx.fillStyle='#a7f3d0'; ctx.textAlign='right'; ctx.fillText(v,W-24,56+i*20); ctx.textAlign='left'; });
+  if(st.hitEnd){ ctx.fillStyle='#dc2626'; ctx.font='bold 13px system-ui'; ctx.fillText('ถึงปลายรางแล้ว',W-230,146); }
+  // graphs
+  const gy=sceneH+10, gh=H-sceneH-20, gw=(W-36)/2; if(gh>120){ graph(12,gy,gw,gh,'กราฟระยะทาง–เวลา','x','ระยะทาง (m)','#2563eb'); graph(24+gw,gy,gw,gh,'กราฟอัตราเร็ว–เวลา','v','อัตราเร็ว (m/s)','#dc2626'); }
+}
+function frame(t){ const dt=Math.min(0.05,(t-last)/1000); last=t; if(running&&!st.done) step(opts.slow?dt/4:dt); draw(); if(Math.round(t/250)!==Math.round((t-dt*1000)/250)) logTable(); requestAnimationFrame(frame); }
+
+/* ===== panel ===== */
+const panel=$('#panel');
+function sel(id,label,map,val){ return `<div class="ctl"><label>${label}</label><div class="row">${Object.entries(map).map(([k,v])=>`<button class="chip ${val===k?'sel':''}" data-${id}="${k}">${v[0]}${v[1]!==undefined&&id==='surf'?' '+v[1]:''}${id==='planet'?' '+v[1]:''}</button>`).join('')}</div></div>`; }
+function rng(id,label,min,max,step,unit){ return `<div class="ctl"><label>${label}: <b id="${id}v">${S[id]}${unit}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${S[id]}"></div>`; }
+function renderPanel(){
+  panel.innerHTML=`<div class="ptitle">ตั้งค่า</div>
+  ${rng('m','มวล',1,20,1,' kg')}${rng('F','แรงผลัก (− = ถอยหลัง)',-50,50,1,' N')}
+  <div class="ctl"><label>ผลักนาน</label><div class="row">${[[0,'ตลอดเวลา'],[1,'1 s'],[2,'2 s'],[3,'3 s']].map(([v,l])=>`<button class="chip ${S.pushFor===v?'sel':''}" data-push="${v}">${l}</button>`).join('')}</div></div>
+  ${sel('surf','พื้นผิว (สัมประสิทธิ์แรงเสียดทาน μ)',SURF,S.surf)}${rng('angle','มุมพื้นเอียง (ลาดลงทางขวา)',0,45,1,'°')}${rng('v0','อัตราเร็วเริ่มต้น',0,20,1,' m/s')}${sel('planet','ดาว (ความโน้มถ่วง N/kg)',PLANETS,S.planet)}
+  <div class="row"><button id="pRun" style="font-weight:700">▶ เริ่มใหม่ตั้งแต่ต้น</button></div>
+  <h3 style="margin-top:14px">ตารางบันทึกข้อมูล</h3><div id="logt"></div>
+  <p class="note">เปลี่ยนค่าใดๆ แล้วการทดลองจะเริ่มใหม่ · กฎข้อที่ 2 ของนิวตัน: <b>F = m × a</b> (แรงลัพธ์ = มวล × ความเร่ง) · แรงเสียดทานมีค่าไม่เกิน μ × แรงตั้งฉาก</p>`;
+  panel.querySelectorAll('input[type=range]').forEach(el=>{ el.oninput=()=>{ S[el.id]=+el.value; $('#'+el.id+'v').textContent=el.value+($('#'+el.id+'v').textContent.replace(/^[-\d.]+/,'')); restart(); }; });
+  panel.querySelectorAll('[data-surf]').forEach(b=>b.onclick=()=>{ S.surf=b.dataset.surf; restart(); renderPanel(); });
+  panel.querySelectorAll('[data-planet]').forEach(b=>b.onclick=()=>{ S.planet=b.dataset.planet; restart(); renderPanel(); });
+  panel.querySelectorAll('[data-push]').forEach(b=>b.onclick=()=>{ S.pushFor=+b.dataset.push; restart(); renderPanel(); });
+  $('#pRun').onclick=()=>{ restart(); running=true; syncRun(); };
+  logTable(); }
+function logTable(){ const el=$('#logt'); if(!el) return; const rows=[]; for(let T=0;T<=10;T++){ const p=st.log.find(q=>Math.abs(q.t-T)<1e-6); if(p) rows.push(p); }
+  el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12.5px;font-family:Consolas,monospace"><tr style="background:#0f172a;color:#fff"><th>t (s)</th><th>ระยะทาง (m)</th><th>อัตราเร็ว (m/s)</th></tr>${rows.map(p=>`<tr><td>${p.t}</td><td>${p.x.toFixed(2)}</td><td>${p.v.toFixed(2)}</td></tr>`).join('')}</table>`;
+  el.querySelectorAll('td,th').forEach(c=>{ c.style.border='1px solid #e2e8f0'; c.style.padding='2px 6px'; c.style.textAlign='center'; }); }
+function restart(){ reset(); Shell.autosave(); }
+function syncRun(){ const b=$('#bRun'); b.textContent=running?'⏸ หยุด':'▶ เริ่ม'; b.classList.toggle('on',running); }
+$('#bRun').onclick=()=>{ if(st.done) reset(); running=!running; syncRun(); };
+$('#bReset').onclick=()=>{ reset(); running=false; syncRun(); logTable(); };
+$('#bSlow').onclick=e=>{ opts.slow=!opts.slow; e.currentTarget.classList.toggle('on',opts.slow); };
+$('#bFBD').onclick=e=>{ opts.fbd=!opts.fbd; e.currentTarget.classList.toggle('on',opts.fbd); };
+
+/* ===== presets ===== */
+const PRE={
+  balanced:{m:5,F:10,surf:'wood',angle:0,v0:0,planet:'earth',pushFor:0},
+  dt:{m:5,F:0,surf:'none',angle:0,v0:2,planet:'earth',pushFor:0},
+  first:{m:5,F:20,surf:'none',angle:0,v0:0,planet:'earth',pushFor:2},
+  accel:{m:5,F:10,surf:'none',angle:0,v0:0,planet:'earth',pushFor:0},
+  fma:{m:2,F:4,surf:'none',angle:0,v0:0,planet:'earth',pushFor:0},
+  mass:{m:5,F:10,surf:'none',angle:0,v0:0,planet:'earth',pushFor:0},
+  friction:{m:5,F:30,surf:'ice',angle:0,v0:0,planet:'earth',pushFor:0},
+  stopping:{m:5,F:0,surf:'wood',angle:0,v0:10,planet:'earth',pushFor:0},
+  ramp:{m:5,F:0,surf:'none',angle:20,v0:0,planet:'earth',pushFor:0},
+  rampf:{m:5,F:0,surf:'wood',angle:10,v0:0,planet:'earth',pushFor:0},
+  planets:{m:10,F:0,surf:'none',angle:30,v0:0,planet:'moon',pushFor:0},
+};
+function loadPreset(n){ Object.assign(S,PRE[n]); reset(); running=true; syncRun(); renderPanel(); }
+
+window.__lab={S,runTo,forces:(v=0,t=0)=>forces(v,t),loadPreset,reset,state:()=>st,setRunning:r=>{running=r;syncRun();},stepTo:T=>{ reset(); while(st.t<T-1e-9&&!st.done) step(Math.min(0.02,T-st.t)); logTable(); }, opts};
+resize(); reset();
+Shell.init({title:'Motion Lab — ซิมแรงและการเคลื่อนที่',short:'Motion Lab',file:'motion-lab',key:'motion-lab-v1',tagline:'ซิมแรงและการเคลื่อนที่แบบโต้ตอบ',defaultPreset:'accel',
+  presets:[['balanced','1. แรงสมดุลและไม่สมดุล'],['dt','2. อัตราเร็วคงที่ (ระยะทาง–เวลา)'],['first','3. กฎข้อที่ 1 ของนิวตัน (ผลักแล้วปล่อย)'],['accel','4. ความเร่ง (อัตราเร็ว–เวลา)'],['fma','5. F = ma: เปลี่ยนแรง'],['mass','6. F = ma: เปลี่ยนมวล'],['friction','7. แรงเสียดทานบนพื้นผิวต่างๆ'],['stopping','8. ระยะหยุด'],['ramp','9. ไถลลงพื้นเอียง'],['rampf','10. พื้นเอียงที่มีแรงเสียดทาน'],['planets','11. ความโน้มถ่วงบนดาวอื่น']],
+  loadPreset, serialize:()=>({S:{...S}}), deserialize:d=>{ Object.assign(S,d.S||{}); reset(); renderPanel(); },
+  readings:()=>{ const r=[['มวล',S.m+' kg'],['แรงผลัก',S.F+' N'+(S.pushFor?` นาน ${S.pushFor} s`:'')],['พื้นผิว',SURF[S.surf][0]+' (μ = '+SURF[S.surf][1]+')'],['พื้นเอียง',S.angle+'°'],['อัตราเร็วเริ่มต้น',S.v0+' m/s'],['ความโน้มถ่วง',PLANETS[S.planet][0]+' '+g()+' N/kg']];
+    for(let T=0;T<=10;T++){ const p=st.log.find(q=>Math.abs(q.t-T)<1e-6); if(p) r.push([`t = ${T} s`,`ระยะทาง ${p.x.toFixed(2)} m, อัตราเร็ว ${p.v.toFixed(2)} m/s`]); } return r; },
+});
+renderPanel(); syncRun();
+requestAnimationFrame(frame);
+})();
+
+</script>
+<script>(function(){var K=3,T=11,NM='Motion Lab';function lim(){var s=document.getElementById('preset');if(!s||s.dataset.fl==='1')return;s.dataset.fl='1';var i=0,rm=[];[].slice.call(s.querySelectorAll('option')).forEach(function(o){if(!o.value)return;i++;if(i>K)rm.push(o)});rm.forEach(function(o){o.remove()});[].slice.call(s.querySelectorAll('optgroup')).forEach(function(g){if(!g.querySelector('option'))g.remove()});var g=document.createElement('optgroup');g.label='🔒 เฉพาะตัวเต็ม — อีก '+(T-K)+' ตัวอย่าง';s.appendChild(g);}
+function ban(){if(document.getElementById('__free'))return;var d=document.createElement('div');d.id='__free';d.style.cssText='position:fixed;left:166px;bottom:40px;z-index:9999;max-width:330px;background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:9px 30px 9px 12px;font:13px/1.4 Inter,Arial,sans-serif;color:#0f172a;box-shadow:0 6px 18px rgba(0,0,0,.18)';d.innerHTML='⭐ <b>ฉบับฟรี</b> · <b>'+NM+'</b> ตัวเต็มมี '+T+' ตัวอย่าง และใบงาน 10+ แล็บพร้อมเฉลย ที่ <b>payhip.com/b/2BjUC</b><span style="position:absolute;right:8px;top:4px;cursor:pointer;font-weight:700" title="ปิด">×</span>';d.lastChild.onclick=function(){d.remove()};document.body.appendChild(d);}
+function go(){lim();ban();var s=document.getElementById('preset');if(s)new MutationObserver(function(){if(!s.querySelector('optgroup[label^="🔒"]')){s.dataset.fl='';lim();}}).observe(s,{childList:true});}
+if(document.readyState==='complete')setTimeout(go,50);else window.addEventListener('load',function(){setTimeout(go,50)});})();</script>
+<script>(function(){
+var SITE="https://ohmaff-lab.github.io/labs", SIM="motion", FB="<a href=\"https://payhip.com/b/2BjUC\" target=\"_blank\" rel=\"noopener\"><b>⭐ Motion Lab ตัวเต็ม</b><span>แรงและการเคลื่อนที่ · ตัวอย่างครบ + ใบงานพร้อมเฉลย</span></a><a href=\"https://payhip.com/b/Rj1aK\" target=\"_blank\" rel=\"noopener\"><b>ชุดซิมฟิสิกส์ 6 ตัว</b><span>วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>";
+var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog');
+var tm=null,done=false;
+function load(){shop.classList.remove('ok'); fb.innerHTML=FB; if(!navigator.onLine)return; clearTimeout(tm);
+ fr.src=SITE+'/panel/?sim='+SIM+'&lang=th'; tm=setTimeout(function(){if(!done)shop.classList.remove('ok');},6000);}
+window.addEventListener('message',function(e){if(e.source!==fr.contentWindow)return;var m=e.data||{};
+ if(m.mdth==='ready'){done=true;clearTimeout(tm);shop.classList.add('ok');}
+ if(m.mdth==='fail'){clearTimeout(tm);shop.classList.remove('ok');}});
+function setMini(on){shop.classList.toggle('mini',on);tog.textContent=on?'🛒':'–';try{localStorage.setItem('mdth-shop-mini',on?'1':'0');}catch(_){}}
+tog.onclick=function(){setMini(!shop.classList.contains('mini'));};
+var saved=null;try{saved=localStorage.getItem('mdth-shop-mini');}catch(_){}
+setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1');
+window.addEventListener('online',function(){if(!done)load();});
+load();
+})();</script>
+</body>
+</html>

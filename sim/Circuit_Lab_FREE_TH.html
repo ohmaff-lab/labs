@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="ManiDigitalTH">
+<meta name="copyright" content="© 2026 ManiDigitalTH. Licensed for single-teacher / single-classroom use.">
+<!-- Circuit Lab — Interactive Electricity Simulator. © 2026 ManiDigitalTH. All rights reserved.
+     Licensed to the original purchaser for use with their own students. Do not resell, re-upload or share publicly. -->
+<title>FREE — Circuit Lab — Electricity Simulator</title>
+<style>
+:root{
+  --bg:#eef2f6; --panel:#ffffff; --ink:#1f2937; --muted:#64748b; --line:#d6dde6;
+  --accent:#2563eb; --warn:#dc2626; --board:#fbfcfd; --gridDot:#cfd8e3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;flex-shrink:0;background:#1e293b;color:#fff}
+header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;white-space:nowrap}
+header h1 span{color:#fbbf24}
+header .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 10px;cursor:pointer}
+header button,header select{font-size:13px;padding:5px 8px}
+#preset{max-width:230px}
+header button,header select{background:#334155;color:#fff;border-color:#475569}
+header button:hover{background:#475569}
+header .bgl{display:flex;align-items:center;gap:6px;font-size:14px}
+header input[type=color]{width:34px;height:30px;padding:0;border:1px solid #475569;border-radius:6px;background:none;cursor:pointer}
+header button.on{background:#f59e0b;border-color:#f59e0b;color:#1f2937}
+button.danger{color:var(--warn)}
+body{display:flex;flex-direction:column}
+main{display:flex;flex:1;min-height:420px}
+#palette{width:150px;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto;flex-shrink:0}
+#palette h3,#panel h3{font-size:13px;color:var(--muted);margin:4px 2px 8px;font-weight:600}
+.pitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:4px 4px 6px;text-align:center;cursor:grab;user-select:none;touch-action:none;background:#fff}
+.pitem:hover{border-color:var(--accent);box-shadow:0 2px 6px rgba(37,99,235,.15)}
+.pitem canvas{display:block;margin:0 auto;pointer-events:none}
+.pitem div{font-size:13px;pointer-events:none}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--board)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--warn);color:#fff;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap}
+#legend{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+#panel{width:270px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;flex-shrink:0}
+.ptitle{font-size:18px;font-weight:700;margin-bottom:10px}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0f172a;color:#a7f3d0;border-radius:10px;padding:10px 12px;font-family:Consolas,"Courier New",monospace;font-size:15px;margin-bottom:12px}
+.read span:nth-child(odd){color:#94a3b8;font-family:inherit}
+.big{font-size:26px;color:#fde68a;grid-column:1/3;text-align:right}
+.ctl{margin:10px 0}
+.ctl label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ctl input[type=range]{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:3px 8px;font-size:13px}
+.help ol{padding-left:20px;margin:0;font-size:14px;line-height:1.6}
+.tip{background:#fef9c3;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:12px;line-height:1.5}
+.note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+#brand{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;cursor:pointer;user-select:none}
+#brand:hover{color:var(--accent)}
+header .sep{width:1px;height:24px;background:#475569;margin:0 2px}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal .box{background:#fff;color:var(--ink);border-radius:14px;max-width:520px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+#modal h2{margin:0 0 8px;font-size:20px}
+#modal p,#modal li{font-size:14px;line-height:1.55}
+#modal .close{float:right}
+#printSheet{display:none}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff}
+  header,main,#modal{display:none!important}
+  #printSheet{display:block;font-size:13px;color:#000}
+  #printSheet .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  #printSheet .ph b{font-size:18px}
+  #printSheet .fields{display:flex;gap:24px;margin:8px 0 12px}
+  #printSheet .fields span{flex:1;border-bottom:1px solid #000;padding-bottom:2px}
+  #printSheet img{width:100%;border:1px solid #999}
+  #printSheet .foot{margin-top:8px;font-size:10px;color:#555;text-align:right}
+}
+@media (max-width:820px){
+  main{flex-direction:column;flex:none}
+  #palette{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #palette h3{display:none}
+  .pitem{min-width:96px;margin:0}
+  #stage{height:60vh;flex:none}
+  #panel{width:auto;border-left:0;border-top:1px solid var(--line)}
+}
+
+#shop{width:250px;flex-shrink:0;border-left:1px solid var(--line);background:#f8fafc;display:flex;flex-direction:column;transition:width .2s}
+#shop .sbar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:#334155}
+#shop .sbar button{font-size:12px;padding:2px 8px;cursor:pointer}
+#shop iframe{flex:1;width:100%;border:0;display:none;background:#f8fafc}
+#shop.ok iframe{display:block}
+#shop .fb{padding:10px;overflow:auto;font-size:12.5px;color:#0f172a}
+#shop.ok .fb{display:none}
+#shop .fb a{display:block;background:#1e293b;color:#fff;border-radius:9px;padding:9px;margin-bottom:8px;text-decoration:none}
+#shop .fb a b{display:block}#shop .fb a span{color:#cbd5e1;font-size:11.5px}
+#shop .fb p{color:#64748b;font-size:11.5px;margin:6px 2px}
+#shop.mini{width:38px}
+#shop.mini iframe,#shop.mini .fb,#shop.mini .sbar span{display:none}
+#shop.mini .sbar{flex-direction:column;gap:6px;border-bottom:0;padding:8px 4px}
+@media (max-width:820px){#shop{width:auto;border-left:0;border-top:1px solid var(--line);height:420px}#shop.mini{height:auto;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Circuit<span>Lab</span></h1>
+  <div class="grp">
+    <select id="preset"></select>
+    <button id="bFlow" class="on"></button>
+    <button id="bV" data-en="Show all voltages" data-th="ศักย์ไฟฟ้าทุกจุด" data-en-title="Show the potential at every junction" data-th-title="แสดงศักย์ไฟฟ้าทุกจุดต่อ"></button>
+    <button id="bSound"></button>
+    <label class="bgl"><span data-en="🎨 Board" data-th="🎨 พื้นหลัง"></span>
+      <select id="bgSel">
+        <option value="#fbfcfd" data-en="Light" data-th="สว่าง"></option>
+        <option value="#e7ecef" data-en="Light grey" data-th="เทาอ่อน"></option>
+        <option value="#0f172a" data-en="Dark room" data-th="ห้องมืด"></option>
+        <option value="#000000" data-en="Black" data-th="ดำสนิท"></option>
+        <option value="#123524" data-en="Chalkboard" data-th="กระดานเขียว"></option>
+        <option value="#0b2a4a" data-en="Blueprint" data-th="พิมพ์เขียว"></option>
+        <option value="custom" data-en="Custom…" data-th="กำหนดเอง…"></option>
+      </select>
+      <input type="color" id="bgCol" value="#fbfcfd">
+    </label>
+    <button id="bClear" data-en="🗑 Clear" data-th="🗑 ล้างทั้งหมด"></button>
+    <span class="sep"></span>
+    <button id="bSave" data-en="💾 Save" data-th="💾 บันทึก" data-en-title="Download this circuit as a file" data-th-title="ดาวน์โหลดวงจรนี้เป็นไฟล์"></button>
+    <button id="bOpen" data-en="📂 Open" data-th="📂 เปิดไฟล์" data-en-title="Open a saved circuit file" data-th-title="เปิดไฟล์วงจรที่บันทึกไว้"></button>
+    <button id="bPng" data-en="🖼 Image" data-th="🖼 รูปภาพ" data-en-title="Download the board as a PNG image" data-th-title="ดาวน์โหลดกระดานเป็นรูป PNG"></button>
+    <button id="bPrint" data-en="🖨 Print" data-th="🖨 พิมพ์" data-en-title="Print the circuit with name/class lines" data-th-title="พิมพ์วงจรพร้อมช่องชื่อ/ชั้น"></button>
+    <input type="file" id="fileIn" accept=".json,.circuit,application/json" hidden>
+    <select id="langSel" title="Language / ภาษา"><option value="en">EN</option><option value="th">TH</option></select>
+  </div>
+</header>
+<main>
+  <aside id="palette"><h3 data-en="Parts (drag onto board)" data-th="อุปกรณ์ (ลากไปวาง)"></h3></aside>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="warn"></div>
+    <div id="legend"></div>
+    <div id="brand" title="About &amp; license">© ManiDigitalTH · Circuit Lab</div>
+  </div>
+  <aside id="panel"></aside>
+  <aside id="shop">
+    <div class="sbar"><span data-en="🛒 Real kits &amp; more" data-th="🛒 ของจริง &amp; สินค้าแนะนำ"></span><button id="shopTog" title="Hide / show">–</button></div>
+    <iframe id="shopFrame" title="Recommended kits" referrerpolicy="no-referrer"></iframe>
+    <div class="fb" id="shopFb"></div>
+  </aside>
+</main>
+<div id="modal"><div class="box"></div></div>
+<div id="printSheet"></div>
+
+<script>
+(()=>{
+"use strict";
+/* ============ Language ============ */
+let LANG = 'th';
+try{ const l=localStorage.getItem('circuit-lab-lang'); if(l==='th'||l==='en') LANG=l; }catch(e){}
+const L = (en,th) => LANG==='th' ? th : en;
+/* ============ Constants ============ */
+const G = 40;                 // grid cell size (px)
+const LEN = 2*G;              // distance between a part's terminals
+const DIR = [[1,0],[0,1],[-1,0],[0,-1]];
+const R_WIRE = 1e-4, R_AMM = 1e-3, R_VM = 1e7, R_OPEN = 1e10, GMIN = 1e-10;
+const DOT_SP = 18;
+const LAMPS = [
+  {label:'6 V / 3 W', R:12, P:3},
+  {label:'3 V / 0.9 W', R:10, P:0.9},
+  {label:'12 V / 6 W', R:24, P:6},
+];
+const TYPES = {
+  battery:  {en:'Battery',              th:'แบตเตอรี่',            def:{V:6, real:false}},
+  switch:   {en:'Switch',               th:'สวิตช์',               def:{on:false}},
+  resistor: {en:'Resistor',             th:'ตัวต้านทาน',            def:{R:10}},
+  rheostat: {en:'Variable resistor',    th:'ตัวต้านทานปรับค่าได้',   def:{R:50, Rmax:100}},
+  lamp:     {en:'Bulb',                 th:'หลอดไฟ',               def:{R:12, P:3}},
+  buzzer:   {en:'Buzzer',               th:'ออดไฟฟ้า (กำเนิดเสียง)', def:{R:30, P:1.2}},
+  fan:      {en:'Fan (motor)',          th:'พัดลม (มอเตอร์)',        def:{R:15, P:2.4}},
+  iron:     {en:'Heater (iron)',        th:'เตารีด',                def:{R:8, P:4.5}},
+  spdt:     {en:'2-way switch (SPDT)',  th:'สวิตช์ 3 ทาง',          def:{pos:0}},
+  npn:      {en:'NPN transistor',       th:'ทรานซิสเตอร์ NPN',       def:{beta:100}},
+  ammeter:  {en:'Ammeter',              th:'แอมมิเตอร์',            def:{}},
+  voltmeter:{en:'Voltmeter',            th:'โวลต์มิเตอร์',           def:{}},
+};
+const tName = type => L(TYPES[type].en, TYPES[type].th);
+
+/* ============ State ============ */
+let comps = [], wires = [], nid = 1;
+let sel = null;                       // {kind:'comp'|'wire', obj}
+const view = {ox:20, oy:20};
+const opts = {flow:'conv', showV:false};
+let nodeV = new Map();
+const phase = new Map();
+const fanAng = new Map(), ironT = new Map();
+const LOADS = ['resistor','rheostat','lamp','buzzer','fan','iron'];
+const THEME = {bg:'#fbfcfd', grid:'#cfd8e3', wire:'#334155', dark:false};
+let mouse = {x:-999, y:-999, inside:false};
+let act = null;                       // current drag action
+
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const clone = o => JSON.parse(JSON.stringify(o));
+const key = p => p.x+','+p.y;
+const same = (a,b) => a.x===b.x && a.y===b.y;
+
+function mkComp(type,x,y,rot=0,props={}){
+  return Object.assign({id:nid++, type, x, y, rot, I:0, dv:0}, clone(TYPES[type].def), props);
+}
+function mkWire(a,b){ return {id:nid++, a:{x:a.x,y:a.y}, b:{x:b.x,y:b.y}, I:0}; }
+// terminal offsets in grid units — 3-terminal parts: SPDT [common, A, B], transistor [B, C, E]
+const TERM_OFS = { spdt:[[0,0],[2,-1],[2,1]], npn:[[0,0],[2,-1],[2,1]] };
+const THREE = c => !!TERM_OFS[c.type];
+function rotL(c,lx,ly){ const d=DIR[c.rot]; return {x:lx*d[0]-ly*d[1], y:lx*d[1]+ly*d[0]}; }
+function terms(c){ return (TERM_OFS[c.type]||[[0,0],[2,0]]).map(([lx,ly])=>{ const r=rotL(c,lx,ly); return {x:c.x+r.x, y:c.y+r.y}; }); }
+const toS = p => ({x:p.x*G+view.ox, y:p.y*G+view.oy});
+function sP(c,lx,ly){ const s=toS(c), r=rotL(c,lx,ly); return {x:s.x+r.x, y:s.y+r.y}; }
+
+/* ============ Circuit solver (Modified Nodal Analysis) ============ */
+function elemOf(c){
+  switch(c.type){
+    case 'battery': { const r = c.real?0.5:0.001; return {g:1/r, is:c.V/r}; }
+    case 'switch':  return {g: c.on?1/R_WIRE:1/R_OPEN, is:0};
+    case 'resistor':
+    case 'rheostat':return {g:1/Math.max(c.R,0.05), is:0};
+    case 'lamp': case 'buzzer': case 'fan': case 'iron': return {g:1/c.R, is:0};
+    case 'ammeter': return {g:1/R_AMM, is:0};
+    case 'voltmeter':return {g:1/R_VM, is:0};
+  }
+}
+const VBE=0.6, G_BE=1/10, VSAT=0.1, G_SAT=10, G_OFF=1e-9;
+function simulate(){
+  const map = new Map();
+  const id = p => { const k=key(p); if(!map.has(k)) map.set(k,map.size); return map.get(k); };
+  const els = [], trs = [];
+  for(const c of comps){
+    const t=terms(c).map(id);
+    if(c.type==='spdt'){
+      els.push({o:c, k:'I1', a:t[0], b:t[1], g:c.pos===0?1/R_WIRE:1/R_OPEN, is:0});
+      els.push({o:c, k:'I2', a:t[0], b:t[2], g:c.pos===1?1/R_WIRE:1/R_OPEN, is:0});
+    } else if(c.type==='npn'){
+      if(!c.st) c.st={be:0, ce:0};      // ce: 0=off 1=active 2=saturated
+      trs.push({o:c, B:t[0], C:t[1], E:t[2]});
+    } else { const e=elemOf(c); els.push({o:c, a:t[0], b:t[1], g:e.g, is:e.is}); }
+  }
+  for(const w of wires){ els.push({o:w, a:id(w.a), b:id(w.b), g:1/R_WIRE, is:0}); }
+  const n = map.size;
+  nodeV = new Map();
+  if(!n) return;
+  let gnd = 0;
+  const bat = comps.find(c=>c.type==='battery');
+  if(bat) gnd = id(terms(bat)[1]);
+  const m = n-1, ix = i => i===gnd ? -1 : (i<gnd ? i : i-1);
+  let x, V;
+  for(let iter=0; iter<30; iter++){
+    const A = Array.from({length:m},()=>new Float64Array(m)), B = new Float64Array(m);
+    const addA=(i,j,v)=>{ i=ix(i); j=ix(j); if(i>=0&&j>=0) A[i][j]+=v; };
+    const addB=(i,v)=>{ i=ix(i); if(i>=0) B[i]+=v; };
+    const stampG=(a,b,g)=>{ addA(a,a,g); addA(b,b,g); addA(a,b,-g); addA(b,a,-g); };
+    const stampSrc=(a,b,I)=>{ addB(a,I); addB(b,-I); };   // inject current I into node a, out of node b
+    for(let i=0;i<m;i++) A[i][i] += GMIN;
+    for(const e of els){ stampG(e.a,e.b,e.g); if(e.is) stampSrc(e.a,e.b,e.is); }
+    for(const t of trs){
+      const st=t.o.st, beta=t.o.beta;
+      stampG(t.B,t.C,G_OFF);
+      if(st.be){ stampG(t.B,t.E,G_BE); stampSrc(t.B,t.E,G_BE*VBE); } else stampG(t.B,t.E,G_OFF);
+      if(st.ce===1){ const gm=beta*G_BE;   // Ic = β·Ib = gm·(Vb−Ve−VBE)
+        addA(t.C,t.B,gm); addA(t.C,t.E,-gm); addA(t.E,t.B,-gm); addA(t.E,t.E,gm); stampSrc(t.C,t.E,gm*VBE); }
+      else if(st.ce===2){ stampG(t.C,t.E,G_SAT); stampSrc(t.C,t.E,G_SAT*VSAT); }
+      else stampG(t.C,t.E,G_OFF);
+    }
+    x = solve(A,B);
+    V = i => i===gnd ? 0 : x[ix(i)];
+    let ok=true;
+    for(const t of trs){
+      const st=t.o.st, vbe=V(t.B)-V(t.E), vce=V(t.C)-V(t.E), ib=st.be?G_BE*(vbe-VBE):0;
+      if(!st.be && vbe>VBE+1e-7){ st.be=1; st.ce=1; ok=false; }
+      else if(st.be && ib<-1e-12){ st.be=0; st.ce=0; ok=false; }
+      else if(st.be && st.ce===1 && vce<VSAT-1e-7){ st.ce=2; ok=false; }
+      else if(st.be && st.ce===2 && G_SAT*(vce-VSAT) > t.o.beta*ib*(1+1e-9)+1e-12){ st.ce=1; ok=false; }
+      else if(st.be && st.ce===0){ st.ce=1; ok=false; }
+    }
+    if(ok) break;
+  }
+  for(const [k,i] of map) nodeV.set(k, V(i));
+  for(const e of els){
+    const dv = V(e.a)-V(e.b), I = e.g*dv - e.is;
+    if(e.k){ e.o[e.k]=I; } else { e.o.dv = dv; e.o.I = I; }
+  }
+  for(const t of trs){
+    const c=t.o, st=c.st, vbe=V(t.B)-V(t.E), vce=V(t.C)-V(t.E);
+    c.Ib = st.be ? G_BE*(vbe-VBE) : G_OFF*vbe;
+    c.Ic = st.ce===1 ? c.beta*c.Ib : st.ce===2 ? G_SAT*(vce-VSAT) : G_OFF*vce;
+    c.Ie = c.Ib + c.Ic; c.Vbe=vbe; c.Vce=vce;
+    c.region = !st.be ? L('Cut-off (not conducting)','ไม่นำกระแส (cut-off)') : st.ce===2 ? L('Saturation — acts as a closed switch','อิ่มตัว (saturation) — ทำงานเป็นสวิตช์ปิด') : L('Active (amplifying)','ขยายกระแส (active)');
+    c.I = c.Ic; c.dv = vce;
+  }
+}
+function solve(A,b){
+  const n=b.length;
+  for(let i=0;i<n;i++){
+    let p=i; for(let r=i+1;r<n;r++) if(Math.abs(A[r][i])>Math.abs(A[p][i])) p=r;
+    if(p!==i){ const t=A[i];A[i]=A[p];A[p]=t; const u=b[i];b[i]=b[p];b[p]=u; }
+    const piv=A[i][i]; if(Math.abs(piv)<1e-300) continue;
+    for(let r=i+1;r<n;r++){ const f=A[r][i]/piv; if(!f) continue;
+      const Ar=A[r], Ai=A[i]; for(let k=i;k<n;k++) Ar[k]-=f*Ai[k]; b[r]-=f*b[i]; }
+  }
+  const x=new Float64Array(n);
+  for(let i=n-1;i>=0;i--){ let s=b[i]; for(let k=i+1;k<n;k++) s-=A[i][k]*x[k]; x[i]=Math.abs(A[i][i])<1e-300?0:s/A[i][i]; }
+  return x;
+}
+
+/* ============ Number formatting ============ */
+function fV(v){ const a=Math.abs(v); if(a<0.005) return '0.00 V'; if(a<1) return v.toFixed(3)+' V'; return v.toFixed(2)+' V'; }
+function fI(i){ const a=Math.abs(i);
+  if(a<5e-8) return '0 mA';
+  if(a<1e-3) return (i*1e6).toFixed(2)+' µA';
+  if(a<1) return (i*1e3).toFixed(a<0.01?2:1)+' mA';
+  return i.toFixed(2)+' A'; }
+function fR(r){ return r>=1e6 ? (r/1e6).toFixed(0)+' MΩ' : r>=1000 ? (r/1000).toFixed(1)+' kΩ' : (+r.toFixed(1))+' Ω'; }
+function fP(p){ const a=Math.abs(p); return a<1 ? (p*1000).toFixed(0)+' mW' : p.toFixed(2)+' W'; }
+const lampB = c => Math.min(1.6, Math.max(0, (c.I*c.I*c.R)/c.P));
+const ratedV = c => Math.sqrt(c.P*c.R);
+
+/* ============ Drawing ============ */
+let W=0,H=0,DPR=1;
+function resize(){
+  const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1;
+  W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+}
+new ResizeObserver(resize).observe(cv);
+
+function textAt(g,c,sx,sy,lx,ly,str,font,color,align='center',bg){
+  const d=DIR[c.rot];
+  const x=sx+lx*d[0]-ly*d[1], y=sy+lx*d[1]+ly*d[0];
+  if(align==='auto'){ const dx=-ly*d[1], dy=ly*d[0]; align = Math.abs(dx)>Math.abs(dy) ? (dx>0?'left':'right') : 'center'; }
+  g.font=font; g.textAlign=align; g.textBaseline='middle';
+  if(bg){ const w=g.measureText(str).width+10; g.fillStyle=bg;
+    const bx = align==='center'? x-w/2 : align==='left'? x-5 : x-w+5;
+    roundRect(g,bx,y-10,w,20,5); g.fill(); }
+  g.fillStyle=color; g.fillText(str,x,y);
+}
+function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function line(g,x1,y1,x2,y2){ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
+
+// draw a part; (sx,sy) = screen position of terminal 0
+function drawComp(g,c,sx,sy,isSel,icon){
+  if(THREE(c)) return draw3(g,c,sx,sy,isSel,icon);
+  g.save(); g.translate(sx,sy); g.rotate(c.rot*Math.PI/2);
+  g.lineCap='round'; g.lineJoin='round';
+  const leadIn = {battery:15,switch:22,resistor:20,rheostat:20,lamp:22,ammeter:20,voltmeter:20,buzzer:20,fan:20,iron:22}[c.type];
+  const WC = g.__wire || '#334155';
+  if(isSel){ g.strokeStyle='rgba(37,99,235,.25)'; g.lineWidth=16; line(g,0,0,LEN,0); }
+  g.strokeStyle=WC; g.lineWidth=4;
+  line(g,0,0,leadIn,0); line(g,LEN-leadIn,0,LEN,0);
+  switch(c.type){
+    case 'battery':{
+      const hot = Math.abs(c.I)>5;
+      if(hot){ g.shadowColor='#ef4444'; g.shadowBlur=18; }
+      g.fillStyle='#9ca3af'; roundRect(g,14,-6,6,12,2); g.fill();
+      const gr=g.createLinearGradient(0,-13,0,13); gr.addColorStop(0,'#4b5563'); gr.addColorStop(.5,'#1f2937'); gr.addColorStop(1,'#111827');
+      g.fillStyle=gr; roundRect(g,19,-13,47,26,4); g.fill();
+      g.shadowBlur=0;
+      g.fillStyle='#f59e0b'; g.fillRect(19,-13,12,26);
+      g.restore();
+      textAt(g,c,sx,sy,25,0,'+','bold 15px sans-serif','#1f2937');
+      textAt(g,c,sx,sy,56,0,'−','bold 16px sans-serif','#fff');
+      if(!icon) textAt(g,c,sx,sy,40,-27,(+c.V.toFixed(1))+' V','bold 13px sans-serif','#b45309','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'switch':{
+      g.fillStyle='#e2e8f0'; roundRect(g,18,4,44,8,3); g.fill();
+      g.fillStyle='#fff'; g.strokeStyle=WC; g.lineWidth=2.5;
+      g.beginPath(); g.arc(24,0,4,0,7); g.fill(); g.stroke();
+      g.beginPath(); g.arc(56,0,4,0,7); g.fill(); g.stroke();
+      g.strokeStyle = c.on ? '#16a34a' : '#dc2626'; g.lineWidth=4;
+      const a = c.on ? 0 : -0.55;
+      line(g,24,0,24+33*Math.cos(a),33*Math.sin(a));
+      g.restore();
+      if(!icon) textAt(g,c,sx,sy,40,-27,c.on?L('Closed (ON)','ปิดวงจร'):L('Open (OFF)','เปิดวงจร'),'bold 12px sans-serif',c.on?'#15803d':'#b91c1c','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'resistor':
+    case 'rheostat':{
+      g.fillStyle='#e9cf9f'; g.strokeStyle='#8b6b3e'; g.lineWidth=1.5;
+      roundRect(g,20,-9,40,18,7); g.fill(); g.stroke();
+      const bands = ['#7c3aed','#111827','#dc2626','#d4a017'];
+      bands.forEach((col,i)=>{ g.fillStyle=col; g.fillRect(27+i*7,-9,3.5,18); });
+      if(c.type==='rheostat'){
+        g.strokeStyle='#1d4ed8'; g.lineWidth=2.5; line(g,18,14,62,-15);
+        g.fillStyle='#1d4ed8'; g.beginPath(); g.moveTo(64,-17); g.lineTo(54,-15); g.lineTo(60,-8); g.closePath(); g.fill();
+      }
+      g.restore();
+      if(!icon) textAt(g,c,sx,sy,40,-27,fR(c.R),'bold 13px sans-serif','#7c2d12','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'lamp':{
+      const b = lampB(c), bv = Math.sqrt(Math.min(b,1.3));
+      g.restore(); g.save();
+      const cx=sx+40*DIR[c.rot][0], cy=sy+40*DIR[c.rot][1];
+      if(b>0.003){
+        const R=20+80*bv;
+        const rg=g.createRadialGradient(cx,cy,6,cx,cy,R);
+        rg.addColorStop(0,`rgba(255,240,120,${Math.min(.95,.15+.8*bv)})`);
+        rg.addColorStop(1,'rgba(255,220,80,0)');
+        g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,R,0,7); g.fill();
+      }
+      const t=Math.min(1,bv);
+      g.fillStyle=`rgb(${Math.round(226+29*t)},${Math.round(232+11*t)},${Math.round(240-150*t)})`;
+      g.strokeStyle='#475569'; g.lineWidth=2;
+      g.beginPath(); g.arc(cx,cy,18,0,7); g.fill(); g.stroke();
+      g.translate(sx,sy); g.rotate(c.rot*Math.PI/2);
+      g.strokeStyle = b>0.05 ? `rgb(255,${Math.round(150+80*t)},0)` : '#64748b'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(27,0); g.lineTo(32,0);
+      for(let i=0;i<4;i++){ g.lineTo(34+i*4,-6); g.lineTo(36+i*4,6); }
+      g.lineTo(48,0); g.lineTo(53,0); g.stroke();
+      g.strokeStyle='#475569'; line(g,22,0,27,0); line(g,53,0,58,0);
+      g.restore();
+      if(!icon) textAt(g,c,sx,sy,40,26,LAMPS.find(l=>l.R===c.R&&l.P===c.P)?.label||fR(c.R),'12px sans-serif','#475569','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'buzzer':{
+      const f=lampB(c), lv=Math.sqrt(Math.min(f,1.3));
+      g.restore();
+      const cx=sx+40*DIR[c.rot][0], cy=sy+40*DIR[c.rot][1];
+      g.save(); g.translate(cx,cy);
+      if(f>0.003 && !icon){
+        const up=c.rot*Math.PI/2-Math.PI/2, t=performance.now()/1000;
+        g.lineWidth=2.5; g.lineCap='round';
+        for(let i=0;i<3;i++){
+          const ph=((t*(1+2*lv)+i/3)%1);
+          g.strokeStyle=`rgba(236,72,153,${(1-ph)*Math.min(1,.3+lv)})`;
+          g.beginPath(); g.arc(0,0,22+ph*30,up-0.55,up+0.55); g.stroke();
+        }
+      }
+      const gr=g.createRadialGradient(-5,-5,2,0,0,19); gr.addColorStop(0,'#475569'); gr.addColorStop(1,'#0f172a');
+      g.fillStyle=gr; g.strokeStyle='#020617'; g.lineWidth=2; g.beginPath(); g.arc(0,0,18,0,7); g.fill(); g.stroke();
+      g.fillStyle=f>0.003?'#f472b6':'#64748b'; g.beginPath(); g.arc(0,0,4,0,7); g.fill();
+      g.fillStyle='#94a3b8'; for(let k=0;k<6;k++){ const a=k*Math.PI/3; g.beginPath(); g.arc(10*Math.cos(a),10*Math.sin(a),1.8,0,7); g.fill(); }
+      g.restore();
+      if(!icon) textAt(g,c,sx,sy,40,28,L('♪ Buzzer','♪ ออด'),'12px sans-serif','#9d174d','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'fan':{
+      g.restore();
+      const cx=sx+40*DIR[c.rot][0], cy=sy+40*DIR[c.rot][1];
+      const ang=fanAng.get(c.id)||0;
+      g.save(); g.translate(cx,cy);
+      g.fillStyle='#e0f2fe'; g.strokeStyle='#0369a1'; g.lineWidth=2.5; g.beginPath(); g.arc(0,0,21,0,7); g.fill(); g.stroke();
+      g.rotate(ang);
+      for(let k=0;k<3;k++){ g.rotate(2*Math.PI/3); g.fillStyle='#38bdf8'; g.beginPath(); g.ellipse(0,-10,5.5,9.5,0.35,0,7); g.fill(); }
+      g.fillStyle='#0c4a6e'; g.beginPath(); g.arc(0,0,4,0,7); g.fill();
+      g.restore();
+      if(!icon) textAt(g,c,sx,sy,40,30,L('Fan','พัดลม'),'12px sans-serif','#075985','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'iron':{
+      g.restore();
+      const cx=sx+40*DIR[c.rot][0], cy=sy+40*DIR[c.rot][1];
+      const T=ironT.get(c.id)||25, h=Math.max(0,Math.min(1,(T-25)/220));
+      g.save(); g.translate(cx,cy);
+      if(h>0.25 && !icon){ // heat shimmer
+        const t=performance.now()/600; g.strokeStyle=`rgba(249,115,22,${.25+.5*h})`; g.lineWidth=2;
+        for(let k=-1;k<=1;k++){ g.beginPath(); for(let y=0;y<16;y++){ const xx=k*8+3*Math.sin(y/3+t+k); y?g.lineTo(xx,-16-y):g.moveTo(xx,-16-y);} g.stroke(); }
+      }
+      if(h>0.05){ g.shadowColor=`rgba(239,68,68,${h})`; g.shadowBlur=8+18*h; }
+      const col=`rgb(${Math.round(148+107*h)},${Math.round(163-110*h)},${Math.round(184-150*h)})`;
+      g.fillStyle=col; g.strokeStyle='#334155'; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(-22,9); g.lineTo(20,9); g.quadraticCurveTo(22,-2,12,-8); g.lineTo(-10,-8); g.quadraticCurveTo(-20,-2,-22,9); g.closePath(); g.fill(); g.stroke();
+      g.shadowBlur=0;
+      g.fillStyle='#1e293b'; g.beginPath(); g.moveTo(-8,-8); g.quadraticCurveTo(2,-20,12,-8); g.lineTo(8,-8); g.quadraticCurveTo(2,-15,-4,-8); g.closePath(); g.fill();
+      g.fillStyle=h>0.05?'#ef4444':'#64748b'; g.beginPath(); g.arc(-6,1,2.5,0,7); g.fill();
+      g.restore();
+      if(!icon) textAt(g,c,sx,sy,40,30,L('Heater ','เตารีด ')+Math.round(T)+' °C','12px sans-serif','#9a3412','auto','rgba(255,255,255,.85)');
+      return;
+    }
+    case 'ammeter':
+    case 'voltmeter':{
+      const am = c.type==='ammeter';
+      g.restore();
+      const cx=sx+40*DIR[c.rot][0], cy=sy+40*DIR[c.rot][1];
+      g.fillStyle='#fff'; g.strokeStyle= am?'#b91c1c':'#1d4ed8'; g.lineWidth=3;
+      g.beginPath(); g.arc(cx,cy,20,0,7); g.fill(); g.stroke();
+      g.fillStyle=g.strokeStyle; g.font='bold 20px sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillText(am?'A':'V',cx,cy+1);
+      textAt(g,c,sx,sy,10,-12,'+','bold 14px sans-serif','#dc2626');
+      textAt(g,c,sx,sy,70,-12,'−','bold 15px sans-serif','#111827');
+      if(!icon && !opts.noRead){
+        const txt = am ? fI(c.I) : fV(c.dv);
+        textAt(g,c,sx,sy,40,-38,txt,'bold 14px Consolas,monospace','#a7f3d0','auto','#0f172a');
+      }
+      return;
+    }
+  }
+  g.restore();
+}
+
+function draw3(g,c,sx,sy,isSel,icon){
+  const WC = g.__wire || '#334155';
+  g.save(); g.translate(sx,sy); g.rotate(c.rot*Math.PI/2); g.lineCap='round'; g.lineJoin='round';
+  if(isSel){ g.fillStyle='rgba(37,99,235,.15)'; g.beginPath(); g.arc(c.type==='npn'?50:42,0,36,0,7); g.fill(); }
+  const poly=(pts)=>{ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(const p of pts.slice(1)) g.lineTo(p[0],p[1]); g.stroke(); };
+  if(c.type==='spdt'){
+    g.strokeStyle=WC; g.lineWidth=4;
+    poly([[0,0],[22,0]]); poly([[60,-16],[80,-16],[80,-40]]); poly([[60,16],[80,16],[80,40]]);
+    g.fillStyle='#e2e8f0'; roundRect(g,14,-26,54,52,8); g.fill();
+    g.fillStyle='#fff'; g.strokeStyle=WC; g.lineWidth=2.5;
+    for(const [px,py] of [[24,0],[58,-16],[58,16]]){ g.beginPath(); g.arc(px,py,4,0,7); g.fill(); g.stroke(); }
+    g.strokeStyle='#7c3aed'; g.lineWidth=4; const ty=c.pos===0?-16:16;
+    const ang=Math.atan2(ty,34); poly([[24,0],[24+36*Math.cos(ang),36*Math.sin(ang)]]);
+    g.restore();
+    textAt(g,c,sx,sy,50,-30,'A','bold 12px sans-serif',c.pos===0?'#7c3aed':'#94a3b8');
+    textAt(g,c,sx,sy,50,30,'B','bold 12px sans-serif',c.pos===1?'#7c3aed':'#94a3b8');
+    if(!icon) textAt(g,c,sx,sy,0,-22,L('common','ขั้วร่วม'),'10px sans-serif','#64748b','center','rgba(255,255,255,.8)');
+    return;
+  }
+  // NPN transistor: B(0,0) C(80,-40) E(80,40)
+  const on = !icon && c.st && c.st.be;
+  g.fillStyle = on ? (c.st.ce===2?'#dcfce7':'#fef9c3') : '#f8fafc';
+  g.strokeStyle='#0f172a'; g.lineWidth=2.5; g.beginPath(); g.arc(50,0,26,0,7); g.fill(); g.stroke();
+  g.strokeStyle=WC; g.lineWidth=4; poly([[0,0],[36,0]]);
+  g.strokeStyle='#0f172a'; g.lineWidth=5; poly([[38,-15],[38,15]]);
+  g.lineWidth=3; poly([[38,-7],[60,-22],[80,-40]]); poly([[38,7],[60,22],[80,40]]);
+  g.fillStyle='#0f172a'; g.save(); g.translate(58,21); g.rotate(Math.atan2(15,22));
+  g.beginPath(); g.moveTo(4,0); g.lineTo(-7,-5); g.lineTo(-7,5); g.closePath(); g.fill(); g.restore();
+  g.restore();
+  textAt(g,c,sx,sy,14,-12,'B','bold 12px sans-serif','#0f172a');
+  textAt(g,c,sx,sy,92,-40,'C','bold 12px sans-serif','#0f172a');
+  textAt(g,c,sx,sy,92,40,'E','bold 12px sans-serif','#0f172a');
+  if(!icon) textAt(g,c,sx,sy,58,0,'β'+c.beta,'bold 10px sans-serif','#334155');
+}
+function dotsPath(id,pts,I,dt){
+  if(Math.abs(I)<1e-4) return;
+  const segs=[]; let tot=0;
+  for(let i=0;i<pts.length-1;i++){ const l=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y); segs.push(l); tot+=l; }
+  const dir=Math.sign(I)*(opts.flow==='conv'?1:-1);
+  const sp=Math.min(420, Math.max(10, 90*Math.sqrt(Math.abs(I)/0.5)));
+  let ph=(phase.get(id)||0)+dir*sp*dt; ph=((ph%DOT_SP)+DOT_SP)%DOT_SP; phase.set(id,ph);
+  ctx.fillStyle = opts.flow==='conv' ? '#f59e0b' : '#0ea5e9';
+  for(let s=ph; s<tot; s+=DOT_SP){
+    let r=s, i=0; while(i<segs.length-1 && r>segs[i]){ r-=segs[i]; i++; }
+    const f=segs[i]?r/segs[i]:0, a=pts[i], b=pts[i+1];
+    ctx.beginPath(); ctx.arc(a.x+(b.x-a.x)*f, a.y+(b.y-a.y)*f, 3.2, 0, 7); ctx.fill();
+  }
+}
+function dotsAlong(id,p0,p1,I,dt,skip){
+  if(Math.abs(I)<1e-4) return;
+  const dx=p1.x-p0.x, dy=p1.y-p0.y, len=Math.hypot(dx,dy); if(len<1) return;
+  const dir = Math.sign(I)*(opts.flow==='conv'?1:-1);
+  const sp = Math.min(420, Math.max(10, 90*Math.sqrt(Math.abs(I)/0.5)));
+  let ph=(phase.get(id)||0)+dir*sp*dt; ph=((ph%DOT_SP)+DOT_SP)%DOT_SP; phase.set(id,ph);
+  ctx.fillStyle = opts.flow==='conv' ? '#f59e0b' : '#0ea5e9';
+  for(let s=ph; s<len; s+=DOT_SP){
+    const f=s/len; if(skip && f>skip[0] && f<skip[1]) continue;
+    ctx.beginPath(); ctx.arc(p0.x+dx*f, p0.y+dy*f, 3.2, 0, 7); ctx.fill();
+  }
+}
+
+function allPoints(){
+  const m=new Map();
+  const add=(p,kind)=>{ const k=key(p); const e=m.get(k)||{x:p.x,y:p.y,n:0,term:false}; e.n++; if(kind) e.term=true; m.set(k,e); };
+  comps.forEach(c=>terms(c).forEach(t=>add(t,true)));
+  wires.forEach(w=>{ add(w.a); add(w.b); });
+  return m;
+}
+
+function devTick(dt){
+  for(const c of comps){
+    if(c.type==='fan'){ const w=25*(c.dv/ratedV(c)); fanAng.set(c.id,((fanAng.get(c.id)||0)+w*dt)%(2*Math.PI)); }
+    if(c.type==='iron'){ const T=ironT.get(c.id)??25; const f=lampB(c); ironT.set(c.id, T+dt*(29.25*f-(T-25)*0.15)); }
+  }
+  audioTick();
+}
+/* ---- Buzzer sound (Web Audio) ---- */
+let AC=null, soundOn=true; const osc=new Map();
+function ensureAudio(){ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){} }
+window.addEventListener('pointerdown',ensureAudio,true);
+window.addEventListener('keydown',ensureAudio,true);
+function audioTick(){
+  if(!AC) return; const live=new Set(), now=AC.currentTime;
+  for(const c of comps){ if(c.type!=='buzzer') continue; live.add(c.id);
+    let o=osc.get(c.id);
+    if(!o){ try{ const os=AC.createOscillator(), gn=AC.createGain(); os.type='square'; gn.gain.value=0; os.connect(gn); gn.connect(AC.destination); os.start(); o={os,gn}; osc.set(c.id,o); }catch(e){ return; } }
+    const f=Math.min(1.3,lampB(c)), lv = soundOn&&f>0.003 ? Math.sqrt(f) : 0;
+    o.gn.gain.setTargetAtTime(0.05*lv, now, 0.03);
+    o.os.frequency.setTargetAtTime(260+640*Math.sqrt(f), now, 0.05);
+  }
+  for(const [id,o] of osc) if(!live.has(id)){ try{ o.os.stop(); o.os.disconnect(); }catch(e){} osc.delete(id); }
+}
+
+let lastT=performance.now();
+function frame(t){
+  const dt=Math.min(0.05,(t-lastT)/1000); lastT=t;
+  simulate();
+  devTick(dt);
+  draw(dt);
+  liveTick(t);
+  requestAnimationFrame(frame);
+}
+function draw(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.__wire=THEME.wire;
+  ctx.fillStyle=THEME.bg; ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.fillStyle=THEME.grid;
+  const gx0=Math.floor(-view.ox/G), gy0=Math.floor(-view.oy/G);
+  for(let gx=gx0; gx*G+view.ox<W+G; gx++) for(let gy=gy0; gy*G+view.oy<H+G; gy++){
+    ctx.fillRect(gx*G+view.ox-1, gy*G+view.oy-1, 2, 2);
+  }
+  // wires
+  ctx.lineCap='round';
+  for(const w of wires){
+    const a=toS(w.a), b=toS(w.b);
+    if(sel&&sel.obj===w){ ctx.strokeStyle='rgba(37,99,235,.3)'; ctx.lineWidth=12; line(ctx,a.x,a.y,b.x,b.y); }
+    ctx.strokeStyle=THEME.wire; ctx.lineWidth=4; line(ctx,a.x,a.y,b.x,b.y);
+  }
+  for(const w of wires) dotsAlong(w.id,toS(w.a),toS(w.b),w.I,dt);
+  // components
+  for(const c of comps){ const s=toS(terms(c)[0]); drawComp(ctx,c,s.x,s.y,sel&&sel.obj===c); }
+  for(const c of comps){ if(!LOADS.includes(c.type)||act&&act.c===c||!isBypassed(c)) continue;
+    const t=terms(c), m=toS({x:(t[0].x+t[1].x)/2,y:(t[0].y+t[1].y)/2});
+    ctx.strokeStyle='#dc2626'; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.arc(m.x,m.y,30,0,7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#dc2626'; ctx.fillText(L('short-circuited','ถูกลัดวงจร'),m.x,m.y+42); }
+  for(const c of comps){
+    const t=terms(c), skip = c.type==='switch'?[0.25,0.75]:c.type==='battery'?[0.17,0.85]:c.type==='iron'?[0.26,0.74]:[0.22,0.78];
+    if(c.type==='voltmeter') continue;
+    if(c.type==='spdt'){ const P=(lx,ly)=>sP(c,lx,ly);
+      dotsPath(c.id+'a',[P(0,0),P(24,0),P(58,-16),P(80,-16),P(80,-40)],c.I1||0,dt);
+      dotsPath(c.id+'b',[P(0,0),P(24,0),P(58,16),P(80,16),P(80,40)],c.I2||0,dt); continue; }
+    if(c.type==='npn'){ const P=(lx,ly)=>sP(c,lx,ly);
+      dotsPath(c.id+'b',[P(0,0),P(38,0)],c.Ib||0,dt);
+      dotsPath(c.id+'c',[P(80,-40),P(60,-22),P(38,-7)],c.Ic||0,dt);
+      dotsPath(c.id+'e',[P(38,7),P(60,22),P(80,40)],c.Ie||0,dt); continue; }
+    dotsAlong(c.id,toS(t[0]),toS(t[1]),c.I,dt,skip);
+  }
+  // points
+  const pts=allPoints(); const hov=hoverPoint();
+  for(const p of pts.values()){
+    const s=toS(p);
+    if(p.n>=3 || (!p.term && p.n>=2)){ ctx.fillStyle=THEME.wire; ctx.beginPath(); ctx.arc(s.x,s.y,5.5,0,7); ctx.fill(); }
+    if(p.term || p.n===1){
+      ctx.fillStyle = p.n===1 ? '#fff' : '#e2e8f0'; ctx.strokeStyle = p.n===1 ? '#f97316' : THEME.wire; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(s.x,s.y,p.n===1?5:4,0,7); ctx.fill(); ctx.stroke();
+    }
+  }
+  if(hov && !act){ const s=toS(hov); ctx.strokeStyle='#2563eb'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(s.x,s.y,9,0,7); ctx.stroke(); }
+  // rubber wire
+  if(act && act.mode==='wire'){
+    const a=toS(act.start), e=snapS(mouse.x,mouse.y), b=toS(e);
+    ctx.strokeStyle='rgba(37,99,235,.8)'; ctx.lineWidth=4; ctx.setLineDash([8,6]); line(ctx,a.x,a.y,b.x,b.y); ctx.setLineDash([]);
+    ctx.strokeStyle='#2563eb'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y,8,0,7); ctx.stroke();
+  }
+  // potentials
+  if(opts.showV){
+    ctx.font='bold 11px Consolas,monospace'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    for(const p of pts.values()){
+      const v=nodeV.get(key(p)); if(v===undefined) continue;
+      const s=toS(p), txt=fV(v); const w=ctx.measureText(txt).width+8;
+      ctx.fillStyle='rgba(124,58,237,.9)'; roundRect(ctx,s.x+7,s.y-20,w,15,4); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.fillText(txt,s.x+11,s.y-12.5);
+    }
+  }
+  if(hov && !act){
+    const v=nodeV.get(key(hov));
+    if(v!==undefined){
+      const s=toS(hov); const t1=L('Potential ','ศักย์ไฟฟ้า ')+fV(v), t2=L('(relative to battery − terminal)','(เทียบกับขั้วลบแบตเตอรี่)');
+      ctx.font='bold 14px sans-serif'; const w1=ctx.measureText(t1).width; ctx.font='11px sans-serif'; const w=Math.max(w1,ctx.measureText(t2).width)+16;
+      let bx=s.x+14, by=s.y+14; if(bx+w>W) bx=s.x-14-w; if(by+42>H) by=s.y-56;
+      ctx.fillStyle='rgba(15,23,42,.92)'; roundRect(ctx,bx,by,w,42,7); ctx.fill();
+      ctx.fillStyle='#fde68a'; ctx.font='bold 14px sans-serif'; ctx.textAlign='left'; ctx.fillText(t1,bx+8,by+14);
+      ctx.fillStyle='#cbd5e1'; ctx.font='11px sans-serif'; ctx.fillText(t2,bx+8,by+31);
+    }
+  }
+}
+
+/* ============ Hit testing ============ */
+function snapS(x,y){ return {x:Math.round((x-view.ox)/G), y:Math.round((y-view.oy)/G)}; }
+function hoverPoint(){
+  if(!mouse.inside) return null;
+  let best=null, bd=11;
+  for(const p of allPoints().values()){ const s=toS(p), d=Math.hypot(s.x-mouse.x,s.y-mouse.y); if(d<bd){bd=d;best=p;} }
+  return best;
+}
+function distSeg(px,py,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy; let t=l2?((px-a.x)*dx+(py-a.y)*dy)/l2:0; t=Math.max(0,Math.min(1,t));
+  return {d:Math.hypot(px-(a.x+t*dx), py-(a.y+t*dy)), t};
+}
+function hitComp(x,y){
+  for(let i=comps.length-1;i>=0;i--){ const c=comps[i];
+    if(THREE(c)){ const m=sP(c,c.type==='npn'?50:42,0); if(Math.hypot(x-m.x,y-m.y)<30) return c; continue; }
+    const t=terms(c); const r=distSeg(x,y,toS(t[0]),toS(t[1]));
+    if(r.d<22 && r.t>0.13 && r.t<0.87) return c; }
+  return null;
+}
+function hitWire(x,y){ for(let i=wires.length-1;i>=0;i--){ const w=wires[i]; if(distSeg(x,y,toS(w.a),toS(w.b)).d<7) return w; } return null; }
+
+/* ============ Editing ============ */
+function onSeg(p,w){
+  const {a,b}=w; if(same(p,a)||same(p,b)) return false;
+  if((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)!==0) return false;
+  return p.x>=Math.min(a.x,b.x)&&p.x<=Math.max(a.x,b.x)&&p.y>=Math.min(a.y,b.y)&&p.y<=Math.max(a.y,b.y);
+}
+function splitAt(p){
+  for(const w of [...wires]) if(onSeg(p,w)){ wires.splice(wires.indexOf(w),1,mkWire(w.a,p),mkWire(p,w.b)); }
+}
+// dropping a part onto a wire splices it into the wire instead of leaving a bypass
+function onClosed(p,w){ return same(p,w.a)||same(p,w.b)||onSeg(p,w); }
+function insertIntoWires(c){
+  if(THREE(c)) return tidy();
+  const [t0,t1]=terms(c);
+  for(const w of [...wires]){
+    if(!onClosed(t0,w)||!onClosed(t1,w)) continue;
+    const d0=Math.hypot(t0.x-w.a.x,t0.y-w.a.y), d1=Math.hypot(t1.x-w.a.x,t1.y-w.a.y);
+    const [n,f]= d0<=d1?[t0,t1]:[t1,t0];
+    wires.splice(wires.indexOf(w),1,mkWire(w.a,n),mkWire(f,w.b));
+  }
+  tidy();
+}
+// true if both terminals are joined by wires only (short-circuited)
+function isBypassed(c){
+  const par=new Map(); const f=k=>{ while(par.has(k)&&par.get(k)!==k) k=par.get(k); return k; };
+  const u=(a,b)=>{ const ra=f(a), rb=f(b); if(ra!==rb) par.set(ra,rb); };
+  for(const w of wires) u(key(w.a),key(w.b));
+  for(const o of comps) if(o!==c && ((o.type==='switch'&&o.on)||o.type==='ammeter')) { const t=terms(o); u(key(t[0]),key(t[1])); }
+  for(const o of comps) if(o.type==='spdt'){ const t=terms(o); u(key(t[0]),key(t[1+o.pos])); }
+  const t=terms(c); return f(key(t[0]))===f(key(t[1]));
+}
+function tidy(){
+  wires = wires.filter(w=>!same(w.a,w.b));
+  const seen=new Set(); wires = wires.filter(w=>{ const k=[key(w.a),key(w.b)].sort().join('|'); if(seen.has(k)) return false; seen.add(k); return true; });
+}
+function attached(c){
+  const t=terms(c), list=[];
+  for(const w of wires) for(const end of ['a','b']) t.forEach((p,ti)=>{ if(same(w[end],p)) list.push({w,end,ti}); });
+  return list;
+}
+function rotateComp(c){
+  const att=attached(c), d=DIR[c.rot], cx=c.x+d[0], cy=c.y+d[1];
+  c.rot=(c.rot+1)%4; const n=DIR[c.rot]; c.x=cx-n[0]; c.y=cy-n[1];
+  const t=terms(c); att.forEach(o=>{ o.w[o.end]={...t[o.ti]}; });
+  insertIntoWires(c); changed();
+}
+function del(){
+  if(!sel) return;
+  if(sel.kind==='comp') comps=comps.filter(c=>c!==sel.obj); else wires=wires.filter(w=>w!==sel.obj);
+  select(null); changed();
+}
+function freeSpot(){
+  const c=snapS(W/2,H/2); const used=new Set(); for(const p of allPoints().keys()) used.add(p);
+  for(let r=0;r<12;r++) for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){
+    const x=c.x-1+dx*3, y=c.y+dy*2;
+    if(!used.has(x+','+y)&&!used.has((x+1)+','+y)&&!used.has((x+2)+','+y)) return {x,y};
+  }
+  return {x:c.x-1,y:c.y};
+}
+
+/* ============ Mouse / touch ============ */
+function rel(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top, inside:e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}; }
+
+cv.addEventListener('pointerdown',e=>{
+  const p=rel(e); mouse={...p}; cv.setPointerCapture?.(e.pointerId);
+  const hp=hoverPoint();
+  if(hp){ act={mode:'wire', start:{x:hp.x,y:hp.y}}; return; }
+  const c=hitComp(p.x,p.y);
+  if(c){ act={mode:'move', c, sx:p.x, sy:p.y, cx:c.x, cy:c.y, moved:false, att:attached(c)};
+    comps.splice(comps.indexOf(c),1); comps.push(c); return; }
+  const w=hitWire(p.x,p.y);
+  if(w){ select({kind:'wire',obj:w}); act=null; return; }
+  select(null);
+  act={mode:'pan', sx:p.x, sy:p.y, ox:view.ox, oy:view.oy};
+});
+window.addEventListener('pointermove',e=>{
+  const p=rel(e); mouse={...p};
+  if(!act) return;
+  if(act.mode==='move'||act.mode==='new'){
+    const c=act.c;
+    if(act.mode==='new'){ const g=snapS(p.x,p.y); const d=DIR[c.rot]; c.x=g.x-d[0]; c.y=g.y-d[1];
+      if(Math.hypot(e.clientX-act.cx0,e.clientY-act.cy0)>6) act.moved=true; return; }
+    const dx=Math.round((p.x-act.sx)/G), dy=Math.round((p.y-act.sy)/G);
+    if(Math.hypot(p.x-act.sx,p.y-act.sy)>5) act.moved=true;
+    c.x=act.cx+dx; c.y=act.cy+dy;
+    const t=terms(c); act.att.forEach(o=>{ o.w[o.end]={...t[o.ti]}; });
+  } else if(act.mode==='pan'){
+    view.ox=act.ox+(p.x-act.sx); view.oy=act.oy+(p.y-act.sy);
+  }
+});
+window.addEventListener('pointerup',e=>{
+  if(!act) return;
+  const p=rel(e); const a=act; act=null;
+  if(a.mode==='wire'){
+    if(!p.inside) return;
+    const end=snapS(p.x,p.y);
+    if(!same(end,a.start)){ splitAt(a.start); splitAt(end); const w=mkWire(a.start,end); wires.push(w); tidy(); changed(); }
+  } else if(a.mode==='move'){
+    if(!a.moved){
+      if(a.c.type==='switch'){ a.c.on=!a.c.on; changed(); }
+      if(a.c.type==='spdt'){ a.c.pos=1-a.c.pos; changed(); }
+      select({kind:'comp',obj:a.c});
+    } else { insertIntoWires(a.c); changed(); select({kind:'comp',obj:a.c}); }
+  } else if(a.mode==='new'){
+    if(p.inside && a.moved){ insertIntoWires(a.c); changed(); select({kind:'comp',obj:a.c}); }
+    else if(!a.moved){ const s=freeSpot(); a.c.x=s.x; a.c.y=s.y; changed(); select({kind:'comp',obj:a.c}); }
+    else { comps=comps.filter(c=>c!==a.c); }
+  }
+});
+cv.addEventListener('pointerleave',()=>{ mouse.inside=false; });
+cv.addEventListener('wheel',e=>{
+  const p=rel(e); const c=hitComp(p.x,p.y);
+  if(c && c.type==='rheostat'){ e.preventDefault(); c.R=Math.max(0,Math.min(c.Rmax,c.R+(e.deltaY<0?1:-1)*Math.max(1,c.Rmax/50))); c.R=Math.round(c.R); select({kind:'comp',obj:c}); changed(); }
+},{passive:false});
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){ e.preventDefault(); del(); }
+  else if((e.key==='r'||e.key==='R'||e.key==='ร')&&sel&&sel.kind==='comp') rotateComp(sel.obj);
+  else if(e.key==='Escape'){ act=null; select(null); }
+});
+
+/* ============ Parts palette ============ */
+const pal=$('#palette');
+for(const type of Object.keys(TYPES)){
+  const d=document.createElement('div'); d.className='pitem';
+  const c=document.createElement('canvas'); const dpr=window.devicePixelRatio||1;
+  const ch = TERM_OFS[type]?92:56;
+  c.width=110*dpr; c.height=ch*dpr; c.style.width='110px'; c.style.height=ch+'px';
+  const g=c.getContext('2d'); g.scale(dpr,dpr);
+  const sample=mkComp(type,0,0); if(type==='switch') sample.on=false; sample.I=0;
+  drawComp(g,sample,TERM_OFS[type]?8:15,ch/2,false,true);
+  const lab=document.createElement('div'); lab.textContent=tName(type); lab.dataset.type=type;
+  d.append(c,lab); pal.append(d);
+  d.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    const nc=mkComp(type,-100,-100); comps.push(nc);
+    act={mode:'new', c:nc, moved:false, cx0:e.clientX, cy0:e.clientY};
+  });
+}
+
+/* ============ Info panel ============ */
+const panel=$('#panel');
+function HELP(){ return L(
+`<div class="help"><h3>How to use</h3><ol>
+<li><b>Drag a part</b> from the left onto the board (or click it to auto-place)</li>
+<li><b>Add a wire</b>: press on a terminal (small circle) and drag to another — release on empty space to make a new junction, then keep dragging from it</li>
+<li><b>Click a switch</b> to open/close it</li>
+<li><b>Click a part</b> to see its current, voltage and settings</li>
+<li>Drag parts to move them, press <b>R</b> to rotate, <b>Delete</b> to remove</li>
+<li>Hover over a junction to read its <b>potential</b></li>
+<li>Drag empty space to move the board</li></ol>
+<div class="tip">💡 An <b>ammeter</b> goes <b>in series</b> in the circuit<br>💡 A <b>voltmeter</b> goes <b>in parallel</b> (across) the part you are measuring<br>Connect the meter's <span style="color:#dc2626"><b>+</b></span> side toward the battery's + terminal</div>
+<div class="tip" style="background:#e0f2fe">🔵 Orange dots moving in the wires = <b>conventional current</b> (+ to −)<br>Use the button at the top to switch to <b>electron flow</b> (blue, − to +)</div>
+<div class="tip" style="background:#ede9fe">💾 <b>Save</b> downloads your circuit as a file you can hand in or reopen later. <b>Image</b> and <b>Print</b> make a copy for worksheets.</div></div>`,
+`<div class="help"><h3>วิธีใช้งาน</h3><ol>
+<li><b>ลากอุปกรณ์</b> จากแถบซ้ายมาวางบนกระดาน (หรือคลิกเพื่อวางอัตโนมัติ)</li>
+<li><b>ต่อสายไฟ</b>: กดที่ขั้วอุปกรณ์ (วงกลมเล็ก) แล้วลากไปยังขั้วอื่น — ปล่อยบนที่ว่างจะได้จุดต่อใหม่ ลากต่อจากจุดนั้นได้อีก</li>
+<li><b>คลิกสวิตช์</b> เพื่อเปิด/ปิดวงจร</li>
+<li><b>คลิกอุปกรณ์</b> เพื่อดูค่ากระแส แรงดัน และปรับค่า</li>
+<li>ลากอุปกรณ์เพื่อย้าย, กด <b>R</b> หมุน, <b>Delete</b> ลบ</li>
+<li>ชี้เมาส์ที่จุดต่อเพื่อดู <b>ศักย์ไฟฟ้า</b> ณ จุดนั้น</li>
+<li>ลากพื้นที่ว่างเพื่อเลื่อนกระดาน</li></ol>
+<div class="tip">💡 <b>แอมมิเตอร์</b> ต้องต่อ <b>อนุกรม</b> ในวงจร<br>💡 <b>โวลต์มิเตอร์</b> ต้องต่อ <b>ขนาน</b> (คร่อม) กับอุปกรณ์ที่ต้องการวัด<br>ขั้ว <span style="color:#dc2626"><b>+</b></span> ของมิเตอร์ควรต่อเข้าทางด้านขั้วบวกของแบตเตอรี่</div>
+<div class="tip" style="background:#e0f2fe">🔵 จุดสีส้มที่ไหลในสาย = ทิศ<b>กระแสไฟฟ้า</b> (จากขั้ว + ไป −)<br>กดปุ่มด้านบนเพื่อสลับเป็นทิศ<b>อิเล็กตรอน</b> (สีฟ้า, จาก − ไป +)</div>
+<div class="tip" style="background:#ede9fe">💾 <b>บันทึก</b> จะดาวน์โหลดวงจรเป็นไฟล์ เปิดกลับมาแก้ต่อหรือส่งครูได้ · <b>รูปภาพ</b> และ <b>พิมพ์</b> ใช้แนบใบงาน</div></div>`); }
+
+function select(s){ sel=s; renderPanel(); }
+function renderPanel(){
+  if(!sel){ panel.innerHTML=HELP(); return; }
+  if(sel.kind==='wire'){
+    panel.innerHTML=`<div class="ptitle">〰 ${L('Wire','สายไฟ')}</div>
+    <div class="read"><span>${L('Current in wire','กระแสในสาย')}</span><span data-l="I"></span></div>
+    <div class="row"><button class="danger" id="bDel">${L('Delete wire (Delete)','ลบสายไฟ (Delete)')}</button></div>
+    <p class="note">${L('Wires in this simulator have almost zero resistance (≈0 Ω).','สายไฟในโปรแกรมนี้มีความต้านทานน้อยมาก (≈0)')}</p>`;
+    $('#bDel').onclick=del; liveTick(0,true); return;
+  }
+  const c=sel.obj;
+  let read='', ctl='', note='';
+  const sV=L('Voltage across','แรงดันตกคร่อม'), sI=L('Current','กระแส'), sR=L('Resistance','ความต้านทาน');
+  const P = `<span>${L('Power P','กำลังไฟฟ้า P')}</span><span data-l="P"></span>`;
+  const VIR = `<span>${sV}</span><span data-l="Vab"></span><span>${sI}</span><span data-l="Iab"></span><span>${sR}</span><span data-l="R"></span>${P}`;
+  switch(c.type){
+    case 'battery':
+      read=`<span>${L('Terminal voltage','แรงดันขั้ว')}</span><span data-l="Vab"></span><span>${L('Current supplied','กระแสที่จ่าย')}</span><span data-l="Iab"></span><span>${L('Power supplied','กำลังที่จ่าย')}</span><span data-l="P"></span>`;
+      ctl=`<div class="ctl"><label>${L('Voltage (emf)','แรงดันไฟฟ้า (emf)')}: <b id="vv">${c.V} V</b></label>
+        <input type="range" id="rng" min="0.5" max="12" step="0.5" value="${c.V}">
+        <div class="row">${[1.5,3,4.5,6,9,12].map(v=>`<button class="chip" data-v="${v}">${v} V</button>`).join('')}</div></div>
+        <div class="ctl"><label><input type="checkbox" id="real" ${c.real?'checked':''}> ${L('Include internal resistance (r = 0.5 Ω)','มีความต้านทานภายใน (r = 0.5 Ω)')}</label></div>`;
+      note=L('The + terminal is on the orange end. All potentials are measured relative to the battery’s − terminal.','ขั้ว + อยู่ด้านแถบสีส้ม — ศักย์ไฟฟ้าทุกจุดวัดเทียบกับขั้วลบของแบตเตอรี่');
+      break;
+    case 'switch':
+      read=`<span>${L('State','สถานะ')}</span><span>${c.on?L('Closed (ON)','ปิดวงจร (ON)'):L('Open (OFF)','เปิดวงจร (OFF)')}</span><span>${sI}</span><span data-l="Iab"></span><span>${L('Voltage across','แรงดันคร่อม')}</span><span data-l="Vab"></span>`;
+      ctl=`<div class="row"><button id="tog" style="font-size:16px;padding:8px 18px">${c.on?L('🔴 Open switch (OFF)','🔴 เปิดสวิตช์ (OFF)'):L('🟢 Close switch (ON)','🟢 ปิดสวิตช์ (ON)')}</button></div>`;
+      note=L('Open switch → no current flows, but there is a voltage across the switch.','สวิตช์เปิด → ไม่มีกระแส แต่จะมีแรงดันคร่อมสวิตช์');
+      break;
+    case 'resistor':
+      read=VIR;
+      ctl=`<div class="ctl"><label>${sR}: <b id="vv">${fR(c.R)}</b></label>
+        <input type="range" id="rng" min="1" max="200" step="1" value="${c.R}">
+        <div class="row">${[1,5,10,20,47,100,220,470,1000,4700,10000].map(v=>`<button class="chip" data-v="${v}">${fR(v)}</button>`).join('')}</div></div>`;
+      note=L('Ohm’s law: V = I × R','กฎของโอห์ม: V = I × R');
+      break;
+    case 'rheostat':
+      read=VIR;
+      ctl=`<div class="ctl"><label>${L('Adjust resistance','ปรับความต้านทาน')}: <b id="vv">${fR(c.R)}</b></label>
+        <input type="range" id="rng" min="0" max="${c.Rmax}" step="${c.Rmax/100}" value="${c.R}"></div>
+        <div class="ctl"><label>${L('Maximum value','ค่าสูงสุด')}</label><div class="row">${[50,100,500,1000,10000].map(v=>`<button class="chip" data-max="${v}">${fR(v)}</button>`).join('')}</div></div>`;
+      note=L('Tip: scroll the mouse wheel over the resistor to change its value instantly.','เคล็ดลับ: หมุนลูกกลิ้งเมาส์บนตัวต้านทานเพื่อปรับค่าได้ทันที');
+      break;
+    case 'lamp':
+      read=VIR+`<span>${L('Brightness','ความสว่าง')}</span><span data-l="B"></span>`;
+      ctl=`<div class="ctl"><label>${L('Bulb rating','ชนิดหลอดไฟ (พิกัด)')}</label><select id="lt">${LAMPS.map((l,i)=>`<option value="${i}" ${l.R===c.R&&l.P===c.P?'selected':''}>${l.label} (${l.R} Ω)</option>`).join('')}</select></div>`;
+      note=L('Brightness depends on the power P = V × I compared with the bulb’s rated power.','ความสว่างขึ้นกับกำลังไฟฟ้า P = V × I เทียบกับกำลังพิกัดของหลอด');
+      break;
+    case 'buzzer':
+      read=VIR+`<span>${L('Loudness','ความดังของเสียง')}</span><span data-l="X"></span>`;
+      note=L('A buzzer transfers <b>electrical energy → sound energy</b> (rated 6 V / 1.2 W). More current makes it louder and higher-pitched — use the 🔊 button at the top to mute.','ออดไฟฟ้าเปลี่ยน <b>พลังงานไฟฟ้า → พลังงานเสียง</b> (พิกัด 6 V / 1.2 W) ยิ่งกระแสมาก เสียงยิ่งดังและแหลมขึ้น — กดปุ่ม 🔊 ด้านบนเพื่อเปิด/ปิดเสียง');
+      break;
+    case 'fan':
+      read=VIR+`<span>${L('Speed','ความเร็วรอบ')}</span><span data-l="X"></span>`;
+      note=L('A fan (motor) transfers <b>electrical energy → kinetic energy</b> (rated 6 V / 2.4 W). Its speed depends on the voltage — reverse the battery and it spins the other way.','พัดลม (มอเตอร์) เปลี่ยน <b>พลังงานไฟฟ้า → พลังงานกล</b> (พิกัด 6 V / 2.4 W) ความเร็วขึ้นกับแรงดัน — ลองกลับขั้วแบตเตอรี่ พัดลมจะหมุนกลับทิศ');
+      break;
+    case 'iron':
+      read=VIR+`<span>${L('Temperature','อุณหภูมิ')}</span><span data-l="X"></span>`;
+      note=L('A heater (iron) uses a heating coil to transfer <b>electrical energy → thermal energy</b> (rated 6 V / 4.5 W). It warms up gradually and cools down slowly when switched off.','เตารีดใช้ขดลวดความร้อน เปลี่ยน <b>พลังงานไฟฟ้า → พลังงานความร้อน</b> (พิกัด 6 V / 4.5 W) อุณหภูมิจะค่อย ๆ สูงขึ้นและค่อย ๆ เย็นลงเมื่อปิด');
+      break;
+    case 'spdt':
+      read=`<span>${L('Position','ตำแหน่งสวิตช์')}</span><span>${L('to','ต่อขั้ว')} ${c.pos===0?'A':'B'}</span><span>${L('Current through A','กระแสผ่านขั้ว A')}</span><span data-l="I1"></span><span>${L('Current through B','กระแสผ่านขั้ว B')}</span><span data-l="I2"></span>`;
+      ctl=`<div class="row"><button id="pA" style="font-size:15px;padding:8px 14px;${c.pos===0?'background:#ede9fe;border-color:#7c3aed':''}">◀ ${L('Connect A','ต่อขั้ว A')}</button><button id="pB" style="font-size:15px;padding:8px 14px;${c.pos===1?'background:#ede9fe;border-color:#7c3aed':''}">${L('Connect B','ต่อขั้ว B')} ▶</button></div>`;
+      note=L('A 2-way switch (SPDT) has 3 terminals: the <b>common</b> terminal always connects to either <b>A</b> or <b>B</b> — click the switch to flip it. Use it for <b>stair lighting</b> (one bulb controlled from two places) or to choose between devices.','สวิตช์ 3 ทาง (SPDT) มี 3 ขั้ว: <b>ขั้วร่วม</b> จะต่อกับขั้ว <b>A</b> หรือ <b>B</b> อย่างใดอย่างหนึ่งเสมอ — คลิกที่สวิตช์เพื่อสลับ ใช้ทำ<b>ไฟบันได</b> (เปิด/ปิดหลอดเดียวจาก 2 จุด) หรือเลือกเครื่องใช้ไฟฟ้า');
+      break;
+    case 'npn':
+      read=`<span>${L('Base current','กระแสเบส')} I<sub>B</sub></span><span data-l="tIb"></span><span>${L('Collector current','กระแสคอลเลกเตอร์')} I<sub>C</sub></span><span data-l="tIc"></span><span>${L('Emitter current','กระแสอิมิตเตอร์')} I<sub>E</sub></span><span data-l="tIe"></span><span>${L('Gain','อัตราขยาย')} I<sub>C</sub>/I<sub>B</sub></span><span data-l="tG"></span><span>V<sub>BE</sub></span><span data-l="tVbe"></span><span>V<sub>CE</sub></span><span data-l="tVce"></span>`;
+      ctl=`<div class="ctl"><label>${L('Mode','สถานะ')}: <b data-l="tSt" style="color:#7c3aed"></b></label></div>
+        <div class="ctl"><label>${L('Current gain','อัตราขยายกระแส')} β (h<sub>FE</sub>): <b id="vv">${c.beta}</b></label><input type="range" id="rngB" min="20" max="300" step="10" value="${c.beta}"></div>`;
+      note=L('An NPN transistor has 3 legs: <b>B</b> base, <b>C</b> collector, <b>E</b> emitter. A small base current (once V<sub>BE</sub> ≈ 0.6 V) controls a larger collector current: I<sub>C</sub> = β × I<sub>B</sub> until it saturates · I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub> · <b>Always use a resistor on the base.</b>','ทรานซิสเตอร์ NPN มี 3 ขา: <b>B</b> เบส, <b>C</b> คอลเลกเตอร์, <b>E</b> อิมิตเตอร์ — กระแสเบสเล็กน้อย (V<sub>BE</sub> ≈ 0.6 V ขึ้นไป) ควบคุมกระแสคอลเลกเตอร์ได้ I<sub>C</sub> = β × I<sub>B</sub> จนถึงจุดอิ่มตัว · I<sub>E</sub> = I<sub>B</sub> + I<sub>C</sub> · <b>ควรต่อตัวต้านทานที่ขาเบสเสมอ</b>');
+      break;
+    case 'ammeter':
+      read=`<span class="big" data-l="Iab"></span><span>${L('Reading (current)','ค่าที่อ่านได้ (กระแส)')}</span><span></span>`;
+      note=L('An ammeter has very low resistance and must be connected <b>in series</b> — connecting it across the battery causes a short circuit! A negative reading means current enters the − terminal.','แอมมิเตอร์มีความต้านทานน้อยมาก ต้องต่อ<b>อนุกรม</b> — ถ้าต่อขนานคร่อมแบตเตอรี่จะเกิดการลัดวงจร! ค่าติดลบแปลว่ากระแสไหลเข้าทางขั้ว −');
+      break;
+    case 'voltmeter':
+      read=`<span class="big" data-l="Vab"></span><span>${L('Reading (voltage)','ค่าที่อ่านได้ (แรงดัน)')}</span><span></span>`;
+      note=L('A voltmeter has very high resistance (10 MΩ) and must be connected <b>in parallel</b> across a part — in series it stops almost all the current. A negative reading means it is connected the wrong way round.','โวลต์มิเตอร์มีความต้านทานสูงมาก (10 MΩ) ต้องต่อ<b>ขนาน</b>คร่อมอุปกรณ์ — ถ้าต่ออนุกรม กระแสในวงจรจะเกือบเป็นศูนย์ ค่าติดลบแปลว่าต่อขั้วกลับ');
+      break;
+  }
+  const byp = LOADS.includes(c.type) && isBypassed(c);
+  if(byp) note='<span style="color:#dc2626;font-weight:600">'+L('⚠ A wire is connected across this part (it is short-circuited), so current flows through the wire instead and changing its value has no effect — remove the bypass wire.','⚠ อุปกรณ์นี้มีสายไฟต่อคร่อมอยู่ (ถูกลัดวงจร) กระแสจึงไหลผ่านสายไฟแทน การปรับค่าจึงไม่มีผล — ลบสายไฟที่ต่อคร่อมออก')+'</span><br>'+note;
+  panel.innerHTML=`<div class="ptitle">${tName(c.type)}</div><div class="read">${read}</div>${ctl}
+    <div class="row"><button id="bRot">⟳ ${L('Rotate','หมุน')} (R)</button><button class="danger" id="bDel">${L('Delete','ลบ')} (Delete)</button></div>
+    <p class="note">${note}</p>`;
+  $('#bRot').onclick=()=>rotateComp(c); $('#bDel').onclick=del;
+  const rng=$('#rng'), vv=$('#vv');
+  const setVal=v=>{ if(c.type==='battery'){ c.V=+v; vv.textContent=c.V+' V'; } else { c.R=+v; vv.textContent=fR(c.R); } if(rng) rng.value=v; changed(); };
+  if(rng) rng.oninput=()=>setVal(rng.value);
+  panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ if(c.type==='resistor'&&+b.dataset.v>200){ c.R=+b.dataset.v; vv.textContent=fR(c.R); changed(); } else setVal(b.dataset.v); });
+  panel.querySelectorAll('[data-max]').forEach(b=>b.onclick=()=>{ c.Rmax=+b.dataset.max; c.R=Math.min(c.R,c.Rmax); changed(); renderPanel(); });
+  const pA=$('#pA'), pB=$('#pB'); if(pA){ pA.onclick=()=>{ c.pos=0; changed(); renderPanel(); }; pB.onclick=()=>{ c.pos=1; changed(); renderPanel(); }; }
+  const rB=$('#rngB'); if(rB) rB.oninput=()=>{ c.beta=+rB.value; vv.textContent=c.beta; changed(); };
+  const real=$('#real'); if(real) real.onchange=()=>{ c.real=real.checked; changed(); };
+  const tog=$('#tog'); if(tog) tog.onclick=()=>{ c.on=!c.on; changed(); renderPanel(); };
+  const lt=$('#lt'); if(lt) lt.onchange=()=>{ const l=LAMPS[+lt.value]; c.R=l.R; c.P=l.P; changed(); };
+  liveTick(0,true);
+}
+let lastLive=0, swLast=null;
+function liveTick(t,force){
+  if(!force && t-lastLive<120) return; lastLive=t;
+  const warn=$('#warn'); let msg='';
+  if(comps.some(c=>c.type==='battery'&&Math.abs(c.I)>5)) msg=L('⚠ Short circuit! Very high current — the battery would overheat and be damaged','⚠ ลัดวงจร! กระแสไฟฟ้าสูงมาก แบตเตอรี่จะร้อนและเสียหาย');
+  else if(comps.some(c=>c.type==='lamp'&&lampB(c)>1.3)) msg=L('⚠ A bulb is above its rated power and may blow','⚠ หลอดไฟได้รับกำลังเกินพิกัด อาจขาดได้');
+  else if(comps.some(c=>['buzzer','fan','iron'].includes(c.type)&&lampB(c)>1.3)) msg=L('⚠ A device is above its rated voltage and may be damaged','⚠ เครื่องใช้ไฟฟ้าได้รับแรงดันเกินพิกัด อาจเสียหายได้');
+  warn.style.display=msg?'block':'none'; warn.textContent=msg;
+  $('#legend').innerHTML = opts.flow==='conv'
+    ? '<span style="color:#f59e0b">●</span> '+L('Conventional current (+ → −)','ทิศกระแสไฟฟ้า (+ → −)')
+    : '<span style="color:#0ea5e9">●</span> '+L('Electron flow (− → +)','ทิศการเคลื่อนที่ของอิเล็กตรอน (− → +)');
+  try{ const lit=comps.filter(c=>c.type==='lamp'&&lampB(c)>0.15).length; if(window.__mdthLit) window.__mdthLit(lit); }catch(_){}
+  if(!sel) return;
+  if(sel.kind==='comp' && sel.obj.type==='switch' && swLast!==sel.obj.on){ swLast=sel.obj.on; if(!force){ renderPanel(); return; } }
+  const o=sel.obj, set=(k,v)=>{ const el=panel.querySelector(`[data-l="${k}"]`); if(el) el.textContent=v; };
+  if(sel.kind==='wire'){ set('I',fI(Math.abs(o.I))); return; }
+  if(o.type==='spdt'){ set('I1',fI(Math.abs(o.I1||0))); set('I2',fI(Math.abs(o.I2||0)));
+    if(o.pos!==swLast){ swLast=o.pos; if(!force) renderPanel(); } return; }
+  if(o.type==='npn'){ set('tIb',fI(o.Ib||0)); set('tIc',fI(o.Ic||0)); set('tIe',fI(o.Ie||0));
+    set('tG', Math.abs(o.Ib)>1e-7 ? (o.Ic/o.Ib).toFixed(1)+L(' ×',' เท่า') : '—'); set('tVbe',fV(o.Vbe||0)); set('tVce',fV(o.Vce||0)); set('tSt',o.region||''); return; }
+  const absV=Math.abs(o.dv), absI=Math.abs(o.I);
+  if(o.type==='ammeter'){ set('Iab',fI(o.I)); return; }
+  if(o.type==='voltmeter'){ set('Vab',fV(o.dv)); return; }
+  set('Vab',fV(absV)); set('Iab',fI(absI)); set('R',fR(o.R||0)); set('P',fP(absV*absI));
+  if(o.type==='lamp') set('B',Math.round(lampB(o)*100)+' %');
+  if(o.type==='buzzer') set('X',Math.round(Math.sqrt(Math.min(lampB(o),1.3))*100)+' %');
+  if(o.type==='fan') set('X',Math.round(Math.abs(2400*o.dv/ratedV(o)))+L(' rpm',' รอบ/นาที')+(o.dv<-1e-3?L(' (reversed)',' (หมุนกลับ)'):''));
+  if(o.type==='iron') set('X',Math.round(ironT.get(o.id)??25)+' °C');
+}
+
+/* ============ Example circuits ============ */
+function W_(...pts){ for(let i=0;i<pts.length-1;i++) wires.push(mkWire({x:pts[i][0],y:pts[i][1]},{x:pts[i+1][0],y:pts[i+1][1]})); }
+const PRESETS={
+  series(){
+    comps=[mkComp('battery',4,6,1), mkComp('switch',6,4,0,{on:true}), mkComp('lamp',10,6,1),
+           mkComp('ammeter',8,10,2), mkComp('voltmeter',13,6,1)];
+    W_([4,6],[4,4],[6,4]); W_([8,4],[10,4],[10,6]); W_([10,8],[10,10],[8,10]); W_([6,10],[4,10],[4,8]);
+    W_([10,6],[13,6]); W_([10,8],[13,8]);
+  },
+  parallel(){
+    comps=[mkComp('battery',3,6,1), mkComp('switch',5,3,0,{on:true}), mkComp('lamp',9,6,1), mkComp('lamp',13,6,1),
+           mkComp('ammeter',7,11,2), mkComp('ammeter',9,8,1), mkComp('ammeter',13,8,1)];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[9,3],[13,3],[13,6]); W_([9,3],[9,6]);
+    W_([13,10],[13,11],[9,11],[7,11]); W_([9,10],[9,11]); W_([5,11],[3,11],[3,8]);
+  },
+  dimmer(){
+    comps=[mkComp('battery',4,6,1), mkComp('rheostat',6,4,0,{R:20}), mkComp('lamp',10,6,1),
+           mkComp('ammeter',8,10,2), mkComp('voltmeter',13,6,1), mkComp('switch',4,10,3,{on:true})];
+    W_([4,6],[4,4],[6,4]); W_([8,4],[10,4],[10,6]); W_([10,8],[10,10],[8,10]); W_([6,10],[4,10]);
+    W_([10,6],[13,6]); W_([10,8],[13,8]);
+  },
+  divider(){
+    comps=[mkComp('battery',4,6,1), mkComp('resistor',6,4,0,{R:10}), mkComp('resistor',10,4,0,{R:20}),
+           mkComp('switch',14,6,1,{on:true}), mkComp('voltmeter',6,1,0), mkComp('voltmeter',10,1,0),
+           mkComp('voltmeter',1,6,1), mkComp('ammeter',12,10,2)];
+    W_([4,6],[4,4],[6,4]); W_([8,4],[10,4]); W_([12,4],[14,4],[14,6]); W_([14,8],[14,10],[12,10]); W_([10,10],[4,10],[4,8]);
+    W_([6,4],[6,1]); W_([8,1],[8,4]); W_([10,4],[10,1]); W_([12,1],[12,4]); W_([1,6],[4,6]); W_([1,8],[4,8]);
+  },
+  mixed(){
+    comps=[mkComp('battery',3,6,1,{V:9}), mkComp('switch',5,3,0,{on:true}), mkComp('resistor',8,3,0,{R:10}),
+           mkComp('lamp',12,5,1), mkComp('lamp',15,5,1), mkComp('ammeter',8,11,2), mkComp('voltmeter',8,0,0),
+           mkComp('voltmeter',18,5,1)];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[8,3]); W_([10,3],[12,3],[15,3],[15,5]); W_([12,3],[12,5]);
+    W_([12,7],[12,11],[15,11],[15,7]); W_([12,11],[8,11]); W_([6,11],[3,11],[3,8]);
+    W_([8,3],[8,0]); W_([10,0],[10,3]); W_([15,5],[18,5]); W_([15,7],[18,7]);
+  },
+  series3(){
+    comps=[mkComp('battery',3,6,1,{V:12}), mkComp('lamp',5,3,0), mkComp('lamp',9,3,0), mkComp('lamp',13,5,1),
+           mkComp('switch',9,11,2,{on:true}), mkComp('voltmeter',5,0,0), mkComp('voltmeter',9,0,0), mkComp('ammeter',13,8,1)];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[9,3]); W_([11,3],[13,3],[13,5]); W_([13,7],[13,8]); W_([13,10],[13,11],[9,11]); W_([7,11],[3,11],[3,8]);
+    W_([5,3],[5,0]); W_([7,0],[7,3]); W_([9,3],[9,0]); W_([11,0],[11,3]);
+  },
+  parR(){
+    comps=[mkComp('battery',3,6,1), mkComp('resistor',8,6,1,{R:10}), mkComp('resistor',12,6,1,{R:20}),
+           mkComp('ammeter',8,9,1), mkComp('ammeter',12,9,1), mkComp('ammeter',6,13,2), mkComp('voltmeter',15,6,1)];
+    W_([3,6],[3,3],[8,3],[12,3],[12,6]); W_([8,3],[8,6]); W_([8,8],[8,9]); W_([8,11],[8,13]);
+    W_([12,8],[12,9]); W_([12,11],[12,13],[8,13],[6,13]); W_([4,13],[3,13],[3,8]);
+    W_([12,6],[15,6]); W_([12,8],[15,8]);
+  },
+  batt2(){
+    comps=[mkComp('battery',3,6,1,{V:3}), mkComp('battery',3,4,1,{V:3}), mkComp('switch',6,2,0,{on:true}),
+           mkComp('lamp',10,5,1), mkComp('voltmeter',0,5,1), mkComp('ammeter',8,10,2)];
+    W_([3,4],[3,2],[6,2]); W_([8,2],[10,2],[10,5]); W_([10,7],[10,10],[8,10]); W_([6,10],[3,10],[3,8]);
+    W_([0,5],[0,4],[3,4]); W_([0,7],[0,8],[3,8]);
+  },
+  and(){
+    comps=[mkComp('battery',3,6,1), mkComp('switch',5,3,0,{on:true}), mkComp('switch',8,3,0,{on:false}), mkComp('lamp',12,6,1)];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[8,3]); W_([10,3],[12,3],[12,6]); W_([12,8],[12,11],[3,11],[3,8]);
+  },
+  or(){
+    comps=[mkComp('battery',3,6,1), mkComp('switch',6,3,0,{on:false}), mkComp('switch',6,1,0,{on:true}), mkComp('lamp',12,6,1)];
+    W_([3,6],[3,3],[5,3],[6,3]); W_([5,3],[5,1],[6,1]); W_([8,3],[9,3],[12,3],[12,6]); W_([8,1],[9,1],[9,3]);
+    W_([12,8],[12,11],[3,11],[3,8]);
+  },
+  buzzer(){
+    comps=[mkComp('battery',3,6,1), mkComp('switch',5,3,0,{on:false}), mkComp('buzzer',10,6,1), mkComp('ammeter',7,11,2)];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[10,3],[10,6]); W_([10,8],[10,11],[7,11]); W_([5,11],[3,11],[3,8]);
+  },
+  fan(){
+    comps=[mkComp('battery',3,6,1), mkComp('rheostat',5,3,0,{R:10,Rmax:100}), mkComp('fan',10,6,1),
+           mkComp('ammeter',7,11,2), mkComp('voltmeter',13,6,1)];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[10,3],[10,6]); W_([10,8],[10,11],[7,11]); W_([5,11],[3,11],[3,8]);
+    W_([10,6],[13,6]); W_([10,8],[13,8]);
+  },
+  iron(){
+    comps=[mkComp('battery',3,6,1), mkComp('switch',5,3,0,{on:true}), mkComp('iron',10,6,1), mkComp('lamp',13,6,1,{R:24,P:6})];
+    W_([3,6],[3,3],[5,3]); W_([7,3],[10,3],[13,3],[13,6]); W_([10,3],[10,6]);
+    W_([13,8],[13,11],[10,11],[3,11],[3,8]); W_([10,8],[10,11]);
+  },
+  house(){
+    comps=[mkComp('battery',2,7,1), mkComp('ammeter',5,13,2)];
+    const dev=['lamp','fan','iron','buzzer'], on=[true,true,false,false];
+    W_([2,7],[2,3],[6,3],[10,3],[14,3],[18,3]); W_([18,13],[14,13],[10,13],[6,13],[5,13]); W_([3,13],[2,13],[2,9]);
+    [6,10,14,18].forEach((x,i)=>{ comps.push(mkComp('switch',x,4,1,{on:on[i]}), mkComp(dev[i],x,8,1));
+      W_([x,3],[x,4]); W_([x,6],[x,8]); W_([x,10],[x,13]); });
+  },
+  compare(){
+    comps=[mkComp('battery',2,6,1), mkComp('lamp',4,3,0), mkComp('lamp',7,3,0),
+           mkComp('battery',13,6,1), mkComp('lamp',17,5,1), mkComp('lamp',20,5,1)];
+    W_([2,6],[2,3],[4,3]); W_([6,3],[7,3]); W_([9,3],[10,3],[10,11],[2,11],[2,8]);
+    W_([13,6],[13,3],[17,3],[20,3],[20,5]); W_([17,3],[17,5]); W_([20,7],[20,11],[17,11],[13,11],[13,8]); W_([17,7],[17,11]);
+  },
+  stair(){
+    comps=[mkComp('battery',2,6,1), mkComp('spdt',4,3,0,{pos:0}), mkComp('spdt',12,3,2,{pos:1}), mkComp('lamp',14,6,1)];
+    W_([2,6],[2,3],[4,3]); W_([6,2],[10,2]); W_([6,4],[10,4]); W_([12,3],[14,3],[14,6]); W_([14,8],[14,11],[2,11],[2,8]);
+  },
+  select(){
+    comps=[mkComp('battery',2,6,1), mkComp('spdt',5,3,0,{pos:0}), mkComp('lamp',12,5,1), mkComp('buzzer',8,5,1)];
+    W_([2,6],[2,3],[5,3]); W_([7,2],[12,2],[12,5]); W_([12,7],[12,11]); W_([7,4],[8,4],[8,5]); W_([8,7],[8,11]);
+    W_([12,11],[8,11],[2,11],[2,8]);
+  },
+  fan2(){
+    comps=[mkComp('battery',2,6,1), mkComp('spdt',4,3,0,{pos:0}), mkComp('resistor',7,4,0,{R:15}), mkComp('fan',11,5,1), mkComp('voltmeter',14,5,1)];
+    W_([2,6],[2,3],[4,3]); W_([6,2],[11,2],[11,4],[11,5]); W_([6,4],[7,4]); W_([9,4],[11,4]);
+    W_([11,7],[11,11],[2,11],[2,8]); W_([11,5],[14,5]); W_([11,7],[14,7]);
+  },
+  tswitch(){
+    comps=[mkComp('battery',2,6,1), mkComp('switch',4,3,1,{on:true}), mkComp('resistor',4,6,0,{R:1000}),
+           mkComp('npn',8,6,0), mkComp('lamp',11,3,1)];
+    W_([2,6],[2,2],[4,2],[11,2],[11,3]); W_([4,2],[4,3]); W_([4,5],[4,6]); W_([6,6],[8,6]);
+    W_([11,5],[10,5]); W_([10,7],[10,11],[2,11],[2,8]);
+  },
+  tamp(){
+    comps=[mkComp('battery',2,6,1), mkComp('rheostat',4,3,1,{R:2000,Rmax:10000}), mkComp('ammeter',4,8,0), mkComp('resistor',7,8,0,{R:1000}),
+           mkComp('npn',9,8,0), mkComp('ammeter',12,2,1), mkComp('lamp',12,4,1)];
+    W_([2,6],[2,2],[4,2],[12,2]); W_([4,2],[4,3]); W_([4,5],[4,8]); W_([6,8],[7,8]);
+    W_([12,6],[12,7],[11,7]); W_([11,9],[11,11],[2,11],[2,8]);
+  },
+  tfan(){
+    comps=[mkComp('battery',2,6,1), mkComp('rheostat',4,3,1,{R:3000,Rmax:10000}), mkComp('resistor',4,6,0,{R:1000}),
+           mkComp('npn',8,6,0), mkComp('fan',11,3,1)];
+    W_([2,6],[2,2],[4,2],[11,2],[11,3]); W_([4,2],[4,3]); W_([4,5],[4,6]); W_([6,6],[8,6]);
+    W_([11,5],[10,5]); W_([10,7],[10,11],[2,11],[2,8]);
+  },
+  alarm(){
+    comps=[mkComp('battery',2,6,1), mkComp('resistor',5,3,1,{R:1000}), mkComp('switch',6,7,1,{on:true}),
+           mkComp('npn',8,6,0), mkComp('buzzer',11,3,1)];
+    W_([2,6],[2,2],[5,2],[11,2],[11,3]); W_([5,2],[5,3]); W_([5,5],[5,6],[6,6],[8,6]); W_([6,6],[6,7]); W_([6,9],[6,11]);
+    W_([11,5],[10,5]); W_([10,7],[10,11],[6,11],[2,11],[2,8]);
+  },
+};
+function loadPreset(name){
+  comps=[]; wires=[]; phase.clear(); ironT.clear(); fanAng.clear(); PRESETS[name](); view.ox=60; view.oy=70; select(null); changed();
+}
+
+/* ============ Autosave ============ */
+const SKEY='circuit-lab-v1';
+function changed(){
+  try{ localStorage.setItem(SKEY, JSON.stringify({comps,wires,nid})); }catch(e){}
+}
+function restore(){
+  try{ const s=JSON.parse(localStorage.getItem(SKEY)); if(s&&Array.isArray(s.comps)&&(s.comps.length||s.wires.length)){ comps=s.comps; wires=s.wires; nid=s.nid||1000; return true; } }catch(e){}
+  return false;
+}
+
+/* ============ Top bar ============ */
+const PRESET_LIST=[
+  ['series','1. Basic circuit + meters','1. วงจรพื้นฐาน + มิเตอร์'],
+  ['parallel','2. Bulbs in parallel','2. หลอดไฟต่อขนาน'],
+  ['dimmer','3. Dimmer (variable resistor)','3. หรี่ไฟด้วยตัวต้านทานปรับค่าได้'],
+  ['divider','4. Resistors in series (voltage sharing)','4. ตัวต้านทานอนุกรม (แรงดันตกคร่อม)'],
+  ['mixed','5. Combined series–parallel circuit','5. วงจรผสม อนุกรม-ขนาน'],
+  ['series3','6. Three bulbs in series','6. หลอดไฟ 3 ดวงต่ออนุกรม'],
+  ['parR','7. Resistors in parallel (current sharing)','7. ตัวต้านทานต่อขนาน (แบ่งกระแส)'],
+  ['batt2','8. Two cells in series','8. แบตเตอรี่ 2 ก้อนต่ออนุกรม'],
+  ['and','9. Two switches in series (AND)','9. สวิตช์ 2 ตัวต่ออนุกรม (ต้องเปิดทั้งคู่)'],
+  ['or','10. Two switches in parallel (OR)','10. สวิตช์ 2 ตัวต่อขนาน (เปิดตัวใดก็ได้)'],
+  ['buzzer','11. Doorbell buzzer with switch','11. กริ่ง/ออดไฟฟ้ากับสวิตช์'],
+  ['fan','12. Variable-speed fan','12. พัดลมปรับความเร็วได้'],
+  ['iron','13. Heater with indicator bulb','13. เตารีดพร้อมหลอดไฟแสดงสถานะ'],
+  ['house','14. Home circuit (appliances in parallel)','14. วงจรในบ้าน (เครื่องใช้ไฟฟ้าต่อขนาน)'],
+  ['compare','15. Compare: series vs parallel bulbs','15. เปรียบเทียบ หลอดอนุกรม vs ขนาน'],
+  ['|','2-way switches','สวิตช์ 3 ทาง'],
+  ['stair','16. Stair light (two 2-way switches)','16. ไฟบันได (สวิตช์ 3 ทาง 2 ตัว)'],
+  ['select','17. Choose: bulb or buzzer','17. เลือกเปิดหลอดไฟ หรือ ออด'],
+  ['fan2','18. Two-speed fan (fast/slow)','18. พัดลม 2 ระดับ (เร็ว/ช้า)'],
+  ['|','Transistors','ทรานซิสเตอร์'],
+  ['tswitch','19. Transistor as a switch','19. ทรานซิสเตอร์เป็นสวิตช์'],
+  ['tamp','20. Transistor current gain (IB, IC)','20. ทรานซิสเตอร์ขยายกระแส (วัด IB, IC)'],
+  ['tfan','21. Transistor fan-speed control','21. ทรานซิสเตอร์ควบคุมความเร็วพัดลม'],
+  ['alarm','22. Burglar alarm (door opens → buzzer)','22. สัญญาณกันขโมย (เปิดประตู → ออดดัง)'],
+];
+function buildPresets(){
+  const s=$('#preset'); s.innerHTML=''; s.title=L('Load an example circuit','โหลดวงจรตัวอย่าง');
+  const o0=document.createElement('option'); o0.value=''; o0.textContent=L('📂 Example circuits…','📂 วงจรตัวอย่าง…'); s.append(o0);
+  let parent=s;
+  for(const [v,en,th] of PRESET_LIST){
+    if(v==='|'){ parent=document.createElement('optgroup'); parent.label=L(en,th); s.append(parent); continue; }
+    const o=document.createElement('option'); o.value=v; o.textContent=L(en,th); parent.append(o);
+  }
+}
+function flowLabel(){ const b=$('#bFlow'); b.textContent = opts.flow==='conv' ? L('● Conventional current','● ทิศกระแสไฟฟ้า') : L('● Electron flow','● ทิศอิเล็กตรอน');
+  b.title=L('Switch between conventional current and electron flow','สลับการแสดงทิศกระแสไฟฟ้า / ทิศอิเล็กตรอน'); b.style.background = opts.flow==='conv' ? '' : '#0ea5e9'; }
+function soundLabel(){ const b=$('#bSound'); b.textContent = soundOn?L('🔊 Sound: on','🔊 เสียง: เปิด'):L('🔇 Sound: off','🔇 เสียง: ปิด'); b.title=L('Turn buzzer sound on/off','เปิด/ปิดเสียงออดไฟฟ้า'); }
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-en]').forEach(el=>{ el.textContent = LANG==='th'?el.dataset.th:el.dataset.en; });
+  document.querySelectorAll('[data-en-title]').forEach(el=>{ el.title = LANG==='th'?el.dataset.thTitle:el.dataset.enTitle; });
+  document.querySelectorAll('.pitem div[data-type]').forEach(el=>{ el.textContent=tName(el.dataset.type); });
+  $('#langSel').value=LANG;
+  buildPresets(); flowLabel(); soundLabel(); renderPanel(); liveTick(0,true);
+}
+$('#langSel').onchange=e=>{ LANG=e.target.value; try{ localStorage.setItem('circuit-lab-lang',LANG); }catch(_){} applyLang(); };
+$('#preset').onchange=e=>{ if(e.target.value) loadPreset(e.target.value); e.target.value=''; };
+$('#bFlow').onclick=()=>{ opts.flow = opts.flow==='conv'?'elec':'conv'; flowLabel(); liveTick(0,true); };
+$('#bV').onclick=e=>{ opts.showV=!opts.showV; e.currentTarget.classList.toggle('on',opts.showV); };
+$('#bSound').onclick=()=>{ soundOn=!soundOn; soundLabel(); ensureAudio(); };
+function applyBg(hex){
+  const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
+  const lum=(0.299*r+0.587*g+0.114*b)/255;
+  THEME.bg=hex; THEME.dark=lum<0.5;
+  THEME.wire=THEME.dark?'#cbd5e1':'#334155';
+  THEME.grid=THEME.dark?'rgba(255,255,255,.16)':'rgba(15,23,42,.16)';
+  $('#bgCol').value=hex;
+  const sel=$('#bgSel'); sel.value=[...sel.options].some(o=>o.value===hex)?hex:'custom';
+  try{ localStorage.setItem('circuit-lab-bg',hex); }catch(e){}
+}
+$('#bgSel').onchange=e=>{ if(e.target.value==='custom') $('#bgCol').click(); else applyBg(e.target.value); };
+$('#bgCol').oninput=e=>applyBg(e.target.value);
+try{ const b=localStorage.getItem('circuit-lab-bg'); if(b&&/^#[0-9a-f]{6}$/i.test(b)) applyBg(b); }catch(e){}
+$('#bClear').onclick=()=>{ if((comps.length||wires.length) && confirm(L('Clear the whole board?','ล้างวงจรทั้งหมด?'))){ comps=[]; wires=[]; select(null); changed(); } };
+
+/* ============ Save / Open / Image / Print ============ */
+function stamp(){ const d=new Date(), p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; }
+function download(name,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
+function serial(){
+  const keep=['id','type','x','y','rot','V','real','on','R','Rmax','P','pos','beta'];
+  return {app:'circuit-lab', version:1, comps:comps.map(c=>{ const o={}; keep.forEach(k=>{ if(c[k]!==undefined) o[k]=c[k]; }); return o; }),
+    wires:wires.map(w=>({id:w.id,a:w.a,b:w.b})), nid};
+}
+$('#bSave').onclick=()=>{
+  if(!comps.length&&!wires.length){ alert(L('The board is empty — nothing to save.','กระดานว่าง ไม่มีอะไรให้บันทึก')); return; }
+  download(`circuit-${stamp()}.json`, new Blob([JSON.stringify(serial(),null,1)],{type:'application/json'}));
+};
+$('#bOpen').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ try{
+      const s=JSON.parse(rd.result);
+      if(!s||!Array.isArray(s.comps)||!Array.isArray(s.wires)||s.comps.some(c=>!TYPES[c.type])) throw 0;
+      comps=s.comps.map(c=>Object.assign(mkComp(c.type,c.x|0,c.y|0,c.rot|0),c,{I:0,dv:0}));
+      wires=s.wires.map(w=>mkWire(w.a,w.b));
+      nid=Math.max(nid, s.nid|0, ...comps.map(c=>c.id+1), ...wires.map(w=>w.id+1));
+      phase.clear(); ironT.clear(); fanAng.clear(); fitView(); select(null); changed();
+    }catch(_){ alert(L('Sorry, that file is not a Circuit Lab circuit.','ไฟล์นี้ไม่ใช่ไฟล์วงจรของ Circuit Lab')); } };
+  rd.readAsText(f);
+};
+function contentBox(){
+  const pts=[...allPoints().values()].map(toS); if(!pts.length) return null;
+  const pad=70, padX=120; let x0=Math.min(...pts.map(p=>p.x))-padX, y0=Math.min(...pts.map(p=>p.y))-pad, x1=Math.max(...pts.map(p=>p.x))+padX, y1=Math.max(...pts.map(p=>p.y))+pad;
+  x0=Math.max(0,x0); y0=Math.max(0,y0); x1=Math.min(W,x1); y1=Math.min(H,y1); return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+}
+function fitView(){
+  const pts=[...allPoints().values()]; if(!pts.length) return;
+  const minX=Math.min(...pts.map(p=>p.x)), maxX=Math.max(...pts.map(p=>p.x)), minY=Math.min(...pts.map(p=>p.y)), maxY=Math.max(...pts.map(p=>p.y));
+  view.ox=Math.round(W/2-(minX+maxX)/2*G); view.oy=Math.round(H/2-(minY+maxY)/2*G);
+}
+function snapshot(){
+  const s0=sel, m0=mouse.inside; sel=null; mouse.inside=false; draw(0); sel=s0; mouse.inside=m0;
+  const box=contentBox()||{x:0,y:0,w:W,h:H}; const foot=26;
+  const out=document.createElement('canvas'); out.width=Math.round(box.w*DPR); out.height=Math.round((box.h+foot)*DPR);
+  const g=out.getContext('2d'); g.fillStyle=THEME.bg; g.fillRect(0,0,out.width,out.height);
+  g.drawImage(cv, box.x*DPR, box.y*DPR, box.w*DPR, box.h*DPR, 0, 0, box.w*DPR, box.h*DPR);
+  g.scale(DPR,DPR); g.font='11px system-ui,sans-serif'; g.textAlign='right'; g.textBaseline='middle';
+  g.fillStyle=THEME.dark?'rgba(255,255,255,.55)':'rgba(15,23,42,.5)'; g.fillText('Circuit Lab · © ManiDigitalTH', box.w-10, box.h+foot/2);
+  return out;
+}
+$('#bPng').onclick=()=>{ if(!comps.length&&!wires.length) return; snapshot().toBlob(b=>download(`circuit-${stamp()}.png`,b),'image/png'); };
+function meterRows(){
+  const ams=comps.filter(c=>c.type==='ammeter'), vms=comps.filter(c=>c.type==='voltmeter'); let i=0,j=0, rows='';
+  ams.forEach(c=>{ rows+=`<tr><td>A${++i}</td><td>${tName('ammeter')}</td><td>${fI(c.I)}</td></tr>`; });
+  vms.forEach(c=>{ rows+=`<tr><td>V${++j}</td><td>${tName('voltmeter')}</td><td>${fV(c.dv)}</td></tr>`; });
+  return rows;
+}
+$('#bPrint').onclick=()=>{
+  if(!comps.length&&!wires.length){ window.print(); return; }
+  const url=snapshot().toDataURL('image/png'); const rows=meterRows();
+  $('#printSheet').innerHTML=`<div class="ph"><b>⚡ Circuit Lab</b><span>${new Date().toLocaleDateString()}</span></div>
+    <div class="fields"><span>${L('Name','ชื่อ')}:</span><span>${L('Class','ชั้น')}:</span><span>${L('Activity','กิจกรรม')}:</span></div>
+    <img src="${url}" alt="circuit">
+    ${rows?`<table style="margin-top:10px;border-collapse:collapse" border="1" cellpadding="5"><tr><th>#</th><th>${L('Meter','มิเตอร์')}</th><th>${L('Reading','ค่าที่อ่านได้')}</th></tr>${rows}</table>`:''}
+    <div class="foot">Circuit Lab · © ManiDigitalTH</div>`;
+  const img=$('#printSheet img'); const go=()=>setTimeout(()=>window.print(),50);
+  img.complete?go():img.onload=go;
+};
+
+/* ============ About / license ============ */
+function about(){
+  const m=$('#modal'), box=m.querySelector('.box');
+  box.innerHTML=L(
+  `<button class="close" id="mClose">✕</button><h2>⚡ Circuit Lab</h2>
+   <p>Interactive electricity simulator · Version 1.0<br>© 2026 <b>ManiDigitalTH</b>. All rights reserved.</p>
+   <p><b>License:</b> one purchase = use by <b>one teacher</b> with their own students (classroom, homeschool or tutoring). You may share the file with your own students through your school's private platform.</p>
+   <ul><li>Please do not resell, re-upload to public websites, or share with other teachers.</li>
+   <li>Need a license for a whole department or school? Contact the shop for a multi-teacher license.</li></ul>
+   <p>Works offline in Chrome, Edge, Firefox and Safari. No account, no install, no data collected — saved circuits stay on your device.</p>`,
+  `<button class="close" id="mClose">✕</button><h2>⚡ Circuit Lab</h2>
+   <p>โปรแกรมจำลองวงจรไฟฟ้า · เวอร์ชัน 1.0<br>© 2026 <b>ManiDigitalTH</b> สงวนลิขสิทธิ์</p>
+   <p><b>สิทธิ์การใช้งาน:</b> ซื้อ 1 ครั้ง = ใช้ได้โดย <b>ครู 1 คน</b> กับนักเรียนของตนเอง (ห้องเรียน, สอนที่บ้าน, ติวเตอร์) แชร์ให้นักเรียนผ่านระบบภายในของโรงเรียนได้</p>
+   <ul><li>ห้ามขายต่อ อัปโหลดสู่สาธารณะ หรือแชร์ให้ครูท่านอื่น</li>
+   <li>ต้องการใช้ทั้งกลุ่มสาระ/ทั้งโรงเรียน ติดต่อร้านเพื่อขอสิทธิ์หลายคน</li></ul>
+   <p>ใช้งานออฟไลน์ได้บน Chrome, Edge, Firefox, Safari ไม่ต้องสมัคร ไม่ต้องติดตั้ง ไม่เก็บข้อมูลใด ๆ</p>`);
+  m.style.display='flex'; $('#mClose').onclick=()=>m.style.display='none';
+}
+$('#brand').onclick=about;
+$('#modal').onclick=e=>{ if(e.target.id==='modal') e.currentTarget.style.display='none'; };
+
+window.__lab={opts,get comps(){return comps},get wires(){return wires},simulate,nodeV:()=>nodeV,loadPreset,select,setLang:l=>{LANG=l;applyLang();},
+  find:(type,n=0)=>comps.filter(c=>c.type===type)[n], refresh:()=>{simulate();renderPanel();}};
+resize();
+if(!restore()) loadPreset('series');
+applyLang();
+requestAnimationFrame(frame);
+})();
+</script>
+<script>(function(){var K=6,T=22,NM='Circuit Lab';function lim(){var s=document.getElementById('preset');if(!s||s.dataset.fl==='1')return;s.dataset.fl='1';var i=0,rm=[];[].slice.call(s.querySelectorAll('option')).forEach(function(o){if(!o.value)return;i++;if(i>K)rm.push(o)});rm.forEach(function(o){o.remove()});[].slice.call(s.querySelectorAll('optgroup')).forEach(function(g){if(!g.querySelector('option'))g.remove()});var g=document.createElement('optgroup');g.label=(document.documentElement.lang==='th'?'🔒 เฉพาะตัวเต็ม — อีก '+(T-K)+' วงจร':'🔒 Full version only — '+(T-K)+' more examples');s.appendChild(g);}
+function ban(){if(document.getElementById('__free'))return;var d=document.createElement('div');d.id='__free';d.style.cssText='position:fixed;left:166px;bottom:40px;z-index:9999;max-width:330px;background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:9px 30px 9px 12px;font:13px/1.4 Inter,Arial,sans-serif;color:#0f172a;box-shadow:0 6px 18px rgba(0,0,0,.18)';d.innerHTML=(document.documentElement.lang==='th'?'⭐ <b>ฉบับฟรี</b> · <b>'+NM+'</b> ตัวเต็มมี '+T+' วงจรตัวอย่าง และใบงาน 12 แล็บพร้อมเฉลย ที่ <b>payhip.com/b/86P5V</b>':'⭐ <b>Free version.</b> The full <b>'+NM+'</b> has '+T+' examples and 10+ printable labs with an answer key. Get it at <b>payhip.com/b/86P5V</b>.')<span style="position:absolute;right:8px;top:4px;cursor:pointer;font-weight:700" title="Close">×</span>';d.lastChild.onclick=function(){d.remove()};document.body.appendChild(d);}
+function go(){lim();ban();var s=document.getElementById('preset');if(s)new MutationObserver(function(){if(!s.querySelector('optgroup[label^="🔒"]')){s.dataset.fl='';lim();}}).observe(s,{childList:true});}
+if(document.readyState==='complete')setTimeout(go,50);else window.addEventListener('load',function(){setTimeout(go,50)});})();</script>
+<script>(function(){
+var SITE='https://ohmaff-lab.github.io/labs', SIM='circuit';
+var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog');
+function lang(){return document.documentElement.lang==='en'?'en':'th';}
+function fallback(){var th=lang()==='th';
+ fb.innerHTML=(th?'<a href="https://payhip.com/b/86P5V" target="_blank" rel="noopener"><b>⭐ Circuit Lab ตัวเต็ม</b><span>12 แล็บ + 22 วงจรตัวอย่าง + เฉลย</span></a><a href="https://payhip.com/b/Rj1aK" target="_blank" rel="noopener"><b>ชุดซิมฟิสิกส์ 6 ตัว</b><span>วงจร แม่เหล็ก แสง คลื่น แรง ลอจิก</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>'
+ :'<a href="https://payhip.com/b/86P5V" target="_blank" rel="noopener"><b>⭐ Full Circuit Lab</b><span>12 labs + 22 examples + answer key</span></a><a href="https://payhip.com/b/Rj1aK" target="_blank" rel="noopener"><b>Physical Science Bundle</b><span>6 simulators</span></a><p>20% off code: <b>SCIENCE20</b></p><p>🔌 Connect to the internet to see recommended real-world kits.</p>');}
+var tm=null,lastLang='';
+function load(){var l=lang(); if(l===lastLang)return; lastLang=l; shop.classList.remove('ok'); fallback();
+ if(!navigator.onLine)return; clearTimeout(tm);
+ fr.src=SITE+'/panel/?sim='+SIM+'&lang='+l;
+ tm=setTimeout(function(){shop.classList.remove('ok');},6000);}
+window.addEventListener('message',function(e){if(e.source!==fr.contentWindow)return;var m=e.data||{};
+ if(m.mdth==='ready'){clearTimeout(tm);shop.classList.add('ok');}
+ if(m.mdth==='fail'){clearTimeout(tm);shop.classList.remove('ok');}});
+var best=0;window.__mdthLit=function(n){if(n>best){best=n;var lab=n>=2?2:1;try{fr.contentWindow.postMessage({mdth:'success',n:lab},'*');}catch(_){}}};
+function setMini(on){shop.classList.toggle('mini',on);tog.textContent=on?'🛒':'–';try{localStorage.setItem('mdth-shop-mini',on?'1':'0');}catch(_){}}
+tog.onclick=function(){setMini(!shop.classList.contains('mini'));};
+var saved=null;try{saved=localStorage.getItem('mdth-shop-mini');}catch(_){}
+setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1');
+new MutationObserver(load).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+window.addEventListener('online',function(){lastLang='';load();});
+load();
+})();</script>
+</body>
+</html>
