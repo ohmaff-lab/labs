@@ -236,6 +236,158 @@
     "store": "Amazon",
     "u": "https://www.amazon.com/s?k=arduino+robot+car+kit"
    }
+  },
+  {
+   "k": "lz_kit",
+   "ic": "🧰",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://filebroker-cdn.lazada.co.th/kf/S3a2ac2cc608f40428b8d4ef7c159e038b.jpg",
+   "th": {
+    "n": "ชุดทดลองวงจรอนุกรม–ขนาน",
+    "s": "ตรงกับแล็บ 2 พอดี · ฿159",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlsHI?t=p-iHhDBBx-s2F2QhOR&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "8%"
+  },
+  {
+   "k": "lz_meter",
+   "ic": "📟",
+   "labs": [
+    1
+   ],
+   "img": "https://th-live.slatic.net/p/72d36bd9c87ebabec64f8cdb59eb6563.png",
+   "th": {
+    "n": "⭐ มัลติมิเตอร์ Uni-T UT33D+",
+    "s": "แบรนด์ดี ใช้ได้ยาว · ฿367",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0Zlsq6?t=p-iHkNGQ5-s2FDFyTJ&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "18%",
+   "tier": "pro"
+  },
+  {
+   "k": "lz_kit2",
+   "ic": "🔦",
+   "labs": [
+    1
+   ],
+   "img": "https://sg-test-11.slatic.net/p/291bdbddb7cd13f6a042b7e639c706e3.jpg",
+   "th": {
+    "n": "ชุดทดลองไฟฟ้า DIY",
+    "s": "ชุดเล็ก ราคาประหยัด · ฿56",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlsHH?t=p-iHkKAPI-s2FD4f28&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "6%"
+  },
+  {
+   "k": "lz_clip",
+   "ic": "🐊",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://sg-test-11.slatic.net/p/aa77c0e6f87a4a473a6c86792fd93d48.jpg",
+   "th": {
+    "n": "สายปากคีบ คละสี 10 เส้น",
+    "s": "ต่อวงจรเร็ว ไม่ต้องบัดกรี · ฿50",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0Zlswd?t=p-i2jds9M-s9gVZo1&sub_aff_id=circuit&sub_id1=Panel"
+   },
+   "comm": "9%"
+  },
+  {
+   "k": "lz_batt",
+   "ic": "🔋",
+   "labs": [
+    1,
+    2
+   ],
+   "img": "https://th-live-01.slatic.net/p/7fa96bec72d13d729c3b19241ead4549.jpg",
+   "th": {
+    "n": "รางถ่าน AA มีฝาปิด+สวิตช์",
+    "s": "แหล่งจ่ายไฟปลอดภัย · ฿17",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlsAN?t=p-i6CC6rI-sQQoEJw&sub_aff_id=circuit&sub_id1=Panel"
+   },
+   "comm": "5%"
+  },
+  {
+   "k": "lz_led",
+   "ic": "🔴",
+   "labs": [
+    2
+   ],
+   "img": "https://my-live-02.slatic.net/p/bef719b518204082e6d5fcaa1393b78a.jpg",
+   "th": {
+    "n": "ชุด LED 5mm 120 ดวง 6 สี",
+    "s": "ใช้ต่ออนุกรม–ขนาน · ฿36",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlH13?t=p-i4vr856-sK1PdQK&sub_aff_id=Circuit&sub_id1=Panel"
+   },
+   "comm": "5%"
+  },
+  {
+   "k": "lz_bb",
+   "ic": "🔌",
+   "labs": [
+    2
+   ],
+   "img": "https://th-live-01.slatic.net/p/ed86996082d1a85edd433a089b5589f2.png",
+   "th": {
+    "n": "บอร์ดทดลอง 400 จุด",
+    "s": "ต่อวงจรไม่ต้องบัดกรี · ฿32",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlHek?t=p-iPIBul-s39usrN&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "6%"
+  },
+  {
+   "k": "lz_motor",
+   "ic": "🌀",
+   "labs": [],
+   "img": "https://sg-test-11.slatic.net/p/bc7664b57f9a3c4ff6f7c07645bc45e7.jpg",
+   "th": {
+    "n": "ชุดมอเตอร์ + สวิตช์ + ใบพัด",
+    "s": "ต่อยอดเป็นพัดลมจิ๋ว · ฿59",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlsHt?t=p-iHkdRYU-s2FFNFYS&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "6%"
+  },
+  {
+   "k": "lz_arduino",
+   "ic": "🤖",
+   "labs": [
+    2
+   ],
+   "img": "https://filebroker-cdn.lazada.co.th/kf/S19babac654ae4a2dbbddfde3807b23593.png",
+   "th": {
+    "n": "⭐ ชุด Arduino UNO R3 Starter 830",
+    "s": "ต่อยอดเป็นโปรเจกต์ไฟฟ้า–โค้ดดิ้ง · ฿287",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlHeC?t=p-i5twaKk-sP55qLh&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "7%",
+   "tier": "pro"
+  },
+  {
+   "k": "lz_bigkit",
+   "ic": "🎁",
+   "labs": [],
+   "img": "https://filebroker-cdn.lazada.co.th/kf/S1619f69ae2dd46df90e1f79b2a1032b79.jpg",
+   "th": {
+    "n": "⭐ ชุดทดลองวงจรไฟฟ้า ของเล่นเสริมพัฒนาการ",
+    "s": "ชุดใหญ่สำหรับเด็ก/ครอบครัว · ฿2061",
+    "store": "Lazada",
+    "u": "https://s.lazada.co.th/s.0ZlsHL?t=p-iHqt5xC-s2Fd6kWA&sub_aff_id=circuit&sub_id1=panel"
+   },
+   "comm": "7%",
+   "tier": "pro"
   }
  ]
 }

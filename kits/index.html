@@ -57,7 +57,7 @@ const safe=u=>/^https:\/\//.test(u)?u:'#';
 fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
   $('ours').innerHTML=(d.ours[LANG]||[]).map(o=>'<a class="oc" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('');
   if(d.ours.code)$('code').innerHTML=esc(T.code)+' <b>'+esc(d.ours.code)+'</b>';
-  $('list').innerHTML=d.items.map(it=>{const x=it[LANG];const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy">':esc(it.ic);
+  $('list').innerHTML=d.items.filter(it=>it[LANG]).map(it=>{const x=it[LANG];const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy">':esc(it.ic);
     return '<a class="item" target="_blank" rel="sponsored noopener" href="'+esc(safe(x.u))+'"><div class="th">'+th+'</div><div class="tx"><b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
 }).catch(()=>{$('list').textContent='—';});
 })();

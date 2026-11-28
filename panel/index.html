@@ -25,6 +25,9 @@ a{color:inherit;text-decoration:none}
 .hd{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 8px}
 .hd h3{margin:0;font-size:13px;font-weight:700}
 .hd small{color:var(--muted);font-size:11px}
+.tabs{display:flex;gap:6px;margin:0 2px 8px}.tabs:empty{display:none}
+.tabs button{flex:1;font:600 12px/1 inherit;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:#fff;color:#334155;cursor:pointer}
+.tabs button.on.Shopee{background:#ee4d2d;border-color:#ee4d2d;color:#fff}.tabs button.on.Lazada{background:#0f146d;border-color:#0f146d;color:#fff}
 .item{display:flex;gap:9px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px;margin-bottom:6px;transition:border-color .15s,box-shadow .15s}
 .item:hover{border-color:#cbd5e1;box-shadow:0 2px 8px rgba(15,23,42,.07)}
 .item.pro{background:#fffdf5;border-color:#fcd34d}
@@ -47,6 +50,7 @@ a{color:inherit;text-decoration:none}
   <div class="ours" id="ours"></div>
   <div class="tip" id="tip"></div>
   <div class="hd"><h3 id="h3"></h3><small id="sub"></small></div>
+  <div class="tabs" id="tabs"></div>
   <div id="list"></div>
   <a class="more" id="more" target="_blank" rel="noopener"></a>
   <p class="disc" id="disc"></p>
@@ -65,7 +69,7 @@ const T={
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>/^https:\/\//.test(u)?u:'#';
-let DATA=null,LAB=1;
+let DATA=null,LAB=1,STORE=null;
 function sub(u,pos){ // tag clicks by sim+position where the store supports it (filled in when real affiliate links arrive)
   return u;
 }
@@ -73,7 +77,14 @@ function render(hot){
   if(!DATA)return;
   const O=DATA.ours[LANG]||[];
   $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
-  const items=DATA.items.slice().sort((a,b)=>(b.labs.includes(LAB)?1:0)-(a.labs.includes(LAB)?1:0));
+  const avail=DATA.items.filter(it=>it[LANG]);
+  const stores=[...new Set(avail.map(it=>it[LANG].store))];
+  if(stores.length>1){
+    if(!STORE||!stores.includes(STORE)){let sv=null;try{sv=localStorage.getItem('mdth-store')}catch(e){}STORE=stores.includes(sv)?sv:stores[Math.floor(Math.random()*stores.length)];}
+    $('tabs').innerHTML=stores.map(x=>'<button class="'+esc(x)+(x===STORE?' on':'')+'" data-s="'+esc(x)+'">'+esc(x)+'</button>').join('');
+    $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{STORE=b.dataset.s;try{localStorage.setItem('mdth-store',STORE)}catch(e){}render(false);});
+  } else { STORE=null; $('tabs').innerHTML=''; }
+  const items=avail.filter(it=>!STORE||it[LANG].store===STORE).sort((a,b)=>(b.labs.includes(LAB)?1:0)-(a.labs.includes(LAB)?1:0));
   $('list').innerHTML=items.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
     const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\''+it.ic+'\'))">':esc(it.ic);
     return '<a class="item'+(h?' hot':'')+(it.tier==='pro'?' pro':'')+'" target="_blank" rel="sponsored noopener" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx"><b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
