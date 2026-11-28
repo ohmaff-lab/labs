@@ -54,43 +54,22 @@
    }
   },
   {
-   "k": "kit2",
-   "ic": "🔦",
-   "labs": [
-    1
-   ],
-   "img": "https://cf.shopee.co.th/file/sg-11134201-82619-ml4trhxlxhjf09",
+   "k": "robot",
+   "ic": "🚗",
+   "labs": [],
+   "img": "https://cf.shopee.co.th/file/cn-11134207-7r98o-llfst6wmqqs495",
+   "tier": "pro",
    "th": {
-    "n": "ชุดทดลองฟิสิกส์ หลอดไฟไม้",
-    "s": "สำหรับเด็กประถม · ฿57",
+    "n": "⭐ ชุดรถหุ่นยนต์ Arduino STEM DIY",
+    "s": "โปรเจกต์ใหญ่สำหรับชมรม/ครอบครัว · ฿1346",
     "store": "Shopee",
-    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F895354437%2F47756444296&affiliate_id=15363340067&sub_id=circuit"
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F365943678%2F20583972433&affiliate_id=15363340067&sub_id=circuit"
    },
    "en": {
-    "n": "Snap-together circuit kit",
-    "s": "Build real circuits safely",
+    "n": "Arduino robot car kit",
+    "s": "Big STEM project",
     "store": "Amazon",
-    "u": "https://www.amazon.com/s?k=snap+circuits+kit"
-   }
-  },
-  {
-   "k": "meter",
-   "ic": "📟",
-   "labs": [
-    1
-   ],
-   "img": "https://cf.shopee.co.th/file/th-11134207-7ra0l-mckkj3famps012",
-   "th": {
-    "n": "มัลติมิเตอร์ดิจิทัล XL830L",
-    "s": "วัดโวลต์ แอมป์ ความต้านทาน · ฿78",
-    "store": "Shopee",
-    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F9921755%2F7034178239&affiliate_id=15363340067&sub_id=circuit"
-   },
-   "en": {
-    "n": "Digital multimeter",
-    "s": "Measure volts, amps, ohms",
-    "store": "Amazon",
-    "u": "https://www.amazon.com/s?k=digital+multimeter+beginner"
+    "u": "https://www.amazon.com/s?k=arduino+robot+car+kit"
    }
   },
   {
@@ -217,21 +196,45 @@
    }
   },
   {
-   "k": "motor",
-   "ic": "🌀",
-   "labs": [],
-   "img": "https://cf.shopee.co.th/file/th-11134207-7r98p-lric255tyri5dc",
+   "k": "meterpro",
+   "ic": "📟",
+   "labs": [
+    1
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81ztf-mjqsg03di60y3f",
+   "tier": "pro",
    "th": {
-    "n": "มอเตอร์ DC 130 + ใบพัด",
-    "s": "ต่อยอดเป็นพัดลมจิ๋ว · ฿11",
+    "n": "⭐ มัลติมิเตอร์อัจฉริยะ HABOTEST HT82A",
+    "s": "วัดอัตโนมัติ ใช้ง่ายสำหรับนักเรียน · ฿289",
     "store": "Shopee",
-    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F145695802%2F3112380359&affiliate_id=15363340067&sub_id=circuit"
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F968443680%2F45905026969&affiliate_id=15363340067&sub_id=circuit"
    },
    "en": {
-    "n": "Mini DC motor + fan",
-    "s": "Build a tiny fan",
+    "n": "Digital multimeter",
+    "s": "Measure volts, amps, ohms",
     "store": "Amazon",
-    "u": "https://www.amazon.com/s?k=mini+dc+motor+propeller+kit"
+    "u": "https://www.amazon.com/s?k=digital+multimeter+beginner"
+   }
+  },
+  {
+   "k": "arduino",
+   "ic": "🤖",
+   "labs": [
+    2
+   ],
+   "img": "https://cf.shopee.co.th/file/th-11134207-81zte-mr9znldep1xefd",
+   "tier": "pro",
+   "th": {
+    "n": "⭐ ชุดเริ่มต้น Arduino Uno R3 Super Starter Kit",
+    "s": "ต่อยอดเป็นโปรเจกต์ไฟฟ้า–โค้ดดิ้ง · ฿389",
+    "store": "Shopee",
+    "u": "https://shope.ee/an_redir?origin_link=https%3A%2F%2Fshopee.co.th%2Fproduct%2F1784287029%2F56365127255&affiliate_id=15363340067&sub_id=circuit"
+   },
+   "en": {
+    "n": "Arduino Uno R3 starter kit",
+    "s": "Next step: coding + circuits",
+    "store": "Amazon",
+    "u": "https://www.amazon.com/s?k=arduino+uno+r3+super+starter+kit"
    }
   }
  ]
