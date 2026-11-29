@@ -81,6 +81,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .dlg header h2{margin:0}
 .x{border:0;background:none;font-size:24px;cursor:pointer;color:var(--muted);margin-left:auto}
 .foot{display:flex;gap:10px;margin-top:16px}
+.pwbox{position:relative;display:block}
+.pwbox input{padding-right:42px!important;width:100%}
+.pwbox .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:17px;line-height:1;padding:6px;color:var(--muted);width:auto!important}
+.login .pwbox .eye{top:calc(50% - 3px)}
 .login{max-width:400px;margin:70px auto;text-align:center}
 .login .card{text-align:left}
 .login input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 12px}
@@ -152,7 +156,7 @@ function loginView(){
   const msg=(t,err)=>{$('lm').textContent=t;$('lm').className='msg'+(err?' err':'');};
   if(/error_code=/.test(location.hash)){ msg(/otp_expired/.test(location.hash)?'ลิงก์นี้ใช้ไปแล้วหรือหมดอายุ (ลิงก์ใช้ได้ครั้งเดียว และถ้าขอลิงก์ใหม่ ลิงก์เก่าจะใช้ไม่ได้) · กดส่งลิงก์ใหม่ แล้วกดลิงก์ในอีเมลฉบับล่าสุดเพียงครั้งเดียว':'เข้าสู่ระบบไม่สำเร็จ กรุณาขอลิงก์ใหม่',1); history.replaceState(null,'',location.pathname); }
   const em=()=>{const v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){msg('กรุณากรอกอีเมลให้ถูกต้อง',1);return null;}return v;};
-  $('lf').onsubmit=async ev=>{ev.preventDefault();const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
+  $('lf').onsubmit=async ev=>{ev.preventDefault();$('pw').type='password';const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
     $('login').disabled=true;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$('login').disabled=false;
     if(error)return msg(/invalid/i.test(error.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง · ถ้ายังไม่เคยตั้งรหัสผ่าน ใช้ปุ่มส่งลิงก์ทางอีเมลด้านล่าง':'เข้าสู่ระบบไม่สำเร็จ: '+error.message,1);
     await savePw(e,pw); if(!S.started)start();};
@@ -163,6 +167,13 @@ function loginView(){
     $('send').disabled=false; $('send').textContent='ส่งลิงก์เข้าสู่ระบบทางอีเมล';
     if(r&&r.error==='wait')msg('เพิ่งส่งลิงก์ไปเมื่อไม่ถึง 1 นาที — รอสักครู่ แล้วดูอีเมลฉบับล่าสุด (รวมถึงในสแปม)',1); else if(error)msg(/rate limit/i.test(error.message)?'ขอลิงก์บ่อยเกินไป รอประมาณ 1 ชั่วโมงแล้วลองใหม่':'ส่งไม่สำเร็จ: '+error.message,1); else msg('ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้ · เข้าแล้วตั้งรหัสผ่านได้ที่ "บัญชีของฉัน"'); };
 }
+/* ปุ่มเปิด/ปิดตา ช่องรหัสผ่าน */
+function addEyes(root){ root.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{ i.dataset.eye=1;
+  const w=document.createElement('span'); w.className='pwbox'; i.parentNode.insertBefore(w,i); w.appendChild(i);
+  const b=document.createElement('button'); b.type='button'; b.className='eye'; b.textContent='👁'; b.title='แสดงรหัสผ่าน'; b.setAttribute('aria-label','แสดงรหัสผ่าน');
+  b.onclick=()=>{const show=i.type==='password'; i.type=show?'text':'password'; b.textContent=show?'🙈':'👁'; const t=show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน'; b.title=t; b.setAttribute('aria-label',t); i.focus();};
+  w.appendChild(b); }); }
+new MutationObserver(()=>addEyes($('app'))).observe($('app'),{childList:true,subtree:true});
 $('out').onclick=async()=>{await sb.auth.signOut();location.hash='';location.reload();};
 sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started) setTimeout(()=>{ if(!S.started) start(); },0); });
 
