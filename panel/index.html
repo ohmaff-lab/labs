@@ -124,7 +124,7 @@ async function loadDB(){
   let pool=a.data.filter(x=>!(RANK.hidenocomm&&x.commission_pct==null)).map(x=>(x._sc=score(x),x));
   const exact=pool.filter(x=>x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w)));  // แบบเดิม: ตรงซิม
   let hit=exact.length?exact:pool.filter(x=>x._sc>0);if(!hit.length)hit=pool.filter(x=>!(BAND.startsWith('ม.')&&x.sims.every(z=>z==='junior')));
-  hit.sort((p,r)=>r._sc-p._sc||(p.sort||0)-(r.sort||0));if(!exact.length)hit=hit.slice(0,ROW?14:10);
+  hit.sort((p,r)=>r._sc-p._sc||(p.sort||0)-(r.sort||0));if(!exact.length)hit=hit.slice(0,ROW?20:12);
   const items=hit.map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
     return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,sc:x._sc||0,pct:Number(x.commission_pct||0),amt:Number(x.commission||0),th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
   const ours=n.data.filter(x=>(!x.sims.length||x.sims.includes(SIM))&&x.audience!=='full'&&(!x.starts||x.starts<=today)&&(!x.ends||x.ends>=today)).map(x=>({id:x.id,t:x.title,d:x.body||'',u:x.link||'https://manidigitalth.com/',b:x.badge||''}));
