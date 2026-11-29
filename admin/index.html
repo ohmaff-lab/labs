@@ -129,6 +129,7 @@ async function start(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){ S.starting=0; return loginView(); }
   S.started=1;
+  if(/[?&]to=account/.test(location.search)||/access_token|error_code/.test(location.hash)) history.replaceState(null,'',location.pathname+(/to=account/.test(location.search)?'#account':''));
   const {data:ok,error}=await sb.rpc('is_admin');
   $('who').hidden=false; $('whoE').textContent='👤 '+session.user.email;
   if(error||!ok){ $('app').innerHTML=`<div class="login"><div class="card"><h2>บัญชีนี้ยังไม่ใช่ผู้ดูแล</h2><p class="muted">เข้าสู่ระบบแล้ว แต่บัญชีนี้ยังไม่ได้รับสิทธิ์ในหลังบ้าน ติดต่อเจ้าของร้าน</p></div></div>`; return; }
@@ -148,6 +149,7 @@ function loginView(){
     <p style="text-align:center;margin:14px 0 6px;color:var(--muted);font-size:13px">— หรือ ไม่มี/ลืมรหัสผ่าน —</p>
     <button class="btn" id="send" style="width:100%">ส่งลิงก์เข้าสู่ระบบทางอีเมล</button></div></div>`;
   const msg=(t,err)=>{$('lm').textContent=t;$('lm').className='msg'+(err?' err':'');};
+  if(/error_code=/.test(location.hash)){ msg(/otp_expired/.test(location.hash)?'ลิงก์นี้ใช้ไปแล้วหรือหมดอายุ (ลิงก์ใช้ได้ครั้งเดียว และถ้าขอลิงก์ใหม่ ลิงก์เก่าจะใช้ไม่ได้) · กดส่งลิงก์ใหม่ แล้วกดลิงก์ในอีเมลฉบับล่าสุดเพียงครั้งเดียว':'เข้าสู่ระบบไม่สำเร็จ กรุณาขอลิงก์ใหม่',1); history.replaceState(null,'',location.pathname); }
   const em=()=>{const v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){msg('กรุณากรอกอีเมลให้ถูกต้อง',1);return null;}return v;};
   $('login').onclick=async()=>{const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
     $('login').disabled=true;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$('login').disabled=false;
@@ -156,7 +158,7 @@ function loginView(){
   $('pw').onkeydown=e=>{if(e.key==='Enter')$('login').click();};
   $('send').onclick=async()=>{ const e=em();if(!e)return;
     $('send').disabled=true; $('send').textContent='กำลังส่ง…';
-    const {error}=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+'/admin/#account',shouldCreateUser:false}});
+    const {error}=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+'/admin/?to=account',shouldCreateUser:false}});
     $('send').disabled=false; $('send').textContent='ส่งลิงก์เข้าสู่ระบบทางอีเมล';
     if(error)msg('ส่งไม่สำเร็จ: '+error.message,1); else msg('ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้ · เข้าแล้วตั้งรหัสผ่านได้ที่ "บัญชีของฉัน"'); };
 }
@@ -164,7 +166,7 @@ $('out').onclick=async()=>{await sb.auth.signOut();location.hash='';location.rel
 sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started) setTimeout(()=>{ if(!S.started) start(); },0); });
 
 function route(){
-  let t=(location.hash.slice(1)||'dash'); if(!can(t))t='dash'; S.tab=t;
+  let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
   ({dash,items,leads,settings,aff,news,mail,orders,team,account}[t]||dash)();

@@ -14,7 +14,7 @@ const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&
 const cleanPerms = (p: unknown) => [...new Set((Array.isArray(p) ? p : []).map(String).filter((x) => PERMS.includes(x)))];
 
 async function sendInvite(email: string, name: string, inviter: string) {
-  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo: SITE + "/admin/#account" } });
+  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo: SITE + "/admin/?to=account" } });
   if (error || !data?.properties?.action_link) throw new Error("link: " + (error?.message || "none"));
   if (!BREVO) throw new Error("no BREVO key");
   const html = `<div style="font-family:Tahoma,sans-serif;font-size:15px;line-height:1.65;color:#14213d;max-width:560px">
