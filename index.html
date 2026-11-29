@@ -272,6 +272,8 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -282,7 +284,11 @@ let D={site:{},subjects:[],types:[],grades:[],items:[]},FORM='';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
 let cart=LS.get('mdth-cart',[]);
 
-function track(ev,id){ if(!/^https:\/\/script\.google\.com\//.test(FORM)||location.protocol!=='https:')return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev,sim:id||''}));}catch(_){} }
+const CFG=window.MDTH||{}; const SB=(CFG.url&&CFG.anon&&window.supabase)?supabase.createClient(CFG.url,CFG.anon,{auth:{persistSession:false}}):null;
+const REF=(()=>{try{const r=new URLSearchParams(location.search).get('ref');if(r)sessionStorage.setItem('mdth-ref',r.slice(0,40));return sessionStorage.getItem('mdth-ref')||'';}catch(_){return ''}})();
+function track(ev,id){ if(location.protocol!=='https:')return;
+  if(SB){ SB.rpc('track',{p_ev:ev,p_item:id||null,p_ref:REF||null}).then(()=>{},()=>{}); return; }
+  if(!/^https:\/\/script\.google\.com\//.test(FORM))return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev,sim:id||''}));}catch(_){} }
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
 
 /* helpers */
@@ -463,7 +469,7 @@ $('checkout').onclick=()=>{$('payNote').hidden=false;};
 /* download with email */
 let CUR=null;
 const fname=x=>(x.file||'').split('/').pop();
-function direct(x){const a=document.createElement('a');a.href=rel(x.file);a.download=fname(x);document.body.append(a);a.click();a.remove();}
+function direct(x){track('dl',x.id);const a=document.createElement('a');a.href=rel(x.file);a.download=fname(x);document.body.append(a);a.click();a.remove();}
 function openDl(x){ if(!x)return; if(!/^https:\/\/script\.google\.com\//.test(FORM)){direct(x);return;}
   CUR=x; $('dlsim').textContent=x.title; $('dlform').hidden=false; $('dldone').hidden=true; $('ferr').textContent='';
   const v=LS.get('mdth-lead',{}); if(v.e)$('fe').value=v.e; if(v.n)$('fn').value=v.n;
@@ -477,6 +483,8 @@ $('f').addEventListener('submit',e=>{ e.preventDefault(); const em=$('fe').value
   const body=new URLSearchParams({email:em,name:$('fn').value.trim(),consent:$('fc').checked?'yes':'no',sim:CUR.id,file:fname(CUR),website:$('f').website.value});
   LS.set('mdth-lead',{e:em,n:$('fn').value.trim()});
   const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlnow').href=rel(CUR.file); $('dlnow').setAttribute('download',fname(CUR)); $('dlform').hidden=true; $('dldone').hidden=false; };
+  if(SB) SB.rpc('add_lead',{p_email:em,p_name:$('fn').value.trim(),p_item:CUR.id,p_consent:$('fc').checked}).then(()=>{},()=>{});
+  track('dl',CUR.id);
   fetch(FORM,{method:'POST',mode:'no-cors',body}).then(done,done);
 });
 
@@ -489,7 +497,17 @@ function promo(){ const p=D.site.promo; if(!p||!p.text)return; if(p.until&&new D
   $('promoT').innerHTML=p.link?`<a href="${p.link.startsWith('#')?'#/browse?price=free':'#'}">${esc(p.text)}</a>`:esc(p.text);
   $('promo').hidden=false; $('promoX').onclick=()=>{$('promo').hidden=true;try{sessionStorage.setItem('mdth-promo-x',p.text)}catch(_){}}; }
 
-fetch('data/catalog.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
+async function load(){
+  const file=await fetch('data/catalog.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null);
+  if(SB){ try{
+    const [it,st]=await Promise.all([SB.from('items').select('*').eq('status','published').order('sort').order('added',{ascending:false}),SB.from('settings').select('key,value')]);
+    if(!it.error&&!st.error&&it.data.length){ const S={}; st.data.forEach(r=>S[r.key]=r.value);
+      return {site:{...(file||{}).site,...S.site,form:((file||{}).site||{}).form},subjects:S.subjects||file.subjects,types:S.types||file.types,grades:S.grades||file.grades,
+        items:it.data.map(x=>({...x,desc:x.descr,price:x.price==null?null:Number(x.price)}))}; }
+  }catch(_){} }
+  if(!file) throw new Error('load'); return file;
+}
+load().then(d=>{
   D=Object.assign(D,d); FORM=(D.site||{}).form||'';
   $('subnav').innerHTML=`<a href="#/browse" data-s="">ทั้งหมด</a>`+D.subjects.map(s=>`<a href="#/browse?subject=${encodeURIComponent(s.name)}" data-s="${esc(s.name)}">${s.icon} ${esc(short(s))}</a>`).join('');
   promo(); drawCart(); route(); track('view','home');
