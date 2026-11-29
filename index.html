@@ -274,6 +274,7 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -321,6 +322,7 @@ function card(x){
 function wire(root){
   root.querySelectorAll('[data-play]').forEach(a=>a.addEventListener('click',()=>track('play',a.dataset.play)));
   root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addCart(b.dataset.add));
+  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(!cart.includes(b.dataset.buy)){cart.push(b.dataset.buy);LS.set('mdth-cart',cart);}drawCart();go('checkout');});
   root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>openDl(D.items.find(x=>x.id===b.dataset.dl)));
   root.querySelectorAll('a[href^="kits/"]').forEach(a=>a.addEventListener('click',()=>track('kits',(a.getAttribute('href').match(/sim=([a-z]+)/)||[])[1])));
 }
@@ -332,6 +334,9 @@ function route(){
   const {path,q}=parse(); const v=$('view');
   document.querySelectorAll('#subnav a').forEach(a=>a.classList.toggle('on',path==='browse'&&a.dataset.s===(q.subject||'')&&!!q.subject));
   if(path.startsWith('p/')) product(decodeURIComponent(path.slice(2)));
+  else if(path==='checkout') checkout();
+  else if(path.startsWith('order/')) orderPage(decodeURIComponent(path.slice(6)),q.k);
+  else if(path.startsWith('dl/')) dlPage(decodeURIComponent(path.slice(3)));
   else if(path==='browse') browse(q);
   else if(path==='help') page('วิธีใช้สื่อ',HELP);
   else if(path==='privacy') page('ความเป็นส่วนตัว',PRIV);
@@ -429,7 +434,7 @@ function product(id){
       ${x.kits?`<a class="btn" href="kits/?sim=${esc(x.id)}&amp;lang=th">🛒 อุปกรณ์ทดลองจริง</a>`:''}
       <p class="note">ฉบับฟรีภาษาไทย ใช้กับนักเรียนของคุณได้ ไม่ต้องสมัครสมาชิก</p>`;
   } else if(priced(x)){
-    buy=`<div class="pr">${baht(x.price)}</div><button class="btn sun" data-add="${esc(x.id)}">🛒 ใส่ตะกร้า</button><p class="note">ไฟล์ดิจิทัล ได้รับลิงก์ดาวน์โหลดทันทีหลังชำระเงิน</p>`;
+    buy=`<div class="pr">${baht(x.price)}</div><button class="btn pri" data-buy="${esc(x.id)}">ซื้อเลย · จ่ายด้วยพร้อมเพย์</button><button class="btn" data-add="${esc(x.id)}">🛒 ใส่ตะกร้า</button><p class="note">ไฟล์ดิจิทัล · สแกนจ่ายพร้อมเพย์ แนบสลิป แล้วรับลิงก์ดาวน์โหลดทางอีเมล</p>`;
   } else {
     buy=`<div class="pr" style="font-size:20px">เปิดขายเร็ว ๆ นี้</div><a class="btn pri" href="#/browse?price=free">ระหว่างนี้ ดูของฟรี</a><p class="note">ดาวน์โหลดของฟรีแล้วติ๊กยินยอมรับข่าว เพื่อรับแจ้งเมื่อเปิดขาย</p>`;
   }
@@ -464,7 +469,90 @@ function addCart(id){ if(!cart.includes(id)){cart.push(id);LS.set('mdth-cart',ca
 $('cartB').onclick=()=>{drawCart();$('payNote').hidden=true;$('cartO').classList.add('on');};
 $('cartX').onclick=()=>$('cartO').classList.remove('on');
 $('cartO').onclick=e=>{if(e.target.id==='cartO')$('cartO').classList.remove('on');};
-$('checkout').onclick=()=>{$('payNote').hidden=false;};
+$('checkout').onclick=()=>{$('cartO').classList.remove('on');go('checkout');};
+
+
+/* ---------- ชำระเงิน: QR พร้อมเพย์ + แนบสลิป ---------- */
+const SHOP=()=>CFG.url+'/functions/v1/shop';
+async function shopApi(body){ const r=await fetch(SHOP(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); return r.json().catch(()=>({ok:false,error:'HTTP '+r.status})); }
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF;}return c.toString(16).toUpperCase().padStart(4,'0');}
+function ppPayload(id,amount){ const t=(k,v)=>k+String(v.length).padStart(2,'0')+v; id=String(id).replace(/\D/g,'');
+  const acc=id.length>=13?t('02',id):t('01','0066'+id.replace(/^0/,'')); // 13 หลัก = เลขภาษี/บัตร, 10 หลัก = มือถือ
+  let p=t('00','01')+t('01','12')+t('29',t('00','A000000677010111')+acc)+t('58','TH')+t('53','764')+t('54',Number(amount).toFixed(2))+'6304'; return p+crc16(p); }
+function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); }
+const bahtc=n=>'฿'+Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function checkout(){
+  const items=cart.map(id=>D.items.find(x=>x.id===id)).filter(priced);
+  document.title='ชำระเงิน · ManiDigitalTH';
+  if(!items.length){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ตะกร้ายังว่าง</b><a class="btn" href="#/browse">เลือกสินค้า</a></div></div>'; return; }
+  const v=LS.get('mdth-lead',{});
+  $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › ชำระเงิน</div><h1>ชำระเงิน</h1>
+   <div class="pbuy" style="margin-bottom:16px">${items.map(x=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(x.title)}</span><b>${baht(x.price)}</b></div>`).join('')}
+     <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;font-size:18px"><b>รวม</b><b>${baht(items.reduce((a,x)=>a+x.price,0))}</b></div></div>
+   <form id="cf" class="pbuy" novalidate>
+     <label style="font-weight:600">อีเมลสำหรับรับไฟล์<input type="email" id="ce" required maxlength="120" value="${esc(v.e||'')}" placeholder="you@example.com" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
+     <label style="font-weight:600">ชื่อ (ไม่บังคับ)<input type="text" id="cn" maxlength="80" value="${esc(v.n||'')}" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
+     <input class="hp" type="text" id="cw" tabindex="-1" autocomplete="off" aria-hidden="true">
+     <div class="err" id="cerr" style="color:#b91c1c;font-size:14px"></div>
+     <button class="btn pri" id="cgo">สร้าง QR พร้อมเพย์สำหรับชำระเงิน</button>
+     <p class="note">จ่ายด้วยแอปธนาคารใดก็ได้ · แนบสลิปหลังโอน · ระบบตรวจแล้วส่งลิงก์ดาวน์โหลดทางอีเมล</p></form></div>`;
+  $('cf').onsubmit=async e=>{e.preventDefault();const em=$('ce').value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){$('cerr').textContent='กรุณากรอกอีเมลให้ถูกต้อง';return;}
+    $('cgo').disabled=true;$('cgo').textContent='กำลังสร้างคำสั่งซื้อ…';LS.set('mdth-lead',{e:em,n:$('cn').value.trim()});
+    const r=await shopApi({action:'create_order',email:em,name:$('cn').value.trim(),items:items.map(x=>x.id),website:$('cw').value,ref:REF});
+    if(!r.ok){$('cgo').disabled=false;$('cgo').textContent='สร้าง QR พร้อมเพย์สำหรับชำระเงิน';$('cerr').textContent=r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลังครับ':'สร้างคำสั่งซื้อไม่สำเร็จ ลองอีกครั้ง';return;}
+    const o=r.order; const mine=LS.get('mdth-orders',[]); mine.unshift({code:o.code,k:o.secret,at:Date.now()}); LS.set('mdth-orders',mine.slice(0,20));
+    cart=[];LS.set('mdth-cart',cart);drawCart(); track('cart',o.code); go('order/'+o.code,{k:o.secret}); };
+}
+let POLL=null;
+async function orderPage(code,k){
+  clearTimeout(POLL); document.title='คำสั่งซื้อ '+code+' · ManiDigitalTH';
+  $('view').innerHTML='<div class="in" style="max-width:640px"><p style="padding:40px 0">กำลังโหลดคำสั่งซื้อ…</p></div>';
+  const r=await shopApi({action:'order_status',code,secret:k});
+  if(!r.ok){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ไม่พบคำสั่งซื้อ</b>ตรวจสอบลิงก์อีกครั้ง</div></div>'; return; }
+  const o=r.order,pay=r.pay,st=o.status;
+  const list=o.items.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.title)}</span><span>${baht(i.price)}</span></div>`).join('');
+  let body='';
+  if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">ชำระเงินเรียบร้อย</h2><p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn pri" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a></div>`;
+  else if(st==='review') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:0">ได้รับสลิปแล้ว กำลังตรวจสอบ</h2><p class="note">เมื่อตรวจเสร็จ ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลของคุณ · หน้านี้อัปเดตเองอัตโนมัติ</p></div>`;
+  else if(st==='rejected') body=`<div class="pbuy"><h2 style="margin:0">ตรวจสอบการชำระเงินไม่ผ่าน</h2><p class="note">${esc(o.note||'')} · ถ้าโอนแล้ว ตอบกลับอีเมลของเราพร้อมสลิป</p></div>`;
+  else body=`<div class="pbuy" style="text-align:center;gap:6px">
+      <div style="font-size:14px;color:var(--muted)">ยอดที่ต้องโอน (รวมเศษสตางค์เพื่อจับคู่คำสั่งซื้ออัตโนมัติ)</div>
+      <div class="pr" style="font-size:36px;margin:0 auto">${bahtc(o.amount)}</div>
+      <div id="qr" style="width:240px;max-width:80vw;margin:8px auto;background:#fff;padding:8px;border-radius:12px;border:1px solid var(--line)"></div>
+      <div style="font-weight:600">พร้อมเพย์ · ${esc(pay.account_name||'')}</div>
+      <p class="note">สแกนด้วยแอปธนาคารใดก็ได้ ยอดเงินกรอกให้แล้ว · <b>กรุณาโอนยอดนี้ตรงทุกสตางค์</b></p>
+      <a class="btn" id="qrsave" download="ManiDigitalTH-${esc(o.code)}.png">บันทึกรูป QR</a></div>
+    <div class="pbuy" style="margin-top:14px"><h3 style="margin:0">โอนแล้ว? แนบสลิป</h3>
+      <input type="file" id="slip" accept="image/*" style="font-size:15px">
+      <div class="err" id="serr" style="color:#b91c1c;font-size:14px"></div>
+      <button class="btn pri" id="sgo" disabled>ส่งสลิป</button>
+      <p class="note">${r.auto?'ระบบตรวจสลิปกับธนาคารอัตโนมัติ ผ่านแล้วส่งลิงก์ดาวน์โหลดทันที':'ทีมงานตรวจสลิปแล้วส่งลิงก์ดาวน์โหลดทางอีเมล'} · ${esc(pay.note||'')}</p></div>`;
+  $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › คำสั่งซื้อ ${esc(o.code)}</div>
+    <h1 style="margin-bottom:6px">คำสั่งซื้อ ${esc(o.code)}</h1><p class="note" style="margin:0 0 14px">บุ๊กมาร์กหน้านี้ไว้กลับมาดูสถานะได้</p>
+    ${body}<div class="pbuy" style="margin-top:14px">${list}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
+  if(st==='pending'){
+    const payload=ppPayload(pay.promptpay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
+    try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){}
+    let data=null;
+    $('slip').onchange=()=>{const f=$('slip').files[0];$('serr').textContent='';data=null;$('sgo').disabled=true;if(!f)return;
+      const img=new Image();img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',.9);$('sgo').disabled=false;URL.revokeObjectURL(img.src);};
+      img.onerror=()=>{$('serr').textContent='เปิดรูปไม่ได้ ลองไฟล์ JPG หรือ PNG';};img.src=URL.createObjectURL(f);};
+    $('sgo').onclick=async()=>{if(!data)return;$('sgo').disabled=true;$('sgo').textContent='กำลังตรวจสลิป…';
+      const x=await shopApi({action:'upload_slip',code:o.code,secret:k,image:data});
+      if(!x.ok){$('sgo').disabled=false;$('sgo').textContent='ส่งสลิป';$('serr').textContent=x.error==='too_large'?'รูปใหญ่เกินไป':'ส่งสลิปไม่สำเร็จ ลองอีกครั้ง';return;}
+      orderPage(code,k);};
+  }
+  if(st==='review'||st==='pending') POLL=setTimeout(()=>{const p=parse();if(p.path==='order/'+code)orderPage(code,k);},st==='review'?15000:60000);
+}
+async function dlPage(t){
+  document.title='ดาวน์โหลด · ManiDigitalTH';
+  $('view').innerHTML='<div class="in" style="max-width:640px"><p style="padding:40px 0">กำลังเตรียมไฟล์…</p></div>';
+  const r=await shopApi({action:'download',t});
+  if(!r.ok){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ลิงก์ดาวน์โหลดไม่ถูกต้อง หรือยังไม่ได้ชำระเงิน</b>ตรวจสอบลิงก์ในอีเมลอีกครั้ง</div></div>'; return; }
+  $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › ดาวน์โหลด</div><h1>ดาวน์โหลดไฟล์</h1><p class="note">คำสั่งซื้อ ${esc(r.code)} · ลิงก์แต่ละไฟล์ใช้ได้ 1 ชั่วโมง กลับมาหน้านี้เพื่อสร้างลิงก์ใหม่ได้เสมอ</p>
+    <div class="pbuy">${r.files.map(f=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>${esc(f.title)}</span>${f.url?`<a class="btn pri" href="${esc(f.url)}">⬇ ดาวน์โหลด</a>`:'<span class="note">กำลังเตรียมไฟล์ ทีมงานจะส่งให้ทางอีเมล</span>'}</div>`).join('')}</div></div>`;
+}
 
 /* download with email */
 let CUR=null;

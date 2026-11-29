@@ -98,7 +98,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i>M</i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
   <div class="who" id="who" hidden><span id="whoE"></span><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -132,7 +132,7 @@ async function start(){
   if(error||!ok){ $('app').innerHTML=`<div class="login"><div class="card"><h2>บัญชีนี้ยังไม่ใช่ผู้ดูแล</h2><p class="muted">เข้าสู่ระบบแล้ว แต่บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลร้าน</p></div></div>`; return; }
   $('nav').hidden=false;
   const {data:st}=await sb.from('settings').select('key,value'); (st||[]).forEach(r=>S.settings[r.key]=r.value);
-  route(); addEventListener('hashchange',route);
+  route(); addEventListener('hashchange',route); ordBadge(); setInterval(ordBadge,60000);
 }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card">
@@ -153,7 +153,7 @@ function route(){
   const t=(location.hash.slice(1)||'dash'); S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -244,6 +244,7 @@ function edit(x){
    <label>รูปปก (ที่อยู่ไฟล์)<input name="thumb" maxlength="200" value="${esc(x.thumb)}" placeholder="img/xxx.jpg"></label>
    <label>ลิงก์เล่นออนไลน์<input name="play" maxlength="200" value="${esc(x.play)}" placeholder="sim/xxx.html"></label>
    <label>ไฟล์ดาวน์โหลด (ฟรี)<input name="file" maxlength="200" value="${esc(x.file)}"></label>
+   <label class="full">ไฟล์ตัวเต็ม (ส่งให้หลังชำระเงิน) <small>${x.paid_file?'ไฟล์ปัจจุบัน: '+esc(x.paid_file.split('/').pop()):'ยังไม่มีไฟล์'} · เก็บแบบส่วนตัว คนไม่ได้ซื้อเปิดไม่ได้ · สูงสุด 100 MB</small><input type="file" name="paidfile"></label>
    <label>ลำดับการแสดง<input name="sort" type="number" value="${x.sort??100}"><small>เลขน้อยแสดงก่อน</small></label>
    <label>สถานะ<select name="status">${Object.entries(stLabel).map(([k,v])=>`<option value="${k}" ${k===x.status?'selected':''}>${v}</option>`).join('')}</select></label>
    <label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" name="kits" ${x.kits?'checked':''}> แสดงลิงก์อุปกรณ์ทดลองจริง</label>
@@ -255,8 +256,12 @@ function edit(x){
   $('itemF').onsubmit=async e=>{ e.preventDefault(); const f=new FormData($('itemF'));
     const rec={id:f.get('id').trim(),title:f.get('title').trim(),en:f.get('en').trim()||null,type:f.get('type'),subject:f.get('subject'),topic:f.get('topic').trim()||null,
       price:f.get('price')===''?null:Number(f.get('price')),grades:f.getAll('g'),descr:f.get('descr').trim()||null,thumb:f.get('thumb').trim()||null,
-      play:f.get('play').trim()||null,file:f.get('file').trim()||null,sort:Number(f.get('sort')||100),status:f.get('status'),kits:!!f.get('kits'),updated_at:new Date().toISOString()};
+      play:f.get('play').trim()||null,file:f.get('file').trim()||null,paid_file:x.paid_file||null,sort:Number(f.get('sort')||100),status:f.get('status'),kits:!!f.get('kits'),updated_at:new Date().toISOString()};
     if(!/^[a-z0-9-]+$/.test(rec.id))return toast('รหัสสินค้าใช้ได้แค่ a-z 0-9 และ -');
+    const pf=f.get('paidfile'); if(pf&&pf.size){ $('save').disabled=true; toast('กำลังอัปโหลดไฟล์ตัวเต็ม…');
+      const path=rec.id+'/'+Date.now()+'-'+pf.name.replace(/[^\w.\-]+/g,'_');
+      const up=await sb.storage.from('products').upload(path,pf,{upsert:false,contentType:pf.type||'application/octet-stream'});
+      if(up.error){$('save').disabled=false;return toast('อัปโหลดไม่สำเร็จ: '+up.error.message);} rec.paid_file=path; }
     $('save').disabled=true;
     const {error}=isNew?await sb.from('items').insert(rec):await sb.from('items').update(rec).eq('id',x.id);
     $('save').disabled=false;
@@ -474,6 +479,43 @@ async function mail(){
     $('pm').textContent=r.ok?`ส่งแล้ว ${r.done}/${r.total} คน${r.status==='done'?' ครบแล้ว ✓':' · ที่เหลือกด “ส่งต่อ” พรุ่งนี้'}`:'ส่งไม่สำเร็จ: '+r.error; drawP();};
 }
 
+
+/* ---------- คำสั่งซื้อ ---------- */
+const OST={pending:['รอชำระ','hidden'],review:['รอตรวจสลิป','draft'],paid:['ชำระแล้ว','published'],rejected:['ไม่ผ่าน','hidden'],expired:['หมดอายุ','hidden']};
+async function shopAdmin(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
+async function ordBadge(){const {count}=await sb.from('orders').select('*',{count:'exact',head:true}).eq('status','review');const b=$('ordN');if(b){b.hidden=!count;b.textContent=count||'';}}
+async function orders(){
+  $('app').innerHTML=`<h1>คำสั่งซื้อ</h1><div class="kpis" id="ok"></div>
+   <div class="bar"><select id="ost"><option value="">ทุกสถานะ</option>${Object.entries(OST).map(([k,[l]])=>`<option value="${k}" ${k==='review'?'':''}>${l}</option>`).join('')}</select><input type="search" id="oq" placeholder="ค้นหาเลขคำสั่งซื้อหรืออีเมล"><button class="btn right" id="ocsv">⬇ CSV</button></div>
+   <div class="card scroll"><table id="ot"></table></div>`;
+  const {data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false}).limit(1000);
+  if(error){$('ot').innerHTML=`<tr><td class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</td></tr>`;return;}
+  const L0=data||[]; const td=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const paid=L0.filter(o=>o.status==='paid'); const sum=a=>a.reduce((s,o)=>s+Number(o.total),0);
+  const pToday=paid.filter(o=>new Date(o.paid_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'})===td);
+  const p30=paid.filter(o=>Date.now()-new Date(o.paid_at)<30*864e5);
+  $('ok').innerHTML=[['ยอดขายวันนี้','฿'+fmt(sum(pToday)),pToday.length+' คำสั่งซื้อ'],['ยอดขาย 30 วัน','฿'+fmt(sum(p30)),p30.length+' คำสั่งซื้อ'],['รอตรวจสลิป',L0.filter(o=>o.status==='review').length,'กดดูสลิปแล้วอนุมัติ'],['รอชำระ',L0.filter(o=>o.status==='pending').length,'สร้าง QR แล้วยังไม่แนบสลิป']]
+    .map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${typeof v==='number'?fmt(v):v}</b><em>${e}</em></div>`).join('');
+  const draw=()=>{const st=$('ost').value,q=$('oq').value.trim().toLowerCase();
+    const L=L0.filter(o=>(!st||o.status===st)&&(!q||(o.code+' '+o.email).toLowerCase().includes(q)));
+    $('ot').innerHTML=`<tr><th>เวลา</th><th>คำสั่งซื้อ</th><th>ลูกค้า</th><th>สินค้า</th><th class="n">ยอดโอน</th><th>สถานะ</th><th></th></tr>`+(L.length?L.map(o=>`<tr>
+      <td><small>${new Date(o.created_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></td><td><b>${esc(o.code)}</b></td>
+      <td>${esc(o.email)}${o.name?`<br><small class="muted">${esc(o.name)}</small>`:''}</td>
+      <td><small>${o.items.map(i=>esc(i.title)).join('<br>')}</small></td><td class="n"><b>${Number(o.amount).toLocaleString('th-TH',{minimumFractionDigits:2})}</b></td>
+      <td><span class="pill ${OST[o.status][1]}">${OST[o.status][0]}</span>${o.note?`<br><small class="muted">${esc(o.note)}</small>`:''}</td>
+      <td style="white-space:nowrap">${o.slip_path?`<button class="btn" data-slip="${o.id}">ดูสลิป</button> `:''}${o.status==='review'||o.status==='pending'||o.status==='rejected'?`<button class="btn pri" data-ok="${o.id}">อนุมัติ</button> `:''}${o.status==='review'?`<button class="btn del" data-no="${o.id}">ไม่ผ่าน</button>`:''}${o.status==='paid'?`<button class="btn" data-re="${o.id}">ส่งอีเมลซ้ำ</button>`:''}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีคำสั่งซื้อ</td></tr>');
+    $('ot').querySelectorAll('[data-slip]').forEach(b=>b.onclick=async()=>{const r=await shopAdmin('slip_url',{id:b.dataset.slip});if(!r.ok)return toast('เปิดสลิปไม่ได้');
+      const o=L0.find(x=>x.id===b.dataset.slip);openDlg('สลิป '+o.code,`<div class="full" style="grid-column:1/-1;text-align:center"><p>ยอดที่ต้องได้รับ <b>฿${Number(o.amount).toLocaleString('th-TH',{minimumFractionDigits:2})}</b> · ตรวจกับแอป K SHOP / K BIZ ว่าเงินเข้าจริง</p><img src="${esc(r.url)}" alt="สลิป" style="max-width:100%;max-height:70vh;border-radius:10px;border:1px solid var(--line)"></div>`,async()=>{const x=await shopAdmin('approve',{id:o.id});if(!x.ok)return toast('ไม่สำเร็จ: '+x.error);close();toast('อนุมัติแล้ว ✓ ส่งลิงก์ดาวน์โหลดให้ลูกค้าแล้ว');orders();});
+      $('save').textContent='อนุมัติ · ส่งไฟล์ให้ลูกค้า';});
+    $('ot').querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const o=L0.find(x=>x.id===b.dataset.ok);if(!confirm(`อนุมัติ ${o.code} ยอด ฿${o.amount}?\nตรวจแล้วว่าเงินเข้าบัญชีจริง ระบบจะส่งลิงก์ดาวน์โหลดให้ลูกค้าทันที`))return;b.disabled=true;const x=await shopAdmin('approve',{id:o.id});toast(x.ok?'อนุมัติแล้ว ✓':'ไม่สำเร็จ: '+x.error);orders();});
+    $('ot').querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const n=prompt('เหตุผลที่ไม่ผ่าน (ส่งให้ลูกค้าทางอีเมล)','ยอดเงินยังไม่เข้าบัญชี');if(n===null)return;const x=await shopAdmin('reject',{id:b.dataset.no,note:n});toast(x.ok?'บันทึกแล้ว':'ไม่สำเร็จ');orders();});
+    $('ot').querySelectorAll('[data-re]').forEach(b=>b.onclick=async()=>{b.disabled=true;const x=await shopAdmin('resend',{id:b.dataset.re});toast(x.ok?'ส่งอีเมลซ้ำแล้ว ✓':'ไม่สำเร็จ');});
+    $('ocsv').onclick=()=>{const rows=[['เวลา','คำสั่งซื้อ','อีเมล','ชื่อ','สินค้า','ยอดสินค้า','ยอดโอน','สถานะ','ชำระเมื่อ']].concat(L.map(o=>[o.created_at,o.code,o.email,o.name||'',o.items.map(i=>i.title).join(' / '),o.total,o.amount,OST[o.status][0],o.paid_at||'']));
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();};
+  };
+  ['ost','oq'].forEach(id=>$(id).oninput=draw); draw(); ordBadge();
+}
+
 /* ---------- ตั้งค่าร้าน ---------- */
 function settings(){
   const s=S.settings.site||{}, p=s.promo||{};
@@ -482,7 +524,19 @@ function settings(){
     <label class="full">คำอธิบายใต้หัวข้อ<textarea name="lead" maxlength="400">${esc(s.lead)}</textarea></label>
     <label class="full">ข้อความแถบประกาศ (บนสุดของเว็บ) <small>เว้นว่าง = ไม่แสดง</small><input name="ptext" maxlength="160" value="${esc(p.text)}"></label>
     <label>แสดงถึงวันที่<input type="date" name="puntil" value="${esc(p.until)}"></label>
+    <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">บันทึก</button></div></form></div>
+    <h2 style="margin-top:24px">การรับชำระเงิน (QR พร้อมเพย์)</h2><div class="card"><form class="form" id="payf">
+    <label>เลขพร้อมเพย์ของบริษัท <small>เลขผู้เสียภาษี 13 หลัก ที่ผูกพร้อมเพย์กับบัญชีบริษัท</small><input name="promptpay" inputmode="numeric" maxlength="17" value="${esc((S.settings.payment||{}).promptpay)}" placeholder="0-0000-00000-00-0"></label>
+    <label>ชื่อบัญชีที่ลูกค้าเห็น <small>เช่น บจก. ... (แสดงใต้ QR และใช้ตรวจชื่อผู้รับในสลิป)</small><input name="account_name" maxlength="80" value="${esc((S.settings.payment||{}).account_name)}"></label>
+    <label class="full">ข้อความใต้ช่องแนบสลิป<input name="note" maxlength="200" value="${esc((S.settings.payment||{}).note)}"></label>
+    <p class="muted full" style="grid-column:1/-1;margin:0">ตรวจสลิปอัตโนมัติ: ${'<span id="slipst">กำลังเช็ก…</span>'}</p>
     <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">บันทึก</button></div></form></div>`;
+  (async()=>{const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'ping'})}).then(r=>r.json()).catch(()=>({}));$('slipst').textContent=r.auto?'เปิดอยู่ ✓ (EasySlip)':'ยังไม่เปิด — สลิปทุกใบรอคุณกดอนุมัติในแท็บคำสั่งซื้อ';})();
+  $('payf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('payf'));const pp=f.get('promptpay').replace(/\D/g,'');
+    if(pp&&!/^(\d{13}|0\d{9})$/.test(pp))return toast('เลขพร้อมเพย์ต้องเป็นเลข 13 หลัก หรือเบอร์มือถือ 10 หลัก');
+    const v={...(S.settings.payment||{}),promptpay:pp,account_name:f.get('account_name').trim(),note:f.get('note').trim()};
+    const {error}=await sb.from('settings').upsert({key:'payment',value:v,updated_at:new Date().toISOString()});
+    if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); S.settings.payment=v; toast('บันทึกแล้ว ✓ หน้าชำระเงินใช้ค่าใหม่ทันที');};
   $('sf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('sf'));
     const v={...s,tagline:f.get('tagline').trim(),lead:f.get('lead').trim(),promo:{...p,text:f.get('ptext').trim(),until:f.get('puntil')||null}};
     const {error}=await sb.from('settings').upsert({key:'site',value:v,updated_at:new Date().toISOString()});

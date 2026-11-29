@@ -154,6 +154,7 @@ Deno.serve(async (req) => {
 
   // ---------- ผู้ดูแล ----------
   if (!(await isAdmin(req))) return json({ ok: false, error: "forbidden" }, 403);
+  if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO });
   const { data: o } = await db.from("orders").select("*").eq("id", String(b.id || "")).maybeSingle();
   if (!o) return json({ ok: false, error: "not_found" }, 404);
   if (a === "approve") { await markPaid(o, "ผู้ดูแลอนุมัติ"); return json({ ok: true }); }
