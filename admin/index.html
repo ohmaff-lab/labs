@@ -158,9 +158,10 @@ function loginView(){
   $('pw').onkeydown=e=>{if(e.key==='Enter')$('login').click();};
   $('send').onclick=async()=>{ const e=em();if(!e)return;
     $('send').disabled=true; $('send').textContent='กำลังส่ง…';
-    const {error}=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+'/admin/?to=account',shouldCreateUser:false}});
+    let error=null; const r=await fetch(C.url+'/functions/v1/team',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login_link',email:e})}).then(x=>x.json()).catch(()=>null);
+    if(!r||(!r.ok&&r.error!=='wait')){ ({error}=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+'/admin/?to=account',shouldCreateUser:false}})); }
     $('send').disabled=false; $('send').textContent='ส่งลิงก์เข้าสู่ระบบทางอีเมล';
-    if(error)msg('ส่งไม่สำเร็จ: '+error.message,1); else msg('ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้ · เข้าแล้วตั้งรหัสผ่านได้ที่ "บัญชีของฉัน"'); };
+    if(r&&r.error==='wait')msg('เพิ่งส่งลิงก์ไปเมื่อไม่ถึง 1 นาที — รอสักครู่ แล้วดูอีเมลฉบับล่าสุด (รวมถึงในสแปม)',1); else if(error)msg(/rate limit/i.test(error.message)?'ขอลิงก์บ่อยเกินไป รอประมาณ 1 ชั่วโมงแล้วลองใหม่':'ส่งไม่สำเร็จ: '+error.message,1); else msg('ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้ · เข้าแล้วตั้งรหัสผ่านได้ที่ "บัญชีของฉัน"'); };
 }
 $('out').onclick=async()=>{await sb.auth.signOut();location.hash='';location.reload();};
 sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started) setTimeout(()=>{ if(!S.started) start(); },0); });

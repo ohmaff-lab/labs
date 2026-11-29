@@ -13,30 +13,43 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const cleanPerms = (p: unknown) => [...new Set((Array.isArray(p) ? p : []).map(String).filter((x) => PERMS.includes(x)))];
 
-async function sendInvite(email: string, name: string, inviter: string) {
+async function sendInvite(email: string, name: string, inviter: string, kind = "invite") {
   const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo: SITE + "/admin/?to=account" } });
   if (error || !data?.properties?.action_link) throw new Error("link: " + (error?.message || "none"));
   if (!BREVO) throw new Error("no BREVO key");
   const html = `<div style="font-family:Tahoma,sans-serif;font-size:15px;line-height:1.65;color:#14213d;max-width:560px">
-    <p>สวัสดีครับ${name ? " คุณ" + esc(name) : ""}</p><p>${esc(inviter)} เชิญคุณเป็นทีมงานในหลังบ้านร้าน <b>ManiDigitalTH</b></p>
+    <p>สวัสดีครับ${name ? " คุณ" + esc(name) : ""}</p><p>${kind === "login" ? "ลิงก์เข้าสู่หลังบ้านร้าน <b>ManiDigitalTH</b> ที่คุณขอไว้" : esc(inviter) + " เชิญคุณเป็นทีมงานในหลังบ้านร้าน <b>ManiDigitalTH</b>"}</p>
     <p><a href="${data.properties.action_link}" style="display:inline-block;background:#14213d;color:#fff;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">เข้าสู่หลังบ้าน และตั้งรหัสผ่าน</a></p>
     <p style="font-size:13px;color:#555">ลิงก์ใช้ได้ครั้งเดียวและหมดอายุใน 1 ชั่วโมง · ครั้งต่อไปเข้าได้ที่ ${SITE}/admin/ ด้วยอีเมล + รหัสผ่าน หรือขอลิงก์ใหม่ทางอีเมล</p></div>`;
-  const r = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": BREVO, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ sender: SENDER, to: [{ email }], subject: "คำเชิญเข้าหลังบ้าน ManiDigitalTH", htmlContent: html }) });
+  const r = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": BREVO, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ sender: SENDER, to: [{ email }], subject: kind === "login" ? "ลิงก์เข้าสู่หลังบ้าน ManiDigitalTH" : "คำเชิญเข้าหลังบ้าน ManiDigitalTH", htmlContent: html }) });
   if (!r.ok) throw new Error("Brevo " + r.status);
-  await db.from("mail_log").insert({ kind: "invite", email });
+  await db.from("mail_log").insert({ kind, email });
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false }, 405);
+  // ลิงก์เข้าสู่ระบบสำหรับผู้ดูแล (ส่งผ่าน Brevo ไม่ติดเพดานอีเมลของ Supabase) — ไม่ต้องล็อกอิน
+  const raw = await req.text();
+  let b: Record<string, any> = {};
+  try { b = JSON.parse(raw || "{}"); } catch { return json({ ok: false }, 400); }
+  if (b.action === "login_link") {
+    const email = String(b.email || "").trim().toLowerCase();
+    const { data: a } = await db.from("admins").select("user_id,name").eq("email", email).maybeSingle();
+    if (a) {
+      const since = new Date(Date.now() - 60_000).toISOString();
+      const { count } = await db.from("mail_log").select("id", { count: "exact", head: true }).eq("kind", "login").eq("email", email).gte("at", since);
+      if ((count || 0) > 0) return json({ ok: false, error: "wait" }, 429);
+      try { await sendInvite(email, a.name || "", "", "login"); } catch (e) { return json({ ok: false, error: "send", message: String(e).slice(0, 80) }, 500); }
+    }
+    return json({ ok: true }); // ตอบเหมือนกันเสมอ ไม่บอกว่าอีเมลนี้เป็นผู้ดูแลหรือไม่
+  }
   const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await db.auth.getUser(t);
   const me = u?.user;
   if (!me) return json({ ok: false, error: "auth" }, 401);
   const { data: mine } = await db.from("admins").select("role").eq("user_id", me.id).maybeSingle();
   if (mine?.role !== "owner") return json({ ok: false, error: "forbidden" }, 403);
-  let b: Record<string, any> = {};
-  try { b = await req.json(); } catch { return json({ ok: false }, 400); }
 
   if (b.action === "list") {
     const { data } = await db.from("admins").select("user_id,role,perms,email,name,created_at").order("created_at");
