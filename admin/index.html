@@ -98,7 +98,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i>M</i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
   <div class="who" id="who" hidden><span id="whoE"></span><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -153,7 +153,7 @@ function route(){
   const t=(location.hash.slice(1)||'dash'); S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings}[t]||dash)();
+  ({dash,items,leads,settings,aff,news}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -279,6 +279,116 @@ async function leads(){
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines],{type:'text/csv'}));a.download='leads.csv';a.click(); };
   };
   ['lq','lc'].forEach(id=>$(id).oninput=draw); draw();
+}
+
+
+/* ---------- ฟอร์มกลาง ---------- */
+const SIMS=[['circuit','วงจรไฟฟ้า'],['junior','วงจรไฟฟ้าเบื้องต้น'],['static','ไฟฟ้าสถิต'],['magnet','แม่เหล็ก'],['optics','แสง'],['wave','คลื่นและเสียง'],['motion','แรงและการเคลื่อนที่'],['logic','วงจรลอจิก']];
+const simName=k=>(SIMS.find(x=>x[0]===k)||[k,k])[1];
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+const simChecks=(sel)=>`<div class="gchk">${SIMS.map(([k,n])=>`<label><input type="checkbox" name="sim" value="${k}" ${(sel||[]).includes(k)?'checked':''}>${n}</label>`).join('')}</div>`;
+const words=v=>String(v||'').split(/[,،\n]/).map(w=>w.trim()).filter(Boolean);
+async function clicks(ev){const {data}=await sb.rpc('click_stats',{p_ev:ev,p_days:30});const m={};(data||[]).forEach(r=>m[r.item_id]=Number(r.n));return m;}
+function openDlg(title,html,onSubmit,onDelete){
+  $('dlgH').textContent=title; $('itemF').innerHTML=html+`<div class="foot full" style="grid-column:1/-1">${onDelete?'<button type="button" class="btn del" id="del">ลบ</button>':''}<button type="button" class="btn right" id="cancel">ยกเลิก</button><button class="btn pri" id="save">บันทึก</button></div>`;
+  $('ov').classList.add('on'); $('cancel').onclick=close;
+  if(onDelete) $('del').onclick=onDelete;
+  $('itemF').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;try{await onSubmit(new FormData($('itemF')));}finally{if($('save'))$('save').disabled=false;}};
+}
+
+/* ---------- แถบสินค้า affiliate ---------- */
+async function aff(){
+  $('app').innerHTML=`<h1>แถบสินค้า (affiliate)</h1>
+   <p class="muted" style="margin:-8px 0 14px">สินค้าที่แสดงในแถบขวาของซิมฉบับฟรี · ลำดับแสดง: ปักหมุด → มีโปร → ตรงกับแล็บที่กำลังทำ → ลำดับ · เปลี่ยนแล้วซิมเห็นทันที</p>
+   <div class="bar"><input type="search" id="aq" placeholder="ค้นหาชื่อสินค้า"><select id="as"><option value="">ทุกซิม</option>${SIMS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><select id="ast"><option value="">ทุกร้าน</option><option>Shopee</option><option>Lazada</option></select><select id="ah"><option value="">แสดง + ซ่อน</option><option value="show">เฉพาะที่แสดง</option><option value="hide">เฉพาะที่ซ่อน</option></select><button class="btn" id="akw">🔑 keyword ของซิม</button><button class="btn pri" id="aadd">＋ เพิ่มสินค้า</button></div>
+   <div class="card scroll"><table id="at"></table></div>`;
+  const [{data,error},ck]=await Promise.all([sb.from('aff_items').select('*').order('pinned',{ascending:false}).order('sort'),clicks('aff')]);
+  if(error){$('at').innerHTML=`<tr><td class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</td></tr>`;return;}
+  const L0=data||[];
+  const draw=()=>{const q=$('aq').value.trim().toLowerCase(),sm=$('as').value,st=$('ast').value,h=$('ah').value,td=today();
+    const L=L0.filter(x=>(!q||x.title.toLowerCase().includes(q))&&(!sm||x.sims.includes(sm))&&(!st||x.store===st)&&(!h||(h==='hide')===x.hidden));
+    $('at').innerHTML=`<tr><th></th><th>สินค้า</th><th>ร้าน</th><th>แสดงในซิม</th><th>โปร</th><th class="n">คลิก 30 วัน</th><th></th></tr>`+(L.length?L.map(x=>{const pr=x.promo_label&&(!x.promo_until||x.promo_until>=td);
+      return `<tr style="${x.hidden?'opacity:.5':''}"><td>${x.img?`<img class="th" src="${esc(x.img)}" alt="" onerror="this.style.visibility='hidden'">`:esc(x.icon)}</td>
+      <td>${x.pinned?'📌 ':''}<b>${esc(x.title)}</b><br><small class="muted">${esc(x.subtitle)}</small></td><td>${esc(x.store)}</td>
+      <td><small>${x.sims.map(simName).join(', ')||'—'}${x.keywords.length?'<br>🔑 '+esc(x.keywords.join(', ')):''}</small></td>
+      <td>${x.promo_label?`<span class="pill ${pr?'published':'hidden'}">${esc(x.promo_label)}</span>${x.promo_until?`<br><small class="muted">ถึง ${esc(x.promo_until)}</small>`:''}`:''}</td>
+      <td class="n">${fmt(ck[x.id]||0)}</td>
+      <td style="white-space:nowrap"><button class="btn" data-pin="${x.id}" title="ปักหมุด">${x.pinned?'เลิกปัก':'📌'}</button> <button class="btn" data-hide="${x.id}">${x.hidden?'แสดง':'ซ่อน'}</button> <button class="btn" data-e="${x.id}">แก้ไข</button></td></tr>`;}).join(''):'<tr><td colspan="7" class="empty">ไม่พบสินค้า</td></tr>');
+    const upd=async(id,patch)=>{const {error}=await sb.from('aff_items').update({...patch,updated_at:new Date().toISOString()}).eq('id',id);if(error)return toast('ไม่สำเร็จ: '+error.message);Object.assign(L0.find(x=>x.id==id),patch);draw();toast('บันทึกแล้ว ✓');};
+    $('at').querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const x=L0.find(i=>i.id==b.dataset.pin);upd(x.id,{pinned:!x.pinned});});
+    $('at').querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>{const x=L0.find(i=>i.id==b.dataset.hide);upd(x.id,{hidden:!x.hidden});});
+    $('at').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>affEdit(L0.find(i=>i.id==b.dataset.e)));
+  };
+  ['aq','as','ast','ah'].forEach(id=>$(id).oninput=draw); $('aadd').onclick=()=>affEdit(null); $('akw').onclick=kwEdit; draw();
+}
+function affEdit(x){
+  const isNew=!x; x=x||{store:'Shopee',icon:'🛒',tier:'',sims:[],keywords:[],sort:100};
+  openDlg(isNew?'เพิ่มสินค้า affiliate':'แก้ไขสินค้า affiliate',`
+   <label class="full">ชื่อสินค้า<input name="title" required maxlength="140" value="${esc(x.title)}"></label>
+   <label class="full">คำอธิบายสั้น / ราคา<input name="subtitle" maxlength="140" value="${esc(x.subtitle)}" placeholder="เช่น ต่อวงจรจริงได้หลายแบบ · ฿98"></label>
+   <label class="full">ลิงก์ affiliate<input name="url" required pattern="https://.+" value="${esc(x.url)}" placeholder="https://s.shopee.co.th/... หรือ https://s.lazada.co.th/..."><small>ลิงก์จาก Shopee/Lazada Affiliate · ระบบเติมรหัสซิมให้เองเพื่อแยกยอด</small></label>
+   <label class="full">รูปสินค้า (ลิงก์รูป)<input name="img" value="${esc(x.img)}" placeholder="https://..."></label>
+   <label>ร้าน<select name="store">${['Shopee','Lazada'].map(o=>`<option ${o===x.store?'selected':''}>${o}</option>`).join('')}</select></label>
+   <label>ไอคอน (ถ้าไม่มีรูป)<input name="icon" maxlength="4" value="${esc(x.icon)}"></label>
+   <label class="full">แสดงในซิม${simChecks(x.sims)}</label>
+   <label class="full">keyword <small>คั่นด้วย , · สินค้าจะแสดงในซิมที่มี keyword ตรงกัน (ดูปุ่ม 🔑 keyword ของซิม)</small><input name="keywords" value="${esc((x.keywords||[]).join(', '))}"></label>
+   <label>ป้ายโปร <small>เช่น 12.12 ลด 50% · เว้นว่าง = ไม่มี</small><input name="promo_label" maxlength="30" value="${esc(x.promo_label)}"></label>
+   <label>โปรถึงวันที่<input type="date" name="promo_until" value="${esc(x.promo_until)}"></label>
+   <label>ลำดับ<input type="number" name="sort" value="${x.sort??100}"><small>เลขน้อยแสดงก่อน</small></label>
+   <label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" name="pinned" ${x.pinned?'checked':''}> 📌 ปักหมุดไว้บนสุด</label>
+   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="tier" ${x.tier==='pro'?'checked':''}> ⭐ สินค้าแนะนำ (กรอบเหลือง)</label>
+   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="hidden" ${x.hidden?'checked':''}> ซ่อน</label>`,
+  async f=>{ const rec={title:f.get('title').trim(),subtitle:f.get('subtitle').trim()||null,url:f.get('url').trim(),img:f.get('img').trim()||null,store:f.get('store'),icon:f.get('icon').trim()||'🛒',
+      sims:f.getAll('sim'),keywords:words(f.get('keywords')),promo_label:f.get('promo_label').trim()||null,promo_until:f.get('promo_until')||null,sort:Number(f.get('sort')||100),
+      pinned:!!f.get('pinned'),tier:f.get('tier')?'pro':'',hidden:!!f.get('hidden'),updated_at:new Date().toISOString()};
+    if(!/^https:\/\//.test(rec.url))return toast('ลิงก์ต้องขึ้นต้นด้วย https://');
+    const {error}=isNew?await sb.from('aff_items').insert(rec):await sb.from('aff_items').update(rec).eq('id',x.id);
+    if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); close(); toast('บันทึกแล้ว ✓'); aff(); },
+  isNew?null:async()=>{ if(!confirm('ลบ “'+x.title+'” ถาวร? (ถ้าแค่พักไว้ ใช้ “ซ่อน”)'))return; const {error}=await sb.from('aff_items').delete().eq('id',x.id); if(error)return toast('ลบไม่สำเร็จ: '+error.message); close(); toast('ลบแล้ว'); aff(); });
+}
+async function kwEdit(){
+  const {data}=await sb.from('settings').select('value').eq('key','sim_keywords').maybeSingle(); const v=(data||{}).value||{};
+  openDlg('keyword ของแต่ละซิม',`<p class="muted full" style="grid-column:1/-1;margin:0">สินค้าที่ตั้ง keyword ไว้ จะไปแสดงในซิมที่มี keyword เดียวกันโดยอัตโนมัติ (คั่นด้วย ,)</p>`+SIMS.map(([k,n])=>`<label>${n}<input name="kw_${k}" value="${esc((v[k]||[]).join(', '))}"></label>`).join(''),
+  async f=>{const nv={};SIMS.forEach(([k])=>nv[k]=words(f.get('kw_'+k)));const {error}=await sb.from('settings').upsert({key:'sim_keywords',value:nv,updated_at:new Date().toISOString()});if(error)return toast('ไม่สำเร็จ: '+error.message);close();toast('บันทึกแล้ว ✓');});
+}
+
+/* ---------- ข่าว/โปรของเรา ---------- */
+const AUD={all:'ทุกฉบับ',free:'เฉพาะฉบับฟรี',full:'เฉพาะตัวเต็ม'};
+async function news(){
+  $('app').innerHTML=`<h1>ข่าว / โปรของเรา</h1>
+   <p class="muted" style="margin:-8px 0 14px">แสดงในกรอบ “⭐ จาก ManiDigitalTH” ของซิมทุกตัว · ฉบับฟรี: บนสุดของแถบขวา · ตัวเต็ม: กรอบข่าวมุมขวาบน · เปลี่ยนแล้วเห็นทันที</p>
+   <div class="bar"><span class="muted" id="nn"></span><button class="btn pri right" id="nadd">＋ เพิ่มข่าว/โปร</button></div><div class="card scroll"><table id="nt"></table></div>`;
+  const [{data,error},ck]=await Promise.all([sb.from('news').select('*').order('active',{ascending:false}).order('sort'),clicks('news')]);
+  if(error){$('nt').innerHTML=`<tr><td class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</td></tr>`;return;}
+  const td=today(); const live=x=>x.active&&(!x.starts||x.starts<=td)&&(!x.ends||x.ends>=td);
+  $('nn').textContent=`กำลังแสดง ${(data||[]).filter(live).length} รายการ`;
+  $('nt').innerHTML=`<tr><th>ข่าว/โปร</th><th>แสดงที่</th><th>ช่วงเวลา</th><th>สถานะ</th><th class="n">คลิก 30 วัน</th><th></th></tr>`+((data||[]).length?data.map(x=>`<tr>
+    <td>${x.badge?`<span class="pill draft">${esc(x.badge)}</span> `:''}<b>${esc(x.title)}</b><br><small class="muted">${esc(x.body)}</small></td>
+    <td><small>${esc(AUD[x.audience])}<br>${x.sims.length?x.sims.map(simName).join(', '):'ทุกซิม'}</small></td>
+    <td><small>${x.starts||x.ends?`${esc(x.starts||'…')} → ${esc(x.ends||'…')}`:'ตลอด'}</small></td>
+    <td><span class="pill ${live(x)?'published':'hidden'}">${live(x)?'กำลังแสดง':x.active?'นอกช่วงเวลา':'ปิด'}</span></td>
+    <td class="n">${fmt(ck[x.id]||0)}</td><td><button class="btn" data-e="${x.id}">แก้ไข</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีข่าว</td></tr>');
+  $('nt').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>newsEdit(data.find(i=>i.id==b.dataset.e)));
+  $('nadd').onclick=()=>newsEdit(null);
+}
+function newsEdit(x){
+  const isNew=!x; x=x||{audience:'all',sims:[],active:true,sort:100};
+  openDlg(isNew?'เพิ่มข่าว/โปร':'แก้ไขข่าว/โปร',`
+   <label class="full">หัวข้อ<input name="title" required maxlength="80" value="${esc(x.title)}" placeholder="เช่น ลด 30% ชุดซิมฟิสิกส์ ถึงสิ้นเดือน"></label>
+   <label class="full">รายละเอียดสั้น<input name="body" maxlength="140" value="${esc(x.body)}"></label>
+   <label class="full">ลิงก์เมื่อกด<input name="link" pattern="https://.+" value="${esc(x.link)}" placeholder="https://manidigitalth.com/#/p/..."></label>
+   <label>ป้าย <small>เช่น ใหม่, ลด 30%, ฟรี</small><input name="badge" maxlength="20" value="${esc(x.badge)}"></label>
+   <label>แสดงกับ<select name="audience">${Object.entries(AUD).map(([k,v])=>`<option value="${k}" ${k===x.audience?'selected':''}>${v}</option>`).join('')}</select></label>
+   <label class="full">แสดงในซิม <small>ไม่เลือก = ทุกซิม</small>${simChecks(x.sims)}</label>
+   <label>เริ่มวันที่<input type="date" name="starts" value="${esc(x.starts)}"></label>
+   <label>ถึงวันที่<input type="date" name="ends" value="${esc(x.ends)}"></label>
+   <label>ลำดับ<input type="number" name="sort" value="${x.sort??100}"></label>
+   <label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" name="active" ${x.active?'checked':''}> เปิดใช้งาน</label>`,
+  async f=>{ const rec={title:f.get('title').trim(),body:f.get('body').trim()||null,link:f.get('link').trim()||null,badge:f.get('badge').trim()||null,audience:f.get('audience'),
+      sims:f.getAll('sim'),starts:f.get('starts')||null,ends:f.get('ends')||null,sort:Number(f.get('sort')||100),active:!!f.get('active'),updated_at:new Date().toISOString()};
+    const {error}=isNew?await sb.from('news').insert(rec):await sb.from('news').update(rec).eq('id',x.id);
+    if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); close(); toast('บันทึกแล้ว ✓'); news(); },
+  isNew?null:async()=>{ if(!confirm('ลบ “'+x.title+'” ถาวร?'))return; const {error}=await sb.from('news').delete().eq('id',x.id); if(error)return toast('ลบไม่สำเร็จ'); close(); toast('ลบแล้ว'); news(); });
 }
 
 /* ---------- ตั้งค่าร้าน ---------- */
