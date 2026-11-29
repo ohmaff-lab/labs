@@ -110,6 +110,7 @@ body.capmode #simbox{position:fixed!important;left:0;top:0;width:var(--cw,820px)
 body.capmode #frame{width:var(--cw,820px);height:var(--ch,900px)}
 body.capmode .previews{position:fixed;left:calc(var(--bw,600px) + 16px);right:12px;top:12px;bottom:60px;z-index:99990;background:#0b1530;align-items:center;justify-content:center;flex-wrap:nowrap;overflow:hidden;gap:10px}
 body.capmode .pv{min-width:0;flex:1 1 0;height:100%;justify-content:center}body.capmode .pv canvas{max-width:100%!important;max-height:calc(100% - 24px)!important;width:auto!important;height:auto!important}
+#libList .librow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef0f3}#libList .libt{flex:1;min-width:0;display:flex;flex-direction:column}#libList .libt b{font-weight:600;color:#14213d}#libList .libt small{color:#64748b}
 #cropUI{position:fixed;z-index:100002;display:none}#cropUI.on{display:block}#cropUI .dim{position:absolute;background:rgba(0,0,0,.45);pointer-events:none}#cropR{position:absolute;border:3px dashed #f5b81c;box-sizing:border-box;cursor:move;touch-action:none}#cropR i{position:absolute;width:18px;height:18px;background:#f5b81c;border:2px solid #fff;border-radius:50%;margin:-11px 0 0 -11px}#cropR i[data-h=nw]{left:0;top:0;cursor:nwse-resize}#cropR i[data-h=ne]{left:100%;top:0;cursor:nesw-resize}#cropR i[data-h=sw]{left:0;top:100%;cursor:nesw-resize}#cropR i[data-h=se]{left:100%;top:100%;cursor:nwse-resize}#cropBar{position:fixed;z-index:100003;left:50%;transform:translateX(-50%);bottom:70px;display:none;gap:8px;background:#0b1530;padding:10px 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);flex-wrap:wrap;justify-content:center;max-width:92vw}#cropBar.on{display:flex}#cropBar b{color:#fff;font:600 14px sans-serif;align-self:center;margin-right:4px}#cropBar button{font:600 14px sans-serif;padding:8px 14px;border-radius:999px;border:1px solid #33456e;background:#14213d;color:#fff;cursor:pointer}#cropBar button.go{background:#f5b81c;color:#14213d;border-color:#f5b81c}
 body.capmode::after{content:'กำลังอัด · อย่าสลับแท็บหรือเลื่อนหน้าจอ';position:fixed;right:16px;bottom:16px;z-index:100000;background:#c0392b;color:#fff;padding:10px 16px;border-radius:999px;font:600 15px sans-serif}
 
@@ -164,6 +165,7 @@ body.capmode::after{content:'กำลังอัด · อย่าสลั�
               <div class="pv" id="pw_h" hidden><canvas id="pv_h" width="1920" height="1080"></canvas><span>16:9 · YouTube</span></div>
             </div>
             <div id="cropUI"><div class="dim" id="cdT"></div><div class="dim" id="cdB"></div><div class="dim" id="cdL"></div><div class="dim" id="cdR"></div><div id="cropR"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div><div id="cropBar"><b>ลากกรอบเลือกส่วนที่จะอัด</b><button type="button" data-p="0,0,1,1">ทั้งหน้า</button><button type="button" data-p="0,0,1,.86">ปุ่ม + กระดาน</button><button type="button" data-p="0,.25,1,.6">เฉพาะกระดาน</button><button type="button" id="zOut">－ ย่อ</button><button type="button" id="zIn">＋ ซูม</button><label style="color:#fff;font:600 14px sans-serif;display:flex;align-items:center;gap:6px;padding:0 6px"><input type="checkbox" id="autoZoom" checked> ซูมตามจุดที่กด</label><button type="button" class="go" id="cropGo">▶ เริ่ม</button><button type="button" id="cropNo">ยกเลิก</button></div>
+            <dialog id="libDlg" style="width:min(760px,94vw);max-height:84vh;border:0;border-radius:16px;padding:0"><div style="padding:16px 18px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #e5e7eb"><b style="font-size:18px">🗂 คลังเสียงพากย์</b><span id="libCount" class="hint"></span><label class="check" style="margin-left:auto"><input type="checkbox" id="libAll"> ทุกซิม</label><button class="btn sm" type="button" id="libClose">ปิด</button></div><div id="libList" style="padding:10px 18px;overflow:auto;max-height:68vh"></div></dialog>
             <p class="hint" id="capHint" style="color:#f5b81c;margin:8px 0 0;font-weight:600">👆 ภาพนิ่งตรงนี้เห็นเฉพาะภาพซิม · กด “ลองเล่น” หรือ “อัดคลิป” แล้วเลือกแชร์ “แท็บนี้” จะเห็นหน้าซิมเต็ม ปุ่ม เมนู และเมาส์กดให้ดู (ตัวอย่างจริงขึ้นทางขวาของจอ)</p>
             <div class="simwrap"><p class="hint" style="color:var(--stage-muted);margin:10px 0 6px">ซิมจริง · ในโหมดกดเอง ให้คลิกในนี้ระหว่างอัด</p><div class="simbox" id="simbox"><iframe id="frame" title="Simulator"></iframe></div></div>
           </div>
@@ -192,7 +194,7 @@ body.capmode::after{content:'กำลังอัด · อย่าสลั�
             <label>เสียงพากย์คลิปนี้ (ไม่บังคับ)
               <input type="file" id="voice" accept="audio/*">
             </label>
-            <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center"><select id="aiProv" title="ผู้ให้บริการเสียง"><option value="gemini">Google Gemini (ธรรมชาติกว่า)</option><option value="azure">Microsoft Azure</option></select><select id="aiVoice" title="เสียงพากย์ AI"></select><select id="aiSpeed" title="ความเร็วคลิป (เสียงพูด + จังหวะภาพ)"><option value="0.9">ช้าลงนิด</option><option value="1">ปกติ</option><option value="1.15" selected>เร็วขึ้นนิด</option><option value="1.3">เร็ว</option></select><input id="aiStyle" type="text" style="flex:1 1 220px;min-width:180px" title="สไตล์การพูด (Gemini)" value="warm, friendly Thai science teacher; natural, lively and clear; moderate pace"><button class="btn primary sm" type="button" id="btnAiVoice">🎙️ สร้างเสียงพากย์ไทย (AI)</button><button class="btn sm" type="button" id="btnAiPlay" disabled>▶ ฟัง</button></div>
+            <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center"><select id="aiProv" title="ผู้ให้บริการเสียง"><option value="gemini">Google Gemini (ธรรมชาติกว่า)</option><option value="azure">Microsoft Azure</option></select><select id="aiVoice" title="เสียงพากย์ AI"></select><select id="aiSpeed" title="ความเร็วคลิป (เสียงพูด + จังหวะภาพ)"><option value="0.9">ช้าลงนิด</option><option value="1">ปกติ</option><option value="1.15" selected>เร็วขึ้นนิด</option><option value="1.3">เร็ว</option></select><input id="aiStyle" type="text" style="flex:1 1 220px;min-width:180px" title="สไตล์การพูด (Gemini)" value="warm, friendly Thai science teacher; natural, lively and clear; moderate pace"><button class="btn primary sm" type="button" id="btnAiVoice">🎙️ สร้างเสียงพากย์ไทย (AI)</button><button class="btn sm" type="button" id="btnAiPlay" disabled>▶ ฟัง</button><label class="check" style="margin:0" title="ถ้าเคยเจนประโยคเดียวกัน ด้วยเสียง/ความเร็ว/สไตล์เดียวกัน จะดึงจากคลังมาใช้ ไม่ต้องเจนใหม่"><input type="checkbox" id="aiCache" checked> ใช้เสียงจากคลัง</label><button class="btn sm" type="button" id="btnLib">🗂 คลังเสียง</button></div>
             <p class="hint" id="voiceInfo">ไฟล์เสียงจะเริ่มเล่นที่วินาทีแรก ถ้ายาวกว่าคลิปจะถูกตัด</p>
           </div>
         </div>
@@ -667,13 +669,14 @@ function wavBlob(buf){const ch=1,sr=buf.sampleRate,d=buf.getChannelData(0),n=d.l
   for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true);}return new Blob([ab],{type:'audio/wav'});}
 $('btnAiVoice').addEventListener('click',async()=>{const it=cur();if(!it)return;const lines=($('lines').value||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length){setStatus('ใส่ซับก่อน (1 บรรทัด = 1 ช่วง)','err');return;}
   it.lines=lines;const b=$('btnAiVoice');b.disabled=true;setStatus('กำลังสร้างเสียงพากย์ '+lines.length+' ช่วง…');
-  try{const ac=new (window.AudioContext||window.webkitAudioContext)();const bufs=[];for(let i=0;i<lines.length;i++){setStatus('กำลังสร้างเสียงพากย์ '+(i+1)+'/'+lines.length+'…');bufs.push(await ac.decodeAudioData(await tts(lines[i].replace(/manidigitalth\.com/gi,'มณีดิจิทัล ทีเอช ดอทคอม'),$('aiVoice').value,SPD().rate,$('aiProv').value,$('aiStyle').value+'; '+SPD().style)));}
+  try{const ac=new (window.AudioContext||window.webkitAudioContext)();const bufs=[];let hit=0,gen=0;const P={prov:$('aiProv').value,voice:$('aiVoice').value,speed:$('aiSpeed').value,style:$('aiProv').value==='gemini'?$('aiStyle').value:''};
+    for(let i=0;i<lines.length;i++){setStatus('กำลังเตรียมเสียงพากย์ '+(i+1)+'/'+lines.length+'…');const ab=await voiceLine(it,lines[i],P,$('aiCache').checked,x=>x?hit++:gen++);bufs.push(await ac.decodeAudioData(ab));}
     const sp=SPD();let t=0.4;const marks=[];bufs.forEach(bf=>{marks.push(+t.toFixed(2));t+=bf.duration+sp.gap;});
     const minDur=$('endcard').checked?2.5:0;let dur=Math.min(90,Math.ceil(t+0.3+minDur));
     if(dur!==it.dur){it.dur=dur;try{$('dur').max=Math.max(+$('dur').max,dur);$('dur').value=dur;$('dur').dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
     const sr=48000,oc=new OfflineAudioContext(1,Math.ceil(sr*dur),sr);bufs.forEach((bf,i)=>{const s=oc.createBufferSource();s.buffer=bf;s.connect(oc.destination);s.start(marks[i]);});
     it.marks=marks;const out=await oc.startRendering();it.voice=wavBlob(out);it.voiceName='เสียง AI ('+$('aiVoice').selectedOptions[0].textContent+') '+lines.length+' ช่วง';
-    $('voiceInfo').textContent='เสียงพากย์: '+it.voiceName+' · คลิปยาว '+dur+' วิ';$('btnAiPlay').disabled=false;renderQueue();setStatus('สร้างเสียงพากย์เสร็จ กด "ลองเล่น" หรือ "อัดคลิป" ได้เลย','ok');}
+    $('voiceInfo').textContent='เสียงพากย์: '+it.voiceName+' · คลิปยาว '+dur+' วิ · ใช้จากคลัง '+hit+' · เจนใหม่ '+gen;$('btnAiPlay').disabled=false;renderQueue();setStatus('สร้างเสียงพากย์เสร็จ กด "ลองเล่น" หรือ "อัดคลิป" ได้เลย','ok');}
   catch(e){setStatus('สร้างเสียงไม่สำเร็จ: '+e.message,'err');}b.disabled=false;});
 
 function SPD(){const v=+($('aiSpeed').value||1);return {v,rate:{0.9:'-8%',1:'+0%',1.15:'+12%',1.3:'+25%'}[v]||'+0%',gap:{0.9:.55,1:.38,1.15:.22,1.3:.12}[v]??.3,style:{0.9:'slightly slow, relaxed pace',1:'moderate pace',1.15:'brisk, upbeat pace with short pauses',1.3:'fast, energetic pace with very short pauses'}[v]||'moderate pace'};}
@@ -685,6 +688,26 @@ function fillVoices(){const p=$('aiProv').value;const v=$('aiVoice');v.textConte
 $('aiProv').addEventListener('change',()=>{try{localStorage.setItem('ai_prov',$('aiProv').value)}catch(e){}fillVoices();});
 $('aiVoice').addEventListener('change',()=>{try{localStorage.setItem('ai_voice_'+$('aiProv').value,$('aiVoice').value)}catch(e){}});
 try{const sp=localStorage.getItem('ai_prov');if(sp)$('aiProv').value=sp;}catch(e){}fillVoices();
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function voiceLine(it,line,P,useCache,count){const spoken=line.replace(/manidigitalth\.com/gi,'มณีดิจิทัล ทีเอช ดอทคอม');
+  const key=await sha([P.prov,P.voice,P.speed,P.style,spoken].join('|'));
+  if(useCache){try{const {data:row}=await SB.from('voice_lines').select('path').eq('key',key).maybeSingle();
+    if(row){const {data:blob,error}=await SB.storage.from('voices').download(row.path);if(!error&&blob){count(true);return await blob.arrayBuffer();}}}catch(e){console.warn('cache',e);}}
+  const sp=SPD();const ab=await tts(spoken,P.voice,sp.rate,P.prov,(P.style?P.style+'; ':'')+sp.style);count(false);
+  try{const isWav=new Uint8Array(ab,0,4).every((v,i)=>v==='RIFF'.charCodeAt(i));const ext=isWav?'wav':'mp3',mime=isWav?'audio/wav':'audio/mpeg';const path=(it.f||'misc').replace(/\.html$/,'')+'/'+key+'.'+ext;
+    let dur=null;try{const tmp=new OfflineAudioContext(1,1,24000);dur=(await tmp.decodeAudioData(ab.slice(0))).duration;}catch(e){}
+    await SB.storage.from('voices').upload(path,new Blob([ab],{type:mime}),{upsert:true,contentType:mime});
+    await SB.from('voice_lines').upsert({key,text:line,provider:P.prov,voice:P.voice,speed:P.speed,style:P.style,sim:it.f,path,mime,duration:dur},{onConflict:'key'});}catch(e){console.warn('save voice',e);}
+  return ab;}
+async function openLib(){const it=cur();const d=$('libDlg');const L=$('libList');L.textContent='กำลังโหลด…';d.showModal();
+  let q=SB.from('voice_lines').select('id,key,text,provider,voice,speed,path,duration,sim,created_at').order('created_at',{ascending:false}).limit(300);if($('libAll').checked===false&&it)q=q.eq('sim',it.f);
+  const {data,error}=await q;L.textContent='';if(error){L.textContent='โหลดไม่ได้: '+error.message;return;}if(!data.length){L.textContent='ยังไม่มีเสียงในคลัง';return;}
+  $('libCount').textContent=data.length+' ประโยค';
+  data.forEach(r=>{const row=el('div',{className:'librow'});const t=el('div',{className:'libt'});t.append(el('b',{textContent:r.text}),el('small',{textContent:` ${r.provider} · ${r.voice} · ความเร็ว ${r.speed||'-'} · ${(r.duration||0).toFixed(1)} วิ · ${(r.sim||'').replace(/_FREE_TH\.html|\.html/,'')}`}));
+    const play=el('button',{type:'button',className:'btn sm',textContent:'▶'});play.onclick=async()=>{const {data:b}=await SB.storage.from('voices').download(r.path);if(b){const a=new Audio(URL.createObjectURL(b));a.play();}};
+    const del=el('button',{type:'button',className:'btn sm',textContent:'🗑'});del.onclick=async()=>{if(!confirm('ลบเสียงประโยคนี้ออกจากคลัง?'))return;await SB.storage.from('voices').remove([r.path]);await SB.from('voice_lines').delete().eq('id',r.id);row.remove();};
+    row.append(play,t,del);L.append(row);});}
+$('btnLib').addEventListener('click',openLib);$('libAll').addEventListener('change',openLib);$('libClose').addEventListener('click',()=>$('libDlg').close());
 let aiAudio=null;$('btnAiPlay').addEventListener('click',()=>{const it=cur();if(!it||!it.voice)return;if(aiAudio){aiAudio.pause();aiAudio=null;return;}aiAudio=new Audio(URL.createObjectURL(it.voice));aiAudio.onended=()=>aiAudio=null;aiAudio.play();});
 
 Promise.resolve(window.TH_CAT).then(c=>{shopCatalog=c;if(!catalog.length)catalog=c;renderLib();renderQueue();
