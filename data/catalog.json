@@ -1,24 +1,114 @@
 {
- "_อ่านก่อน": "ไฟล์นี้คือหลังบ้านของหน้าเว็บ แก้ข้อความ/เพิ่มซิมได้ที่นี่ ไฟล์ซิมวางในโฟลเดอร์ sim/ รูปปกในโฟลเดอร์ img/ (ชื่อ = key.jpg) · site.form = URL ของ Google Apps Script (ว่าง = ดาวน์โหลดตรงไม่ต้องกรอกอีเมล)",
  "site": {
-  "title": "ห้องแล็บวิทยาศาสตร์ออนไลน์ ฟรี",
-  "lead": "ซิมวิทยาศาสตร์ภาษาไทย เล่นได้ทันทีบนเว็บ หรือดาวน์โหลดไปใช้ในห้องเรียนแบบออฟไลน์ ไม่ต้องสมัคร ไม่ต้องติดตั้ง",
-  "coupon": "SCIENCE20",
-  "shop": "https://payhip.com/ManiDigitalTH",
-  "bundle": "https://payhip.com/b/Rj1aK",
+  "brand": "ManiDigitalTH",
+  "tagline": "สื่อการสอนภาษาไทย ครบทุกวิชา ป.1–ม.6",
+  "lead": "ใบงาน ข้อสอบออนไลน์ และแล็บจำลอง ตรงตัวชี้วัด พร้อมเฉลย ใช้ได้ทั้งในห้องเรียนและที่บ้าน",
+  "promo": {
+   "text": "🎉 เปิดร้านใหม่! ของฟรีทุกชิ้นดาวน์โหลดได้ทันที · สินค้าเสียเงินเปิดขายเร็ว ๆ นี้",
+   "link": "#free",
+   "until": "2027-01-31"
+  },
   "form": "https://script.google.com/macros/s/AKfycbwNTDBofDhqL5dB4CGigwJ9yJql4UsV-NzsAXgOaN8KEmjODuYIl616jMWUeHxxNSw/exec"
  },
- "sims": [
+ "subjects": [
   {
-   "key": "bundle",
+   "name": "ภาษาไทย",
+   "icon": "📖",
+   "color": "#e85d75"
+  },
+  {
+   "name": "คณิตศาสตร์",
+   "icon": "➗",
+   "color": "#3b82f6"
+  },
+  {
+   "name": "วิทยาศาสตร์และเทคโนโลยี",
+   "short": "วิทยาศาสตร์",
+   "icon": "🔬",
+   "color": "#10b981"
+  },
+  {
+   "name": "สังคมศึกษา ศาสนา และวัฒนธรรม",
+   "short": "สังคมศึกษา",
+   "icon": "🌏",
+   "color": "#f59e0b"
+  },
+  {
+   "name": "สุขศึกษาและพลศึกษา",
+   "short": "สุขศึกษา พละ",
+   "icon": "⚽",
+   "color": "#ef4444"
+  },
+  {
+   "name": "ศิลปะ",
+   "icon": "🎨",
+   "color": "#a855f7"
+  },
+  {
+   "name": "การงานอาชีพ",
+   "icon": "🛠️",
+   "color": "#78716c"
+  },
+  {
+   "name": "ภาษาต่างประเทศ",
+   "short": "ภาษาอังกฤษ",
+   "icon": "🔤",
+   "color": "#0ea5e9"
+  }
+ ],
+ "types": [
+  {
+   "id": "worksheet",
+   "name": "ใบงาน",
+   "icon": "📝"
+  },
+  {
+   "id": "exam",
+   "name": "ข้อสอบออนไลน์",
+   "icon": "✅"
+  },
+  {
+   "id": "sim",
+   "name": "แล็บจำลอง",
+   "icon": "🧪"
+  },
+  {
+   "id": "bundle",
+   "name": "ชุดรวม",
+   "icon": "📦"
+  }
+ ],
+ "grades": [
+  "ป.1",
+  "ป.2",
+  "ป.3",
+  "ป.4",
+  "ป.5",
+  "ป.6",
+  "ม.1",
+  "ม.2",
+  "ม.3",
+  "ม.4",
+  "ม.5",
+  "ม.6"
+ ],
+ "items": [
+  {
+   "id": "physics-sim-bundle",
    "type": "bundle",
-   "name": "Physical Science Bundle",
-   "th": "ชุดซิมฟิสิกส์ 6 ตัว (ตัวเต็ม) + ใบงานพร้อมเฉลย",
+   "title": "ชุดซิมฟิสิกส์ 6 ตัว (ตัวเต็ม) + ใบงานพร้อมเฉลย",
    "desc": "รวมซิมตัวเต็ม 6 ตัว: วงจรไฟฟ้า แม่เหล็ก แสง คลื่น แรงและการเคลื่อนที่ ลอจิกเกต ตัวอย่างครบทุกบท พร้อมใบงานพิมพ์ได้และเฉลย",
-   "level": "ม.ต้น–ม.ปลาย",
-   "subject": "ชุดรวม",
-   "icon": "📦",
-   "url": "https://payhip.com/b/Rj1aK",
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "ฟิสิกส์",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3",
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": null,
    "thumbs": [
     "circuit",
     "magnet",
@@ -26,95 +116,183 @@
     "wave",
     "motion",
     "logic"
-   ]
+   ],
+   "added": "2026-11-28"
   },
   {
-   "key": "junior",
-   "name": "Circuit Lab Junior",
-   "th": "วงจรไฟฟ้าเบื้องต้น",
+   "id": "junior",
+   "type": "sim",
+   "title": "วงจรไฟฟ้าเบื้องต้น",
+   "en": "Circuit Lab Junior",
    "desc": "ต่อถ่าน หลอดไฟ สวิตช์ มอเตอร์ เรียนรู้วงจรปิด–วงจรเปิด และไฟฟ้าลัดวงจร",
-   "level": "ประถม",
-   "subject": "ไฟฟ้า",
-   "file": "Circuit_Lab_Junior_FREE_TH.html",
-   "full": "vU8Dj",
-   "icon": "💡"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "ไฟฟ้า",
+   "grades": [
+    "ป.4",
+    "ป.5",
+    "ป.6"
+   ],
+   "price": 0,
+   "thumb": "img/junior.jpg",
+   "play": "sim/Circuit_Lab_Junior_FREE_TH.html",
+   "file": "sim/Circuit_Lab_Junior_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "circuit",
-   "name": "Circuit Lab",
-   "th": "วงจรไฟฟ้า",
+   "id": "circuit",
+   "type": "sim",
+   "title": "วงจรไฟฟ้า",
+   "en": "Circuit Lab",
    "desc": "ต่อวงจรอนุกรม–ขนาน วัดแรงดันและกระแสด้วยมิเตอร์ ตรวจกฎของโอห์ม",
-   "level": "ม.ต้น–ม.ปลาย",
-   "subject": "ไฟฟ้า",
-   "file": "Circuit_Lab_FREE_TH.html",
-   "full": "86P5V",
-   "icon": "🔋"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "ไฟฟ้า",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3",
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": 0,
+   "thumb": "img/circuit.jpg",
+   "play": "sim/Circuit_Lab_FREE_TH.html",
+   "file": "sim/Circuit_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "static",
-   "name": "Static Lab",
-   "th": "ไฟฟ้าสถิต",
+   "id": "static",
+   "type": "sim",
+   "title": "ไฟฟ้าสถิต",
+   "en": "Static Lab",
    "desc": "ถูลูกโป่งกับผ้า ดูการย้ายของอิเล็กตรอน แรงดูด–แรงผลักระหว่างประจุ",
-   "level": "ม.ต้น",
-   "subject": "ไฟฟ้า",
-   "file": "Static_Lab_FREE_TH.html",
-   "full": "aBlKp",
-   "icon": "⚡"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "ไฟฟ้า",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3"
+   ],
+   "price": 0,
+   "thumb": "img/static.jpg",
+   "play": "sim/Static_Lab_FREE_TH.html",
+   "file": "sim/Static_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "magnet",
-   "name": "Magnet Lab",
-   "th": "แม่เหล็กและแม่เหล็กไฟฟ้า",
+   "id": "magnet",
+   "type": "sim",
+   "title": "แม่เหล็กและแม่เหล็กไฟฟ้า",
+   "en": "Magnet Lab",
    "desc": "เส้นสนามแม่เหล็ก ผงเหล็ก เข็มทิศ ขั้วดูด–ผลัก และแม่เหล็กไฟฟ้า",
-   "level": "ม.ต้น–ม.ปลาย",
-   "subject": "แม่เหล็ก",
-   "file": "Magnet_Lab_FREE_TH.html",
-   "full": "w1ZGN",
-   "icon": "🧲"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "แม่เหล็ก",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3",
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": 0,
+   "thumb": "img/magnet.jpg",
+   "play": "sim/Magnet_Lab_FREE_TH.html",
+   "file": "sim/Magnet_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "optics",
-   "name": "Optics Lab",
-   "th": "แสง กระจก และเลนส์",
+   "id": "optics",
+   "type": "sim",
+   "title": "แสง กระจก และเลนส์",
+   "en": "Optics Lab",
    "desc": "การสะท้อน การหักเห กฎของสเนลล์ ปริซึม เลนส์นูน–เลนส์เว้า",
-   "level": "ม.ต้น–ม.ปลาย",
-   "subject": "แสง",
-   "file": "Optics_Lab_FREE_TH.html",
-   "full": "KEIMe",
-   "icon": "🔦"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "แสง",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3",
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": 0,
+   "thumb": "img/optics.jpg",
+   "play": "sim/Optics_Lab_FREE_TH.html",
+   "file": "sim/Optics_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "wave",
-   "name": "Wave Lab",
-   "th": "คลื่นและเสียง",
+   "id": "wave",
+   "type": "sim",
+   "title": "คลื่นและเสียง",
+   "en": "Wave Lab",
    "desc": "ส่วนประกอบของคลื่น ความถี่ ความยาวคลื่น ออสซิลโลสโคป และเสียงสะท้อน",
-   "level": "ม.ต้น–ม.ปลาย",
-   "subject": "คลื่น",
-   "file": "Wave_Lab_FREE_TH.html",
-   "full": "nW7Tv",
-   "icon": "〰️"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "คลื่น",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3",
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": 0,
+   "thumb": "img/wave.jpg",
+   "play": "sim/Wave_Lab_FREE_TH.html",
+   "file": "sim/Wave_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "motion",
-   "name": "Motion Lab",
-   "th": "แรงและการเคลื่อนที่",
+   "id": "motion",
+   "type": "sim",
+   "title": "แรงและการเคลื่อนที่",
+   "en": "Motion Lab",
    "desc": "แรงลัพธ์ กฎของนิวตัน แรงเสียดทาน กราฟระยะทาง–เวลา และอัตราเร็ว–เวลา",
-   "level": "ม.ต้น–ม.ปลาย",
-   "subject": "แรง",
-   "file": "Motion_Lab_FREE_TH.html",
-   "full": "2BjUC",
-   "icon": "🚗"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "แรง",
+   "grades": [
+    "ม.1",
+    "ม.2",
+    "ม.3",
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": 0,
+   "thumb": "img/motion.jpg",
+   "play": "sim/Motion_Lab_FREE_TH.html",
+   "file": "sim/Motion_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   },
   {
-   "key": "logic",
-   "name": "Logic Lab",
-   "th": "วงจรลอจิกเกต",
+   "id": "logic",
+   "type": "sim",
+   "title": "วงจรลอจิกเกต",
+   "en": "Logic Lab",
    "desc": "เกต AND OR NOT NAND NOR XOR พร้อมตารางความจริงอัตโนมัติ",
-   "level": "ม.ปลาย",
-   "subject": "คอมพิวเตอร์",
-   "file": "Logic_Lab_FREE_TH.html",
-   "full": "QzMLy",
-   "icon": "🔌"
+   "subject": "วิทยาศาสตร์และเทคโนโลยี",
+   "topic": "คอมพิวเตอร์",
+   "grades": [
+    "ม.4",
+    "ม.5",
+    "ม.6"
+   ],
+   "price": 0,
+   "thumb": "img/logic.jpg",
+   "play": "sim/Logic_Lab_FREE_TH.html",
+   "file": "sim/Logic_Lab_FREE_TH.html",
+   "kits": true,
+   "added": "2026-11-28"
   }
  ]
 }

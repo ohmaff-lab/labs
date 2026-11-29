@@ -3,312 +3,498 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ห้องแล็บวิทยาศาสตร์ออนไลน์ ฟรี · ManiDigitalTH</title>
-<meta name="description" content="ซิมวิทยาศาสตร์ภาษาไทย ฟรี: วงจรไฟฟ้า ไฟฟ้าสถิต แม่เหล็ก แสง คลื่น แรงและการเคลื่อนที่ ลอจิกเกต เล่นบนเว็บหรือดาวน์โหลดใช้ออฟไลน์">
-<meta property="og:title" content="ห้องแล็บวิทยาศาสตร์ออนไลน์ ฟรี">
-<meta property="og:description" content="ซิมวิทยาศาสตร์ภาษาไทย เล่นได้ทันที ดาวน์โหลดใช้ในห้องเรียนได้ฟรี">
-<meta property="og:image" content="img/circuit.jpg">
+<title>ManiDigitalTH · สื่อการสอนครบทุกวิชา ป.1–ม.6</title>
+<meta name="description" content="ใบงาน ข้อสอบออนไลน์ และแล็บจำลองภาษาไทย ครบทุกกลุ่มสาระ ป.1–ม.6 ตรงตัวชี้วัด พร้อมเฉลย มีของฟรีให้ดาวน์โหลด">
+<meta property="og:title" content="ManiDigitalTH · สื่อการสอนครบทุกวิชา ป.1–ม.6">
+<meta property="og:description" content="ใบงาน ข้อสอบออนไลน์ แล็บจำลอง ภาษาไทย ตรงตัวชี้วัด มีของฟรี">
+<meta property="og:image" content="https://manidigitalth.com/img/circuit.jpg">
+<link rel="canonical" href="https://manidigitalth.com/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314213d'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ffc94d' font-family='Arial' font-weight='700'%3EM%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#1d2433;--muted:#5f6878;--line:#e3e6ea;--soft:#f1f3f5;--bg:#fff;--brand:#14213d;--green:#5fd6a0;--green-ink:#0b3b27;--green-soft:#e9faf2;--accent:#f2a516;--link:#2563c9}
+:root{--ink:#1b2333;--muted:#5d6676;--line:#e4e7ec;--soft:#f4f6f8;--bg:#fff;--brand:#14213d;--brand2:#1f3366;--sun:#ffc94d;--sun-ink:#4a3500;--green:#3fc98a;--green-ink:#073a24;--green-soft:#e8f9f1;--link:#2563c9;--r:14px}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
 button,select,input{font:inherit;color:inherit}
-.in{max-width:1180px;margin:0 auto;padding:0 16px}
+img{display:block;max-width:100%}
+.in{max-width:1200px;margin:0 auto;padding:0 16px}
+h1,h2,.logo b{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;font-weight:600}
 
-/* store header */
-header.top{background:var(--brand);color:#fff}
-header.top .in{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px}
-.av{width:52px;height:52px;border-radius:50%;background:#22325a;display:grid;place-items:center;font-size:26px;flex:none;border:2px solid #31477a}
-.sh h1{margin:0;font-size:20px;line-height:1.25}
-.sh p{margin:2px 0 0;color:#c6cee0;font-size:13.5px}
-.top nav{margin-left:auto;display:flex;gap:16px;font-size:14px;color:#c6cee0;white-space:nowrap}.top nav a:hover{color:#fff}
-.perks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#c6cee0;padding:0 16px 14px;max-width:1180px;margin:0 auto}
+/* promo strip */
+.promo{background:var(--sun);color:var(--sun-ink);font-size:14px;font-weight:600;text-align:center;padding:7px 40px;position:relative}
+.promo a{text-decoration:underline}
+.promo button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;cursor:pointer;color:var(--sun-ink)}
 
-/* toolbar */
-.tool{display:flex;gap:10px;align-items:center;margin:20px 0 12px;flex-wrap:wrap}
-.sbox{flex:1;min-width:220px;max-width:480px;position:relative}
-.sbox input{width:100%;border:1px solid #b9c0ca;border-radius:999px;padding:9px 14px 9px 38px;font-size:15px;background:#fff}
-.sbox svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted)}
-.sbtn{border:0;background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;font-weight:600;cursor:pointer}
-.sort{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
-.sort select{border:0;background:none;font-weight:600;color:var(--ink);cursor:pointer;padding:4px}
-.view{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
-.view button{border:0;background:#fff;padding:7px 11px;cursor:pointer;display:grid;place-items:center;color:var(--muted)}
-.view button.on{background:var(--green-soft);color:var(--green-ink)}
-.view svg{width:16px;height:16px}
+/* header */
+header.top{background:var(--brand);color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.bar{display:flex;align-items:center;gap:14px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;flex:none}
+.logo i{width:38px;height:38px;border-radius:11px;background:var(--sun);color:var(--brand);display:grid;place-items:center;font:700 22px Mitr,sans-serif;font-style:normal}
+.logo b{font-size:19px;letter-spacing:.2px}.logo b span{color:var(--sun)}
+.sbox{flex:1;max-width:560px;position:relative;margin-left:8px}
+.sbox input{width:100%;border:0;border-radius:999px;padding:10px 16px 10px 42px;font-size:15px;background:#fff;color:var(--ink)}
+.sbox svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.hnav{margin-left:auto;display:flex;align-items:center;gap:4px}
+.hnav a,.hnav button{border:0;background:none;color:#d4dbea;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:14.5px;white-space:nowrap}
+.hnav a:hover,.hnav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.cartb{position:relative;display:flex;align-items:center;gap:6px}
+.cartb em{position:absolute;top:2px;right:0;background:var(--sun);color:var(--brand);font:700 11px/16px sans-serif;font-style:normal;min-width:16px;height:16px;border-radius:8px;text-align:center;padding:0 4px}
+.subnav{background:var(--brand2)}
+.subnav .in{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.subnav .in::-webkit-scrollbar{display:none}
+.subnav a{color:#d4dbea;font-size:14px;padding:9px 12px;white-space:nowrap;border-bottom:2px solid transparent}
+.subnav a:hover,.subnav a.on{color:#fff;border-bottom-color:var(--sun)}
 
-.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-bottom:18px}
-.filters select{appearance:none;-webkit-appearance:none;width:100%;border:0;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d2433' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 14px center;border-radius:999px;padding:9px 34px 9px 16px;font-weight:500;cursor:pointer}
-.filters select.set{background-color:var(--green-soft);color:var(--green-ink);font-weight:600}
-.clear{border:0;background:none;color:var(--link);font-weight:600;cursor:pointer;padding:0 8px;white-space:nowrap}
-
-/* layout */
-.wrap{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
-aside.cats{position:sticky;top:12px}
-.cats a{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;font-size:15px;color:var(--ink);cursor:pointer}
-.cats a:hover{background:var(--soft)}
-.cats a.on{background:var(--green-soft);font-weight:600}
-.cats a span{color:var(--muted);font-variant-numeric:tabular-nums}
-.cats h4{margin:16px 10px 4px;font-size:12.5px;color:var(--muted);font-weight:600;letter-spacing:.02em}
-.cats .note{margin:18px 10px 0;padding:12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--muted)}
-.cats .note b{color:var(--ink)}
-.cats .note code{background:var(--accent);color:#3b2a00;border-radius:4px;padding:0 5px;font-weight:700}
-.count{font-size:14px;color:var(--muted);margin:0 0 6px}
-
-/* list view */
-.list{border-left:1px solid var(--line);padding-left:24px}
-.row{display:grid;grid-template-columns:190px 1fr 180px;gap:20px;padding:18px 0;border-bottom:1px solid var(--line)}
-.row:first-child{padding-top:4px}
-.cover{position:relative;display:block;border-radius:6px;overflow:hidden;background:var(--soft);aspect-ratio:4/3;box-shadow:0 0 0 1px var(--line),4px 4px 0 -1px #fff,4px 4px 0 0 var(--line)}
-.cover img{width:100%;height:100%;object-fit:cover;object-position:left top}
-.cover .lbl{position:absolute;left:6px;top:6px;background:var(--green);color:var(--green-ink);font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px}
-.cover.col{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;background:var(--brand);padding:2px}
-.cover.col img{border-radius:2px}
-.info h3{margin:0;font-size:19px;line-height:1.35}
-.info h3 a:hover{text-decoration:underline}
-.by{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px;color:var(--muted)}
-.by i{width:26px;height:26px;border-radius:50%;background:var(--brand);display:grid;place-items:center;font-style:normal;font-size:13px}
-.by b{display:block;color:var(--link);font-weight:600;font-size:14px}
-.info p{margin:0 0 8px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.meta{font-size:14px;color:var(--ink)}.meta b{font-weight:600;margin-right:10px}
-.meta span{color:var(--muted)}
-.more{margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px}
-.more a{color:var(--link);font-weight:600}.more a:hover{text-decoration:underline}
-.buy{text-align:right}
-.price{font-size:26px;font-weight:700;line-height:1.1}
-.price small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
-.btn{display:block;width:100%;text-align:center;border-radius:999px;padding:9px 12px;font-weight:600;border:1px solid var(--line);background:#fff;cursor:pointer;margin-top:10px;font-size:14.5px}
-.btn:hover{border-color:#b9c0ca}
+/* hero */
+.hero{background:linear-gradient(180deg,var(--brand) 0,var(--brand2) 100%);color:#fff;padding:36px 0 44px}
+.hero .in{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+.hero h1{margin:0 0 10px;font-size:36px;line-height:1.25}
+.hero h1 span{color:var(--sun)}.hero h1 .nw{white-space:nowrap;color:inherit}
+.hero p{margin:0 0 20px;color:#cdd6ea;font-size:16.5px;max-width:560px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;padding:10px 18px;font-weight:600;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px;color:var(--ink)}
+.btn:hover{border-color:#b7bfcb}
 .btn.pri{background:var(--green);border-color:var(--green);color:var(--green-ink)}
-.btn.pri:hover{filter:brightness(.96)}
+.btn.sun{background:var(--sun);border-color:var(--sun);color:var(--sun-ink)}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.stats{display:flex;gap:26px;margin-top:22px;color:#cdd6ea;font-size:13.5px}
+.stats b{display:block;color:#fff;font:600 24px Mitr,sans-serif}
+.collage{display:grid;grid-template-columns:1fr 1fr;gap:10px;transform:rotate(-2deg)}
+.collage img{border-radius:12px;aspect-ratio:4/3;object-fit:cover;object-position:left top;box-shadow:0 10px 28px rgba(0,0,0,.35);border:3px solid #fff}
+.collage img:nth-child(2){transform:translateY(16px)}
+.collage img:nth-child(4){transform:translateY(16px)}
 
-/* grid view */
-.list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;border-left:0;padding-left:0}
-.list.grid .row{grid-template-columns:1fr;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px}
-.list.grid .info h3{font-size:16.5px}
-.list.grid .info p,.list.grid .more{display:none}
-.list.grid .buy{text-align:left;display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center}
-.list.grid .price{font-size:19px}.list.grid .price small{display:none}
-.list.grid .btn{margin:0;padding:8px 6px;font-size:13.5px}
+/* sections */
+section.blk{margin:36px 0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.bh h2{margin:0;font-size:22px}
+.bh a{color:var(--link);font-weight:600;font-size:14.5px}
+.subjects{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.subj{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:#fff;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.subj:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,33,61,.08)}
+.subj i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-style:normal;flex:none}
+.subj b{display:block;font-size:15px;line-height:1.3}
+.subj small{color:var(--muted);font-size:13px}
+.grades{display:flex;flex-wrap:wrap;gap:8px}
+.grades a{padding:8px 16px;border-radius:999px;background:var(--soft);font-weight:600;font-size:14.5px;cursor:pointer}
+.grades a:hover,.grades a.on{background:var(--brand);color:#fff}
+.grades span{align-self:center;color:var(--muted);font-size:13px;margin:0 4px}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.type{padding:16px;border-radius:var(--r);background:var(--soft);cursor:pointer}
+.type:hover{background:#eaeef3}
+.type b{display:block;font-size:16px;margin-top:4px}.type span{font-size:26px}
+.type small{color:var(--muted)}
 
-.empty{color:var(--muted);padding:40px 0;text-align:center;display:none}
-.how{margin:44px 0 0;padding:22px;border-radius:14px;background:var(--soft);display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.how h4{margin:0 0 4px;font-size:15.5px}.how p{margin:0;color:var(--muted);font-size:14px}
-footer{color:var(--muted);font-size:13px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:40px}
-footer p{margin:4px 0}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;display:flex;flex-direction:column;transition:box-shadow .12s}
+.card:hover{box-shadow:0 8px 22px rgba(20,33,61,.09)}
+.thumb{position:relative;aspect-ratio:4/3;background:var(--soft);overflow:hidden;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:left top}
+.thumb.col{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:2px;background:var(--brand);padding:2px}
+.tag{position:absolute;left:8px;top:8px;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--green);color:var(--green-ink)}
+.tag.b{background:var(--sun);color:var(--sun-ink)}
+.cbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cbody .kind{font-size:12.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.cbody h3{margin:0;font-size:16px;line-height:1.4}
+.cbody h3 a:hover{text-decoration:underline}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:12px;background:var(--soft);border-radius:6px;padding:1px 7px;color:var(--muted)}
+.cfoot{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:6px}
+.pr{font:600 18px Mitr,sans-serif;margin-right:auto}
+.pr.free{color:#0f8a55}
+.cfoot .btn{padding:7px 12px;font-size:13.5px}
 
-/* modal */
-.modal{position:fixed;inset:0;background:rgba(20,33,61,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
-.modal.on{display:flex}
-.mbox{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+/* browse */
+.crumbs{font-size:13.5px;color:var(--muted);margin:22px 0 6px}
+.crumbs a{color:var(--link)}
+.browse{display:grid;grid-template-columns:240px 1fr;gap:26px;align-items:start;margin-bottom:40px}
+.side{position:sticky;top:120px;display:flex;flex-direction:column;gap:18px}
+.side h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.opt{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:14.5px}
+.opt:hover{background:var(--soft)}
+.opt.on{background:var(--green-soft);font-weight:600;color:var(--green-ink)}
+.opt span{color:var(--muted);font-variant-numeric:tabular-nums}
+.gpills{display:flex;flex-wrap:wrap;gap:6px}
+.gpills a{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;cursor:pointer}
+.gpills a.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.gpills a.dim{opacity:.4}
+.rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.rh h1{margin:0;font-size:24px}
+.rh .n{color:var(--muted);font-size:14px}
+.rh select{margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;cursor:pointer}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.fchips a{background:var(--green-soft);color:var(--green-ink);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.fchips a:after{content:" ×"}
+.fchips a.clr{background:none;color:var(--link)}.fchips a.clr:after{content:""}
+.empty{padding:48px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.fbtn{display:none}
+
+/* product */
+.prod{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;margin:8px 0 40px;align-items:start}
+.gal{border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+.gal .thumb{aspect-ratio:4/3}
+.pinfo h1{margin:0 0 8px;font-size:28px;line-height:1.3}
+.pinfo .en{color:var(--muted);margin:-4px 0 10px}
+.pinfo .desc{font-size:16px;margin:12px 0 16px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14.5px;margin:0 0 18px;padding:14px;border-radius:12px;background:var(--soft)}
+.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:500}
+.pbuy{border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
+.pbuy .pr{font-size:28px}
+.pbuy .note{font-size:13px;color:var(--muted)}
+.feats{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14.5px}
+.feats li:before{content:"✓ ";color:#0f8a55;font-weight:700}
+
+/* why + footer */
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.why div{padding:18px;border-radius:var(--r);background:var(--soft)}
+.why b{display:block;font-size:15.5px;margin:6px 0 2px}.why p{margin:0;color:var(--muted);font-size:14px}
+.why span{font-size:26px}
+.join{margin:36px 0;padding:24px;border-radius:18px;background:var(--brand);color:#fff;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.join h2{margin:0;font-size:21px}.join p{margin:2px 0 0;color:#cdd6ea}
+.join .btn{margin-left:auto}
+footer{background:#0f1830;color:#aeb8cc;font-size:13.5px;padding:34px 0 40px;margin-top:20px}
+footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:20px}
+footer h5{margin:0 0 8px;color:#fff;font-size:14px}
+footer a{display:block;padding:2px 0}footer a:hover{color:#fff}
+footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-size:12.5px}
+
+/* drawer & modal */
+.ov{position:fixed;inset:0;background:rgba(15,24,48,.55);display:none;z-index:60}
+.ov.on{display:flex}
+.drawer{margin-left:auto;width:min(400px,100%);height:100%;background:#fff;display:flex;flex-direction:column}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer h3{margin:0}
+.drawer .items{flex:1;overflow:auto;padding:8px 18px}
+.ci{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ci img{width:64px;height:48px;object-fit:cover;border-radius:6px}
+.ci button{border:0;background:none;color:var(--muted);cursor:pointer}
+.drawer footer{background:none;color:inherit;margin:0;padding:16px 18px;border-top:1px solid var(--line)}
+.x{border:0;background:none;font-size:24px;cursor:pointer;color:var(--muted);line-height:1}
+.modal{align-items:center;justify-content:center;padding:16px}
+.mbox{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px;position:relative}
 .mbox h3{margin:0 0 4px;font-size:20px}.mbox .sub{margin:0 0 14px;color:var(--muted);font-size:14.5px}
 .mbox label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .mbox input[type=text],.mbox input[type=email]{width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .mbox .ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:12px}
 .mbox .ck input{margin-top:4px}
-.mbox .btn{margin-top:16px;padding:11px;font-size:15px}
-.mbox .x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.mbox .btn{width:100%;margin-top:16px;padding:11px}
+.mbox .x{position:absolute;right:12px;top:8px}
 .mbox .err{color:#b91c1c;font-size:13.5px;min-height:1em;margin-top:6px}
 .mbox .fine{font-size:12px;color:var(--muted);margin:10px 0 0}
 .hp{position:absolute;left:-9999px}
+.toast{opacity:0;pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--brand);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;transition:transform .2s;z-index:70}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
-@media (max-width:900px){
-  .wrap{grid-template-columns:1fr}
-  aside.cats{position:static;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-  .cats a{flex:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
-  .cats h4,.cats .note{display:none}
-  .list{border-left:0;padding-left:0}
-  .filters{grid-template-columns:1fr 1fr 1fr}
-  .clear{grid-column:1/-1;justify-self:start;padding:0}
+@media (max-width:980px){
+  .hero .in{grid-template-columns:1fr}.collage{display:none}
+  .subjects,.types,.why{grid-template-columns:repeat(2,1fr)}
+  .browse{grid-template-columns:1fr}
+  .side{position:static;display:none}
+  .side.on{display:flex;padding:14px;border:1px solid var(--line);border-radius:var(--r)}
+  .fbtn{display:inline-flex}
+  .prod{grid-template-columns:1fr}
+  footer .cols{grid-template-columns:1fr 1fr}
 }
 @media (max-width:640px){
-  .row{grid-template-columns:110px 1fr;gap:12px}
-  .buy{grid-column:1/-1;text-align:left;display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center}
-  .price{font-size:19px}.price small{display:none}
-  .btn{margin:0;padding:8px 6px;font-size:13.5px}
-  .info h3{font-size:16px}.info p{display:none}.by{margin:4px 0}
-  .more{gap:12px;font-size:13px}
-  .top nav{display:none}
-  .sort{margin-left:0}
-  .how{grid-template-columns:1fr}
-  .filters select{padding:8px 26px 8px 12px;font-size:14px;background-position:right 9px center}
+  .bar{height:auto;flex-wrap:wrap;padding:10px 0;gap:10px}
+  .sbox{order:3;flex-basis:100%;margin:0;max-width:none}
+  .hnav .lbl{display:none}
+  .hero{padding:26px 0 30px}.hero h1{font-size:27px}
+  .stats{gap:18px}
+  .cards{grid-template-columns:repeat(2,1fr);gap:10px}
+  .cbody{padding:10px}.cbody h3{font-size:14.5px}
+  .cfoot{flex-wrap:wrap}.cfoot .btn{flex:1}
+  .subj{padding:10px;gap:8px}.subj i{width:38px;height:38px;font-size:20px}.subj b{font-size:13.5px}
+  .pinfo h1{font-size:23px}
+  .join .btn{margin-left:0}
 }
 </style>
 </head>
 <body>
+<div class="promo" id="promo" hidden><span id="promoT"></span><button id="promoX" aria-label="ปิดประกาศ">×</button></div>
+
 <header class="top">
-  <div class="in">
-    <div class="av">🔬</div>
-    <div class="sh"><h1>ManiDigitalTH · ห้องแล็บวิทย์</h1><p id="lead">ซิมวิทยาศาสตร์ภาษาไทย เล่นได้ทันทีบนเว็บ หรือดาวน์โหลดไปใช้ในห้องเรียน</p></div>
-    <nav><a href="#how">วิธีใช้</a><a href="kits/?sim=circuit&amp;lang=th">อุปกรณ์จริง</a></nav>
+  <div class="in bar">
+    <a class="logo" href="#" aria-label="หน้าแรก ManiDigitalTH"><i>M</i><b>ManiDigital<span>TH</span></b></a>
+    <form class="sbox" id="sf" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="ค้นหา เช่น ใบงานเศษส่วน ป.4, วงจรไฟฟ้า" aria-label="ค้นหาสื่อการสอน"></form>
+    <nav class="hnav">
+      <a href="#/browse?price=free">🎁 <span class="lbl">ของฟรี</span></a>
+      <button class="cartb" id="cartB" type="button" aria-label="ตะกร้า">🛒 <span class="lbl">ตะกร้า</span><em id="cartN" hidden>0</em></button>
+    </nav>
   </div>
-  <div class="perks"><span>✓ ฟรี ไม่ต้องสมัคร</span><span>✓ เล่นบนเว็บได้ทันที</span><span>✓ ดาวน์โหลดใช้ออฟไลน์</span><span>✓ คอม แท็บเล็ต มือถือ</span></div>
+  <nav class="subnav"><div class="in" id="subnav"></div></nav>
 </header>
 
-<main class="in">
-  <form class="tool" id="sf" role="search">
-    <div class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input type="search" id="q" placeholder="ค้นหาจากทั้งหมด" aria-label="ค้นหา"></div>
-    <button class="sbtn" type="submit">ค้นหา</button>
-    <label class="sort">เรียงตาม:<select id="sort"><option value="rec">แนะนำ</option><option value="name">ชื่อ ก–ฮ</option><option value="grade">ระดับชั้น</option></select></label>
-    <div class="view" role="group" aria-label="มุมมอง">
-      <button type="button" id="vList" class="on" title="แบบรายการ" aria-label="แบบรายการ"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="2" height="2" rx="1"/><rect x="5" y="2" width="10" height="2" rx="1"/><rect x="1" y="7" width="2" height="2" rx="1"/><rect x="5" y="7" width="10" height="2" rx="1"/><rect x="1" y="12" width="2" height="2" rx="1"/><rect x="5" y="12" width="10" height="2" rx="1"/></svg></button>
-      <button type="button" id="vGrid" title="แบบตาราง" aria-label="แบบตาราง"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg></button>
-    </div>
-  </form>
-
-  <div class="filters">
-    <select id="fGrade" aria-label="ระดับชั้น"><option value="">ระดับชั้น</option><option>ประถม</option><option>ม.ต้น</option><option>ม.ปลาย</option></select>
-    <select id="fSubj" aria-label="วิชา"><option value="">วิชา</option></select>
-    <select id="fPrice" aria-label="ราคา"><option value="">ราคา</option><option value="free">ฟรี</option><option value="paid">ตัวเต็ม / ชุดรวม</option></select>
-    <button class="clear" id="clr" type="button" hidden>ล้างตัวกรอง</button>
-  </div>
-
-  <div class="wrap">
-    <aside class="cats" id="cats" aria-label="หมวดหมู่"></aside>
-    <section>
-      <p class="count" id="count"></p>
-      <div class="list" id="list"></div>
-      <p class="empty" id="empty">ไม่พบรายการที่ค้นหา ลองคำอื่นหรือล้างตัวกรอง</p>
-    </section>
-  </div>
-
-  <div class="how" id="how">
-    <div><h4>1 · เปิดบนเว็บ หรือดาวน์โหลด</h4><p>กด “เล่นออนไลน์” เพื่อใช้ทันที หรือ “ดาวน์โหลด” เก็บไฟล์ไว้ในเครื่อง เปิดได้แม้ไม่มีอินเทอร์เน็ต</p></div>
-    <div><h4>2 · เลือกตัวอย่างจากเมนู</h4><p>แต่ละซิมมีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…” ให้นักเรียนปรับค่า สังเกต และบันทึกผล</p></div>
-    <div><h4>3 · พิมพ์ผลหรือบันทึกงาน</h4><p>🖨 พิมพ์ ออกใบที่มีช่องชื่อ ชั้น และค่าที่วัดได้ · 💾 บันทึก เก็บงานไว้เปิดต่อภายหลัง</p></div>
-  </div>
-</main>
+<main id="view"></main>
 
 <footer><div class="in">
-  <p>© 2026 ManiDigitalTH · ซิมฉบับฟรีใช้กับนักเรียนของคุณได้ กรุณาอย่านำไปขายต่อ</p>
-  <p>ตัวซิมไม่เก็บข้อมูลส่วนตัว (เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น) · ลิงก์ร้านค้าในแถบ “ของจริง &amp; สินค้าแนะนำ” เป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อมีการซื้อ โดยผู้ซื้อไม่ต้องจ่ายเพิ่ม</p>
-  <p><a href="kits/?sim=circuit&amp;lang=en" style="text-decoration:underline">English: recommended kits</a> · <a href="admin/" style="text-decoration:underline">หลังบ้าน</a></p>
+  <div class="cols">
+    <div><h5>ManiDigitalTH</h5><p>สื่อการสอนภาษาไทย ครบทุกวิชา ป.1–ม.6 ทำโดยทีมไทย เพื่อครูไทย</p></div>
+    <div><h5>เลือกดู</h5><a href="#/browse?price=free">ของฟรี</a><a href="#/browse?type=bundle">ชุดรวม</a><a href="#/browse">สินค้าทั้งหมด</a></div>
+    <div><h5>ช่วยเหลือ</h5><a href="#/help">วิธีใช้สื่อ</a><a href="#/privacy">ความเป็นส่วนตัว</a><a href="kits/?sim=circuit&amp;lang=th">อุปกรณ์ทดลองจริง</a></div>
+    <div><h5>ร้านค้า</h5><a href="admin/">หลังบ้าน</a></div>
+  </div>
+  <p class="fine">© 2026 ManiDigitalTH · สื่อฉบับฟรีใช้กับนักเรียนของคุณได้ กรุณาอย่านำไปขายต่อ · ลิงก์ร้านค้าในแถบ “สินค้าแนะนำ” ของสื่อฉบับฟรีเป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อมีการซื้อ โดยผู้ซื้อไม่ต้องจ่ายเพิ่ม</p>
 </div></footer>
 
-<div class="modal" id="dl" role="dialog" aria-modal="true" aria-labelledby="dlh"><div class="mbox">
+<div class="ov" id="cartO"><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="cartH">
+  <header><h3 id="cartH">ตะกร้าของคุณ</h3><button class="x" id="cartX" aria-label="ปิด">×</button></header>
+  <div class="items" id="cartL"></div>
+  <footer><div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:10px"><span>รวม</span><span id="cartT">฿0</span></div>
+    <button class="btn pri" id="checkout" style="width:100%">ชำระเงิน</button>
+    <p class="note" id="payNote" style="font-size:13px;color:var(--muted);margin:8px 0 0" hidden>ระบบชำระเงิน (พร้อมเพย์/บัตร) กำลังจะเปิดเร็ว ๆ นี้ สินค้าในตะกร้าจะถูกเก็บไว้ให้</p></footer>
+</div></div>
+
+<div class="ov modal" id="dl" role="dialog" aria-modal="true" aria-labelledby="dlh"><div class="mbox">
   <button class="x" id="dlx" aria-label="ปิด">×</button>
   <div id="dlform">
-    <h3 id="dlh">รับไฟล์ซิมฟรี</h3><p class="sub" id="dlsim"></p>
+    <h3 id="dlh">รับไฟล์ฟรีทางอีเมล</h3><p class="sub" id="dlsim"></p>
     <form id="f" novalidate>
       <label for="fn">ชื่อ (ไม่บังคับ)</label><input type="text" id="fn" name="name" autocomplete="name" maxlength="80">
       <label for="fe">อีเมล</label><input type="email" id="fe" name="email" autocomplete="email" required maxlength="120" placeholder="you@example.com">
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <label class="ck"><input type="checkbox" id="fc"> ยินยอมรับข่าวซิมใหม่และโปรโมชันทางอีเมล (ยกเลิกได้ทุกเมื่อจากลิงก์ในอีเมล)</label>
+      <label class="ck"><input type="checkbox" id="fc"> ยินยอมรับข่าวสื่อใหม่และโปรโมชันทางอีเมล (ยกเลิกได้ทุกเมื่อจากลิงก์ในอีเมล)</label>
       <div class="err" id="ferr"></div>
       <button class="btn pri" type="submit" id="fs">📧 ส่งลิงก์ดาวน์โหลด</button>
       <p class="fine">เราใช้อีเมลเพื่อส่งไฟล์และข่าวสาร (ถ้ายินยอม) เท่านั้น ไม่ขายหรือส่งต่อให้ผู้อื่น</p>
     </form>
   </div>
-  <div id="dldone" style="display:none">
+  <div id="dldone" hidden>
     <h3>ส่งลิงก์ไปที่อีเมลแล้ว ✓</h3><p class="sub">ถ้าไม่เห็นในกล่องจดหมาย ลองดูในโฟลเดอร์สแปมหรือโปรโมชัน หรือดาวน์โหลดได้เลยตอนนี้</p>
     <a class="btn pri" id="dlnow" download>⬇ ดาวน์โหลดตอนนี้</a>
   </div>
 </div></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safe=u=>/^https:\/\//.test(u)?u:'#';
-const GR=['ประถม','ม.ต้น','ม.ปลาย'];
-let ALL=[],FORM='',CUR=null,SITE={};
-function track(ev,sim){ if(!/^https:\/\/script\.google\.com\//.test(FORM)||location.protocol!=='https:')return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev:ev,sim:sim||''}));}catch(_){} }
-const st={cat:'all',q:'',grade:'',subj:'',price:'',sort:'rec',view:'list'};
-try{const v=localStorage.getItem('mdth-view');if(v==='grid'||v==='list')st.view=v;}catch(_){}
+const rel=u=>/^(sim|img|kits)\/[\w./?=&%-]+$/.test(u||'')?u:'#';
+const baht=n=>'฿'+Number(n).toLocaleString('th-TH');
+let D={site:{},subjects:[],types:[],grades:[],items:[]},FORM='';
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+let cart=LS.get('mdth-cart',[]);
 
-const isFree=x=>x.type!=='bundle';
-const gradeRank=x=>{const i=GR.findIndex(g=>(x.level||'').includes(g));return i<0?9:i;};
-function match(x,skip){
-  if(skip!=='cat'){ if(st.cat==='free'&&!isFree(x))return false; if(st.cat==='bundle'&&x.type!=='bundle')return false; if(st.cat.startsWith('s:')&&x.subject!==st.cat.slice(2))return false; }
-  if(st.grade&&!(x.level||'').includes(st.grade))return false;
-  if(st.subj&&x.subject!==st.subj)return false;
-  if(st.price==='free'&&!isFree(x))return false;
-  if(st.price==='paid'&&isFree(x))return false;
-  if(st.q){const h=[x.name,x.th,x.desc,x.subject,x.level].join(' ').toLowerCase(); if(!st.q.split(/\s+/).every(w=>h.includes(w)))return false;}
-  return true;
+function track(ev,id){ if(!/^https:\/\/script\.google\.com\//.test(FORM)||location.protocol!=='https:')return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev,sim:id||''}));}catch(_){} }
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
+
+/* helpers */
+const subj=n=>D.subjects.find(s=>s.name===n)||{name:n,icon:'📚',color:'#64748b'};
+const short=s=>s.short||s.name;
+const typ=id=>D.types.find(t=>t.id===id)||{name:id,icon:'📄'};
+const isFree=x=>x.price===0;
+const priced=x=>typeof x.price==='number'&&x.price>0;
+function gradeLabel(g){ if(!g||!g.length)return ''; const G=D.grades; const ix=g.map(x=>G.indexOf(x)).filter(i=>i>=0).sort((a,b)=>a-b);
+  if(ix.length>1&&ix[ix.length-1]-ix[0]===ix.length-1) return G[ix[0]]+'–'+G[ix[ix.length-1]]; return g.join(', '); }
+function priceHtml(x){ if(isFree(x))return '<span class="pr free">ฟรี</span>'; if(priced(x))return `<span class="pr">${baht(x.price)}</span>`; return '<span class="pr" style="font-size:14px;color:var(--muted)">เร็ว ๆ นี้</span>'; }
+function thumb(x,link){
+  const href=link?` href="#/p/${encodeURIComponent(x.id)}"`:'';
+  const tag=isFree(x)?'<span class="tag">ฟรี</span>':x.type==='bundle'?'<span class="tag b">ชุดรวม</span>':'';
+  if(x.thumbs) return `<a class="thumb col"${href}>${x.thumbs.slice(0,6).map(k=>`<img src="img/${esc(k)}.jpg" alt="" loading="lazy">`).join('')}${tag}</a>`;
+  return `<a class="thumb"${href}><img src="${esc(rel(x.thumb))}" alt="ภาพตัวอย่าง ${esc(x.title)}" loading="lazy">${tag}</a>`;
 }
-function cats(){
-  const base=ALL.filter(x=>match(x,'cat'));
-  const n=f=>base.filter(f).length;
-  const subs=[...new Set(ALL.filter(isFree).map(x=>x.subject))];
-  const item=(k,l,c)=>`<a data-c="${esc(k)}" class="${st.cat===k?'on':''}" role="button" tabindex="0">${esc(l)}<span>${c}</span></a>`;
-  $('cats').innerHTML=item('all','ทั้งหมด',base.length)+item('free','ซิมฟรี',n(isFree))+(ALL.some(x=>x.type==='bundle')?item('bundle','ชุดรวม (ตัวเต็ม)',n(x=>x.type==='bundle')):'')
-    +'<h4>ตามวิชา</h4>'+subs.map(s=>item('s:'+s,s,n(x=>x.subject===s))).join('')
-    +`<div class="note"><b>ตัวเต็ม + ใบงานพร้อมเฉลย</b><br>ใช้โค้ด <code>${esc(SITE.coupon||'SCIENCE20')}</code> ลด 20%</div>`;
-  $('cats').querySelectorAll('a[data-c]').forEach(a=>{const go=()=>{st.cat=a.dataset.c;render();};a.onclick=go;a.onkeydown=e=>{if(e.key==='Enter')go();};});
+function card(x){
+  const t=typ(x.type), s=subj(x.subject);
+  let act='';
+  if(x.play) act=`<a class="btn pri" href="${esc(rel(x.play))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">▶ เล่น</a>`;
+  else if(priced(x)) act=`<button class="btn sun" data-add="${esc(x.id)}">ใส่ตะกร้า</button>`;
+  else act=`<a class="btn" href="#/p/${encodeURIComponent(x.id)}">ดูรายละเอียด</a>`;
+  return `<article class="card">${thumb(x,true)}<div class="cbody">
+    <div class="kind"><span>${t.icon} ${esc(t.name)}</span><span>·</span><span>${s.icon} ${esc(short(s))}</span></div>
+    <h3><a href="#/p/${encodeURIComponent(x.id)}">${esc(x.title)}</a></h3>
+    <div class="chips"><span class="chip">${esc(gradeLabel(x.grades))}</span>${x.topic?`<span class="chip">${esc(x.topic)}</span>`:''}</div>
+    <div class="cfoot">${priceHtml(x)}${act}</div></div></article>`;
 }
-function cover(x){
-  if(x.type==='bundle') return `<a class="cover col" href="${esc(safe(x.url))}" target="_blank" rel="noopener">${(x.thumbs||[]).slice(0,6).map(k=>`<img src="img/${esc(k)}.jpg" alt="" loading="lazy">`).join('')}</a>`;
-  return `<a class="cover" href="${'sim/'+encodeURIComponent(x.file)}" target="_blank" rel="noopener"><img src="img/${esc(x.key)}.jpg" alt="ภาพตัวอย่าง ${esc(x.th)}" loading="lazy"><span class="lbl">ฟรี</span></a>`;
+function wire(root){
+  root.querySelectorAll('[data-play]').forEach(a=>a.addEventListener('click',()=>track('play',a.dataset.play)));
+  root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addCart(b.dataset.add));
+  root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>openDl(D.items.find(x=>x.id===b.dataset.dl)));
+  root.querySelectorAll('a[href^="kits/"]').forEach(a=>a.addEventListener('click',()=>track('kits',(a.getAttribute('href').match(/sim=([a-z]+)/)||[])[1])));
 }
-function row(x){
-  const free=isFree(x), play='sim/'+encodeURIComponent(x.file||'');
-  const title=free?`<a href="${play}" target="_blank" rel="noopener">${esc(x.th)} | ${esc(x.name)}</a>`:`<a href="${esc(safe(x.url))}" target="_blank" rel="noopener">${esc(x.th)}</a>`;
-  const buy=free
-    ?`<div class="price">ฟรี<small>ฉบับฟรี ภาษาไทย</small></div><a class="btn pri" href="${play}" target="_blank" rel="noopener">▶ เล่นออนไลน์</a><button class="btn" type="button" data-dl="${esc(x.key)}">⬇ ดาวน์โหลด</button>`
-    :`<div class="price" style="font-size:20px">ตัวเต็ม<small>ลด 20% โค้ด ${esc(SITE.coupon||'')}</small></div><a class="btn pri" href="${esc(safe(x.url))}" target="_blank" rel="noopener">ดูชุดรวม</a>`;
-  const more=free?`<div class="more"><a href="kits/?sim=${esc(x.key)}&amp;lang=th">🛒 อุปกรณ์ทดลองจริง</a><a href="${esc(safe('https://payhip.com/b/'+x.full))}" target="_blank" rel="noopener">⭐ ตัวเต็ม + ใบงาน</a></div>`:'';
-  return `<article class="row">${cover(x)}<div class="info"><h3>${title}</h3>
-    <div class="by"><i>🔬</i><div>โดย<b>ManiDigitalTH</b></div></div>
-    <p>${esc(x.desc)}</p><div class="meta"><b>${esc(x.level)}</b><span>${esc(x.icon||'')} ${esc(x.subject)}</span></div>${more}</div>
-    <div class="buy">${buy}</div></article>`;
+
+/* routing */
+function parse(){ const h=location.hash.replace(/^#\/?/,''); const [p,qs]=h.split('?'); return {path:p||'',q:Object.fromEntries(new URLSearchParams(qs||''))}; }
+function go(path,q){ const s=new URLSearchParams(Object.entries(q||{}).filter(([,v])=>v)).toString(); location.hash='#/'+path+(s?'?'+s:''); }
+function route(){
+  const {path,q}=parse(); const v=$('view');
+  document.querySelectorAll('#subnav a').forEach(a=>a.classList.toggle('on',path==='browse'&&a.dataset.s===(q.subject||'')&&!!q.subject));
+  if(path.startsWith('p/')) product(decodeURIComponent(path.slice(2)));
+  else if(path==='browse') browse(q);
+  else if(path==='help') page('วิธีใช้สื่อ',HELP);
+  else if(path==='privacy') page('ความเป็นส่วนตัว',PRIV);
+  else if(path==='free') browse({price:'free'});
+  else home();
+  if(!route.first){route.first=1}else window.scrollTo(0,0);
+  wire(v);
 }
-function render(){
-  cats();
-  let L=ALL.filter(x=>match(x));
-  if(st.sort==='name')L=[...L].sort((a,b)=>a.th.localeCompare(b.th,'th'));
-  if(st.sort==='grade')L=[...L].sort((a,b)=>gradeRank(a)-gradeRank(b));
-  $('list').className='list'+(st.view==='grid'?' grid':'');
-  $('list').innerHTML=L.map(row).join('');
-  $('empty').style.display=L.length?'none':'block';
-  $('count').textContent=L.length+' รายการ';
-  $('q').placeholder='ค้นหาจากทั้งหมด '+ALL.length+' รายการ';
-  ['fGrade','fSubj','fPrice'].forEach(id=>$(id).classList.toggle('set',!!$(id).value));
-  $('clr').hidden=!(st.grade||st.subj||st.price||st.q||st.cat!=='all');
-  $('vList').classList.toggle('on',st.view==='list');$('vGrid').classList.toggle('on',st.view==='grid');
-  $('list').querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>openDl(ALL.find(x=>x.key===b.dataset.dl)));
-  $('list').querySelectorAll('a[href^="sim/"]').forEach(a=>a.addEventListener('click',()=>{const k=(ALL.find(x=>a.getAttribute('href')==='sim/'+encodeURIComponent(x.file))||{}).key;track('play',k);}));
-  $('list').querySelectorAll('a[href^="kits/"]').forEach(a=>a.addEventListener('click',()=>track('kits',(a.getAttribute('href').match(/sim=([a-z]+)/)||[])[1])));
+
+/* home */
+function home(){
+  const it=D.items, free=it.filter(isFree), bund=it.filter(x=>x.type==='bundle');
+  const newest=[...it].sort((a,b)=>(b.added||'').localeCompare(a.added||'')).slice(0,8);
+  const cnt=n=>it.filter(x=>x.subject===n).length;
+  const thumbs=it.filter(x=>x.thumb).slice(0,4);
+  document.title='ManiDigitalTH · สื่อการสอนครบทุกวิชา ป.1–ม.6';
+  $('view').innerHTML=`
+  <div class="hero"><div class="in"><div>
+    <h1>${esc(D.site.tagline||'').replace('ครบทุกวิชา','<span>ครบทุกวิชา</span>').replace('ป.1–ม.6','<span class="nw">ป.1–ม.6</span>')}</h1>
+    <p>${esc(D.site.lead||'')}</p>
+    <div class="cta"><a class="btn sun" href="#/browse?price=free">🎁 ดูของฟรี</a><a class="btn ghost" href="#/browse">สินค้าทั้งหมด</a></div>
+    <div class="stats"><div><b>${D.subjects.length}</b>กลุ่มสาระ</div><div><b>ป.1–ม.6</b>ทุกระดับชั้น</div><div><b>${free.length}</b>ชิ้นฟรี</div></div>
+  </div><div class="collage">${thumbs.map(x=>`<img src="${esc(rel(x.thumb))}" alt="">`).join('')}</div></div></div>
+  <div class="in">
+    <section class="blk"><div class="bh"><h2>เลือกตามกลุ่มสาระ</h2></div>
+      <div class="subjects">${D.subjects.map(s=>`<a class="subj" href="#/browse?subject=${encodeURIComponent(s.name)}"><i style="background:${esc(s.color)}1f">${s.icon}</i><div><b>${esc(short(s))}</b><small>${cnt(s.name)?cnt(s.name)+' รายการ':'เร็ว ๆ นี้'}</small></div></a>`).join('')}</div></section>
+    <section class="blk"><div class="bh"><h2>เลือกตามระดับชั้น</h2></div>
+      <div class="grades"><span>ประถม</span>${D.grades.slice(0,6).map(g=>`<a href="#/browse?grade=${encodeURIComponent(g)}">${g}</a>`).join('')}<span>มัธยม</span>${D.grades.slice(6).map(g=>`<a href="#/browse?grade=${encodeURIComponent(g)}">${g}</a>`).join('')}</div></section>
+    <section class="blk"><div class="bh"><h2>🎁 ของฟรี ใช้ได้ทันที</h2><a href="#/browse?price=free">ดูทั้งหมด ›</a></div>
+      <div class="cards">${free.slice(0,8).map(card).join('')}</div></section>
+    ${bund.length?`<section class="blk"><div class="bh"><h2>📦 ชุดรวมคุ้มค่า</h2><a href="#/browse?type=bundle">ดูทั้งหมด ›</a></div><div class="cards">${bund.slice(0,4).map(card).join('')}</div></section>`:''}
+    <section class="blk"><div class="bh"><h2>ประเภทสื่อ</h2></div>
+      <div class="types">${D.types.map(t=>{const n=it.filter(x=>x.type===t.id).length;return `<a class="type" href="#/browse?type=${t.id}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${n?n+' รายการ':'เร็ว ๆ นี้'}</small></a>`}).join('')}</div></section>
+    <section class="blk"><div class="bh"><h2>ทำไมครูเลือก ManiDigitalTH</h2></div>
+      <div class="why"><div><span>🎯</span><b>ตรงตัวชี้วัด</b><p>อ้างอิงหลักสูตรแกนกลาง ใส่แผนการสอนได้เลย</p></div>
+      <div><span>✅</span><b>พร้อมเฉลย</b><p>ใบงานและข้อสอบมีเฉลยและคำอธิบายทุกข้อ</p></div>
+      <div><span>📱</span><b>ใช้ได้ทุกจอ</b><p>คอม แท็บเล็ต มือถือ ฉายจอ หรือพิมพ์แจก</p></div>
+      <div><span>⏱️</span><b>ประหยัดเวลา</b><p>ดาวน์โหลดแล้วใช้ทันที ไม่ต้องทำเองทั้งหมด</p></div></div></section>
+    <div class="join"><div><h2>รับของฟรีใหม่ทุกสัปดาห์</h2><p>ดาวน์โหลดของฟรีชิ้นใดก็ได้ แล้วติ๊กยินยอมรับข่าว เราจะแจ้งสื่อใหม่และโปรโมชันทางอีเมล</p></div><a class="btn sun" href="#/browse?price=free">เลือกของฟรี</a></div>
+  </div>`;
 }
-$('sf').addEventListener('submit',e=>{e.preventDefault();st.q=$('q').value.trim().toLowerCase();render();});
-$('q').addEventListener('input',()=>{st.q=$('q').value.trim().toLowerCase();render();});
-$('sort').onchange=e=>{st.sort=e.target.value;render();};
-$('fGrade').onchange=e=>{st.grade=e.target.value;render();};
-$('fSubj').onchange=e=>{st.subj=e.target.value;render();};
-$('fPrice').onchange=e=>{st.price=e.target.value;render();};
-$('clr').onclick=()=>{Object.assign(st,{cat:'all',q:'',grade:'',subj:'',price:''});['q','fGrade','fSubj','fPrice'].forEach(id=>$(id).value='');render();};
-const setView=v=>{st.view=v;try{localStorage.setItem('mdth-view',v);}catch(_){}render();};
-$('vList').onclick=()=>setView('list');$('vGrid').onclick=()=>setView('grid');
+
+/* browse */
+function browse(q){
+  const st={subject:q.subject||'',grade:q.grade||'',type:q.type||'',price:q.price||'',q:(q.q||'').toLowerCase(),sort:q.sort||'rec'};
+  $('q').value=q.q||'';
+  const m=(x,skip)=>{
+    if(skip!=='subject'&&st.subject&&x.subject!==st.subject)return false;
+    if(skip!=='grade'&&st.grade&&!(x.grades||[]).includes(st.grade))return false;
+    if(skip!=='type'&&st.type&&x.type!==st.type)return false;
+    if(skip!=='price'&&st.price==='free'&&!isFree(x))return false;
+    if(skip!=='price'&&st.price==='paid'&&isFree(x))return false;
+    if(st.q){const h=[x.title,x.en,x.desc,x.subject,x.topic,(x.grades||[]).join(' '),typ(x.type).name].join(' ').toLowerCase(); if(!st.q.split(/\s+/).every(w=>h.includes(w)))return false;}
+    return true; };
+  let L=D.items.filter(x=>m(x));
+  if(st.sort==='new')L.sort((a,b)=>(b.added||'').localeCompare(a.added||''));
+  if(st.sort==='name')L.sort((a,b)=>a.title.localeCompare(b.title,'th'));
+  if(st.sort==='lo')L.sort((a,b)=>(a.price??1e9)-(b.price??1e9));
+  const link=(k,v)=>'#/browse?'+new URLSearchParams(Object.entries({...st,[k]:st[k]===v?'':v}).filter(([kk,vv])=>vv&&!(kk==='sort'&&vv==='rec'))).toString();
+  const opt=(k,v,l,n)=>`<a class="opt ${st[k]===v?'on':''}" href="${link(k,v)}">${l}<span>${n}</span></a>`;
+  const cnt=(k,f)=>D.items.filter(x=>m(x,k)&&f(x)).length;
+  const title=st.q?`ผลการค้นหา “${esc(q.q)}”`:st.subject?esc(short(subj(st.subject))):st.type?esc(typ(st.type).name):st.price==='free'?'ของฟรี':st.grade?'สื่อการสอน '+esc(st.grade):'สินค้าทั้งหมด';
+  const chips=[['subject',st.subject&&short(subj(st.subject))],['grade',st.grade],['type',st.type&&typ(st.type).name],['price',st.price&&(st.price==='free'?'ฟรี':'เสียเงิน')],['q',st.q&&'“'+q.q+'”']].filter(c=>c[1]);
+  document.title=title.replace(/<[^>]+>/g,'')+' · ManiDigitalTH';
+  $('view').innerHTML=`<div class="in">
+   <div class="crumbs"><a href="#">หน้าแรก</a> › ${title}</div>
+   <div class="browse">
+    <aside class="side" id="side">
+      <div><h4>ราคา</h4>${opt('price','free','🎁 ฟรี',cnt('price',isFree))}${opt('price','paid','เสียเงิน',cnt('price',x=>!isFree(x)))}</div>
+      <div><h4>ระดับชั้น</h4><div class="gpills">${D.grades.map(g=>{const n=cnt('grade',x=>(x.grades||[]).includes(g));return `<a href="${link('grade',g)}" class="${st.grade===g?'on':''} ${n?'':'dim'}">${g}</a>`}).join('')}</div></div>
+      <div><h4>ประเภท</h4>${D.types.map(t=>opt('type',t.id,t.icon+' '+esc(t.name),cnt('type',x=>x.type===t.id))).join('')}</div>
+      <div><h4>กลุ่มสาระ</h4>${D.subjects.map(s=>opt('subject',s.name,s.icon+' '+esc(short(s)),cnt('subject',x=>x.subject===s.name))).join('')}</div>
+    </aside>
+    <section>
+      <div class="rh"><h1>${title}</h1><span class="n">${L.length} รายการ</span><button class="btn fbtn" id="fbtn" style="padding:6px 14px;font-size:14px">⚙ ตัวกรอง</button>
+        <select id="sort" aria-label="เรียงตาม"><option value="rec">แนะนำ</option><option value="new">ใหม่ล่าสุด</option><option value="lo">ราคาต่ำ–สูง</option><option value="name">ชื่อ ก–ฮ</option></select></div>
+      ${chips.length?`<div class="fchips">${chips.map(([k,l])=>`<a href="${link(k,st[k])}">${esc(l)}</a>`).join('')}<a class="clr" href="#/browse">ล้างทั้งหมด</a></div>`:''}
+      ${L.length?`<div class="cards">${L.map(card).join('')}</div>`:`<div class="empty"><b>ยังไม่มีสื่อในหมวดนี้</b>เรากำลังทยอยเพิ่มสื่อทุกวิชา ป.1–ม.6 · ดาวน์โหลดของฟรีแล้วติ๊กรับข่าว เพื่อรับแจ้งเมื่อมีของใหม่<br><br><a class="btn sun" href="#/browse?price=free">ดูของฟรีที่มีตอนนี้</a></div>`}
+    </section></div></div>`;
+  $('sort').value=st.sort;
+  $('sort').onchange=e=>{go('browse',{...q,sort:e.target.value==='rec'?'':e.target.value});};
+  $('fbtn').onclick=()=>$('side').classList.toggle('on');
+}
+
+/* product */
+function product(id){
+  const x=D.items.find(i=>i.id===id); if(!x){$('view').innerHTML='<div class="in"><div class="empty" style="margin:40px 0"><b>ไม่พบสินค้านี้</b><a class="btn" href="#">กลับหน้าแรก</a></div></div>';return;}
+  const s=subj(x.subject), t=typ(x.type);
+  document.title=x.title+' · ManiDigitalTH';
+  let buy='';
+  if(isFree(x)){
+    buy=`<div class="pr free">ฟรี</div>
+      ${x.play?`<a class="btn pri" href="${esc(rel(x.play))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">▶ เล่นออนไลน์ทันที</a>`:''}
+      ${x.file?`<button class="btn" data-dl="${esc(x.id)}">⬇ ดาวน์โหลด (ใช้ออฟไลน์ได้)</button>`:''}
+      ${x.kits?`<a class="btn" href="kits/?sim=${esc(x.id)}&amp;lang=th">🛒 อุปกรณ์ทดลองจริง</a>`:''}
+      <p class="note">ฉบับฟรีภาษาไทย ใช้กับนักเรียนของคุณได้ ไม่ต้องสมัครสมาชิก</p>`;
+  } else if(priced(x)){
+    buy=`<div class="pr">${baht(x.price)}</div><button class="btn sun" data-add="${esc(x.id)}">🛒 ใส่ตะกร้า</button><p class="note">ไฟล์ดิจิทัล ได้รับลิงก์ดาวน์โหลดทันทีหลังชำระเงิน</p>`;
+  } else {
+    buy=`<div class="pr" style="font-size:20px">เปิดขายเร็ว ๆ นี้</div><a class="btn pri" href="#/browse?price=free">ระหว่างนี้ ดูของฟรี</a><p class="note">ดาวน์โหลดของฟรีแล้วติ๊กยินยอมรับข่าว เพื่อรับแจ้งเมื่อเปิดขาย</p>`;
+  }
+  const rel2=D.items.filter(i=>i.id!==x.id&&i.subject===x.subject).slice(0,4);
+  $('view').innerHTML=`<div class="in">
+   <div class="crumbs"><a href="#">หน้าแรก</a> › <a href="#/browse?subject=${encodeURIComponent(s.name)}">${esc(short(s))}</a> › ${esc(x.title)}</div>
+   <div class="prod"><div class="gal">${thumb(x,false)}</div>
+    <div class="pinfo"><h1>${esc(x.title)}</h1>${x.en?`<div class="en">${esc(x.en)}</div>`:''}
+      <div class="pbuy">${buy}</div>
+      <p class="desc">${esc(x.desc)}</p>
+      <dl class="facts"><dt>ประเภท</dt><dd>${t.icon} ${esc(t.name)}</dd><dt>กลุ่มสาระ</dt><dd>${s.icon} ${esc(s.name)}</dd>${x.topic?`<dt>เรื่อง</dt><dd>${esc(x.topic)}</dd>`:''}<dt>ระดับชั้น</dt><dd>${esc(gradeLabel(x.grades))}</dd></dl>
+      ${x.type==='sim'?`<ul class="feats"><li>เปิดบนเว็บได้ทันที หรือดาวน์โหลดใช้ออฟไลน์</li><li>มีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…”</li><li>พิมพ์ใบบันทึกผลได้ มีช่องชื่อ ชั้น และค่าที่วัด</li><li>ใช้ได้ทั้งคอม แท็บเล็ต มือถือ</li></ul>`:''}
+    </div></div>
+   ${rel2.length?`<section class="blk"><div class="bh"><h2>สื่ออื่นในกลุ่มสาระเดียวกัน</h2></div><div class="cards">${rel2.map(card).join('')}</div></section>`:''}
+  </div>`;
+  track('view',x.id);
+}
+function page(t,html){ document.title=t+' · ManiDigitalTH'; $('view').innerHTML=`<div class="in" style="max-width:760px"><div class="crumbs"><a href="#">หน้าแรก</a> › ${esc(t)}</div><h1>${esc(t)}</h1>${html}</div>`; }
+const HELP=`<h3>แล็บจำลอง (ซิม)</h3><p>กด “▶ เล่น” เพื่อใช้บนเว็บทันที หรือ “⬇ ดาวน์โหลด” เก็บไฟล์ไว้ในเครื่อง เปิดด้วย Chrome หรือ Edge ได้แม้ไม่มีอินเทอร์เน็ต แต่ละซิมมีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…” · 🖨 พิมพ์ ออกใบบันทึกผล · 💾 บันทึก เก็บงานไว้เปิดต่อ</p><h3>ใบงาน และ ข้อสอบออนไลน์</h3><p>กำลังทยอยเพิ่มทุกวิชา ใบงานพิมพ์ได้พร้อมเฉลย ข้อสอบออนไลน์ทำได้บนมือถือและตรวจคะแนนอัตโนมัติ</p>`;
+const PRIV=`<p>เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น ตัวซิมไม่เก็บข้อมูลส่วนตัว</p><p>เมื่อคุณกรอกอีเมลเพื่อรับไฟล์ เราเก็บชื่อ (ถ้ากรอก) อีเมล และรายการที่ดาวน์โหลด เพื่อส่งไฟล์ และส่งข่าวสารเฉพาะเมื่อคุณติ๊กยินยอม ยกเลิกรับข่าวได้ทุกเมื่อจากลิงก์ในอีเมล เราไม่ขายหรือส่งต่อข้อมูลให้ผู้อื่น</p>`;
+
+/* cart */
+function drawCart(){
+  const items=cart.map(id=>D.items.find(x=>x.id===id)).filter(priced);
+  $('cartN').hidden=!items.length; $('cartN').textContent=items.length;
+  $('cartL').innerHTML=items.length?items.map(x=>`<div class="ci"><img src="${esc(rel(x.thumb||('img/'+(x.thumbs||[''])[0]+'.jpg')))}" alt=""><div>${esc(x.title)}<br><b>${baht(x.price)}</b></div><button data-rm="${esc(x.id)}" aria-label="ลบ">✕</button></div>`).join(''):'<p style="color:var(--muted);padding:30px 0;text-align:center">ตะกร้ายังว่าง</p>';
+  $('cartT').textContent=baht(items.reduce((a,x)=>a+x.price,0));
+  $('checkout').disabled=!items.length;
+  $('cartL').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{cart=cart.filter(i=>i!==b.dataset.rm);LS.set('mdth-cart',cart);drawCart();});
+}
+function addCart(id){ if(!cart.includes(id)){cart.push(id);LS.set('mdth-cart',cart);} drawCart(); toast('ใส่ตะกร้าแล้ว'); }
+$('cartB').onclick=()=>{drawCart();$('payNote').hidden=true;$('cartO').classList.add('on');};
+$('cartX').onclick=()=>$('cartO').classList.remove('on');
+$('cartO').onclick=e=>{if(e.target.id==='cartO')$('cartO').classList.remove('on');};
+$('checkout').onclick=()=>{$('payNote').hidden=false;};
 
 /* download with email */
-function fileUrl(s){return 'sim/'+encodeURIComponent(s.file);}
-function direct(s){const a=document.createElement('a');a.href=fileUrl(s);a.download=s.file;document.body.append(a);a.click();a.remove();}
-function openDl(s){ if(!s) return; if(!/^https:\/\/script\.google\.com\//.test(FORM)){direct(s);return;}
-  CUR=s; $('dlsim').textContent=s.th+' · '+s.name; $('dlform').style.display=''; $('dldone').style.display='none'; $('ferr').textContent='';
-  try{const v=JSON.parse(localStorage.getItem('mdth-lead')||'{}'); if(v.e) $('fe').value=v.e; if(v.n) $('fn').value=v.n;}catch(_){}
+let CUR=null;
+const fname=x=>(x.file||'').split('/').pop();
+function direct(x){const a=document.createElement('a');a.href=rel(x.file);a.download=fname(x);document.body.append(a);a.click();a.remove();}
+function openDl(x){ if(!x)return; if(!/^https:\/\/script\.google\.com\//.test(FORM)){direct(x);return;}
+  CUR=x; $('dlsim').textContent=x.title; $('dlform').hidden=false; $('dldone').hidden=true; $('ferr').textContent='';
+  const v=LS.get('mdth-lead',{}); if(v.e)$('fe').value=v.e; if(v.n)$('fn').value=v.n;
   $('dl').classList.add('on'); setTimeout(()=>$('fe').focus(),50); }
-function closeDl(){ $('dl').classList.remove('on'); }
-$('dlx').onclick=closeDl; $('dl').addEventListener('click',e=>{if(e.target.id==='dl')closeDl();}); addEventListener('keydown',e=>{if(e.key==='Escape')closeDl();});
+const closeDl=()=>$('dl').classList.remove('on');
+$('dlx').onclick=closeDl; $('dl').addEventListener('click',e=>{if(e.target.id==='dl')closeDl();});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeDl();$('cartO').classList.remove('on');}});
 $('f').addEventListener('submit',e=>{ e.preventDefault(); const em=$('fe').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ $('ferr').textContent='กรุณากรอกอีเมลให้ถูกต้อง'; return; }
   $('fs').disabled=true; $('fs').textContent='กำลังส่ง…';
-  const body=new URLSearchParams({email:em,name:$('fn').value.trim(),consent:$('fc').checked?'yes':'no',sim:CUR.key,file:CUR.file,website:$('f').website.value});
-  try{localStorage.setItem('mdth-lead',JSON.stringify({e:em,n:$('fn').value.trim()}));}catch(_){}
-  const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlnow').href=fileUrl(CUR); $('dlnow').setAttribute('download',CUR.file); $('dlform').style.display='none'; $('dldone').style.display=''; };
+  const body=new URLSearchParams({email:em,name:$('fn').value.trim(),consent:$('fc').checked?'yes':'no',sim:CUR.id,file:fname(CUR),website:$('f').website.value});
+  LS.set('mdth-lead',{e:em,n:$('fn').value.trim()});
+  const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlnow').href=rel(CUR.file); $('dlnow').setAttribute('download',fname(CUR)); $('dlform').hidden=true; $('dldone').hidden=false; };
   fetch(FORM,{method:'POST',mode:'no-cors',body}).then(done,done);
 });
 
+/* search */
+$('sf').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();const {path,q}=parse();go('browse',path==='browse'?{...q,q:v}:{q:v});});
+
+/* promo */
+function promo(){ const p=D.site.promo; if(!p||!p.text)return; if(p.until&&new Date()>new Date(p.until+'T23:59:59'))return;
+  if(sessionStorage.getItem('mdth-promo-x')===p.text)return;
+  $('promoT').innerHTML=p.link?`<a href="${p.link.startsWith('#')?'#/browse?price=free':'#'}">${esc(p.text)}</a>`:esc(p.text);
+  $('promo').hidden=false; $('promoX').onclick=()=>{$('promo').hidden=true;try{sessionStorage.setItem('mdth-promo-x',p.text)}catch(_){}}; }
+
 fetch('data/catalog.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
-  ALL=d.sims||[]; SITE=d.site||{}; FORM=SITE.form||'';
-  if(SITE.lead) $('lead').textContent=SITE.lead;
-  const subs=[...new Set(ALL.map(x=>x.subject))];
-  $('fSubj').insertAdjacentHTML('beforeend',subs.map(s=>`<option>${esc(s)}</option>`).join(''));
-  render(); track('view','home');
-}).catch(()=>{$('list').innerHTML='<p>โหลดรายการไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>';});
+  D=Object.assign(D,d); FORM=(D.site||{}).form||'';
+  $('subnav').innerHTML=`<a href="#/browse" data-s="">ทั้งหมด</a>`+D.subjects.map(s=>`<a href="#/browse?subject=${encodeURIComponent(s.name)}" data-s="${esc(s.name)}">${s.icon} ${esc(short(s))}</a>`).join('');
+  promo(); drawCart(); route(); track('view','home');
+  addEventListener('hashchange',route);
+}).catch(()=>{$('view').innerHTML='<div class="in"><p style="padding:40px 0">โหลดรายการไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p></div>';});
 })();
 </script>
 </body>
