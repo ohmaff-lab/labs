@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ManiDigitalTH Promo</title>
+<style>
+:root{--bg:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#f59e0b;--card:#f8fafc}
+html.dark{--bg:transparent;--ink:#e6ecff;--mut:#93a0c4;--line:#26345e;--card:rgba(15,23,48,.92)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.3 system-ui,-apple-system,"Segoe UI","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif}
+a{color:inherit;text-decoration:none}
+#box{position:relative;height:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+html.dark #box{border-color:rgba(251,191,36,.45);box-shadow:0 0 18px rgba(251,191,36,.12) inset}
+.s{position:absolute;inset:0;display:flex;gap:10px;align-items:center;padding:8px 12px 12px;opacity:0;transition:opacity .45s;pointer-events:none}
+.s.on{opacity:1;pointer-events:auto}
+.th{width:52px;height:52px;flex:none;border-radius:9px;overflow:hidden;background:#1e293b;display:grid;place-items:center;font-size:26px}
+.th img{width:100%;height:100%;object-fit:cover}
+.tx{min-width:0;flex:1}
+.bd{display:inline-block;font-size:10.5px;font-weight:800;background:var(--acc);color:#1f2937;border-radius:5px;padding:1px 6px;margin-bottom:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{display:block;font-weight:700;font-size:13.5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.d{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pr{color:#fbbf24;font-weight:800}
+.go{flex:none;font-weight:800;font-size:12px;color:#1f2937;background:var(--acc);border-radius:8px;padding:6px 9px}
+.dots{position:absolute;left:0;right:0;bottom:3px;display:flex;gap:4px;justify-content:center}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script>
+// กรอบโปรโมชันของร้าน (ใช้ใน iframe มุมขวาบนของเกม)
+// ?from=<รหัสสินค้า/ซิม> &aud=full|free &grade=ม.3 &theme=dark
+// ลำดับ: ข่าว/โปรจากหน้าแอดมิน "ข่าว/โปร" (audience ตรง, ช่วงวันที่ยังไม่หมด) → สินค้าในร้านที่ตรงชั้น
+// แจ้งหน้าแม่ด้วย postMessage {mdthPromo:n} — n=0 หรือโหลดไม่ได้ หน้าแม่จะซ่อนกรอบ
+const Q=new URLSearchParams(location.search);
+const FROM=Q.get('from')||'',AUD=Q.get('aud')==='full'?'full':'free',GRADE=Q.get('grade')||'';
+if(Q.get('theme')==='dark')document.documentElement.classList.add('dark');
+const SITE='https://manidigitalth.com/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//.test(u||'')?u:SITE;
+const img=u=>/^(img|kits)\/[\w./-]+$/.test(u||'')?SITE+u:'';
+const baht=n=>'฿'+Number(n).toLocaleString('th-TH');
+const tell=n=>{try{parent.postMessage({mdthPromo:n},'*')}catch(_){}};
+let SB=null;
+function track(ev,id){try{if(SB&&location.protocol==='https:')SB.rpc('track',{p_ev:ev,p_item:String(id),p_ref:'promo:'+FROM}).then(()=>{},()=>{});}catch(_){}}
+
+async function load(){
+  const C=window.MDTH; if(!C||!C.url||!window.supabase)return [];
+  SB=supabase.createClient(C.url,C.anon,{auth:{persistSession:false}});
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const [n,it]=await Promise.all([
+    SB.from('news').select('*').eq('active',true).order('sort'),
+    SB.from('items').select('id,title,price,grades,thumb,status,sort').eq('status','published').order('sort')]);
+  const S=[];
+  ((n&&n.data)||[]).filter(x=>(x.audience==='all'||x.audience===AUD)&&(!x.sims||!x.sims.length||x.sims.includes(FROM))&&(!x.starts||x.starts<=today)&&(!x.ends||x.ends>=today))
+    .forEach(x=>S.push({k:'n',id:x.id,b:x.badge||'โปรร้าน',t:x.title,d:x.body||'',u:safe(x.link),ic:'🎁'}));
+  const items=((it&&it.data)||[]).filter(x=>x.id!==FROM&&(!GRADE||!x.grades||!x.grades.length||x.grades.includes(GRADE)));
+  items.map(x=>(x._r=Math.random()+(Number(x.price)>0?1:0),x)).sort((a,b)=>b._r-a._r).slice(0,5)
+    .forEach(x=>S.push({k:'i',id:x.id,b:Number(x.price)>0?'สินค้าใหม่ในร้าน':'เล่นฟรีที่เว็บเรา',t:x.title,
+      d:Number(x.price)>0?'<span class="pr">'+baht(x.price)+'</span> · ManiDigitalTH':'ManiDigitalTH',raw:true,u:SITE+'#/p/'+encodeURIComponent(x.id),im:img(x.thumb),ic:'⭐'}));
+  return S;
+}
+function draw(S){
+  $('box').innerHTML=S.map((s,i)=>'<a class="s'+(i?'':' on')+'" target="_blank" rel="noopener" data-k="'+s.k+'" data-id="'+esc(s.id)+'" href="'+esc(s.u)+'">'+
+    '<div class="th">'+(s.im?'<img src="'+esc(s.im)+'" alt="">':s.ic)+'</div>'+
+    '<div class="tx"><span class="bd">'+esc(s.b)+'</span><b class="t">'+esc(s.t)+'</b><span class="d">'+(s.raw?s.d:esc(s.d))+'</span></div><span class="go">ดู →</span></a>').join('')+
+    (S.length>1?'<div class="dots">'+S.map((_,i)=>'<i'+(i?'':' class="on"')+'></i>').join('')+'</div>':'');
+  let cur=0,hover=false;const A=[...document.querySelectorAll('.s')],D=[...document.querySelectorAll('.dots i')];
+  document.body.onmouseenter=()=>hover=true;document.body.onmouseleave=()=>hover=false;
+  if(S.length>1)setInterval(()=>{if(hover||document.hidden)return;A[cur].classList.remove('on');D[cur].classList.remove('on');cur=(cur+1)%A.length;A[cur].classList.add('on');D[cur].classList.add('on');},7000);
+  document.addEventListener('click',e=>{const a=e.target.closest('a.s');if(a&&a.dataset.k==='n')track('news',a.dataset.id);});
+}
+load().then(S=>{if(!S.length)return tell(0);draw(S);tell(S.length);}).catch(()=>tell(0));
+</script>
+</body>
+</html>
