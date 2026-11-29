@@ -1,6 +1,6 @@
 # เว็บห้องแล็บวิทย์ ManiDigitalTH
 
-เว็บ: https://ohmaff-lab.github.io/labs/
+เว็บ: https://manidigitalth.com/
 
 ## หลังบ้าน (แก้เองได้บนเว็บ GitHub)
 | อยากทำอะไร | แก้ไฟล์ไหน |
