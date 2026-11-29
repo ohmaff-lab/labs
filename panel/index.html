@@ -48,6 +48,21 @@ a{color:inherit;text-decoration:none}
 .disc{color:var(--muted);font-size:10.5px;margin:8px 2px 0;line-height:1.4}
 .tip{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:7px 8px;font-size:11.5px;margin-bottom:8px;display:none}
 .tip.on{display:block}
+/* แถบแนวนอน (?layout=row) */
+body.row .wrap{padding:8px 10px}
+body.row .ours,body.row .tip,body.row .tabs{display:none!important}
+body.row .hd{margin:0 2px 6px}
+body.row #list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+body.row .item{flex:0 0 148px;flex-direction:column;align-items:stretch;margin:0;padding:6px;scroll-snap-align:start}
+body.row .item .th{width:100%;height:92px;font-size:38px}
+body.row .tx b{font-size:12px}
+body.row .ocard2{flex:0 0 170px;display:flex;flex-direction:column;justify-content:center;background:var(--brand);color:#fff;border-radius:9px;padding:10px;scroll-snap-align:start}
+body.row .ocard2 b{font-size:13px}body.row .ocard2 span{font-size:11px;color:#cbd5e1;margin-top:3px}
+body.row .disc{margin:4px 2px 0;font-size:10px}
+body.row .more{display:none}
+:root.dark{--bg:#0f1730;--ink:#e6ecff;--muted:#93a0c4;--line:#26345e}
+.dark .item{background:#16213f}.dark .item:hover{border-color:#22d3ee}.dark .th{background:#0c1430}
+body.row .hd{display:none}
 </style>
 </head>
 <body>
@@ -67,6 +82,10 @@ a{color:inherit;text-decoration:none}
 const q=new URLSearchParams(location.search);
 const SIM=(q.get('sim')||'circuit').replace(/[^a-z0-9_-]/gi,'');
 const LANG=q.get('lang')==='en'?'en':'th';
+const ROW=q.get('layout')==='row';if(ROW)document.body.classList.add('row');if(q.get('theme')==='dark')document.documentElement.classList.add('dark');
+const GRADE=(q.get('grade')||'').slice(0,12);                       // เช่น ม.3 · ป.5
+const BAND=/^ป\.[1-3]/.test(GRADE)?'ประถมต้น':/^ป\./.test(GRADE)?'ประถมปลาย':/^ม\.[1-3]/.test(GRADE)?'ม.ต้น':/^ม\./.test(GRADE)?'ม.ปลาย':'';
+const QKW=(q.get('kw')||'').split(',').map(w=>w.trim()).filter(Boolean).slice(0,12); // คำค้นของหัวข้อที่เรียน
 const T={
  th:{h3:'🛒 ทดลองต่อด้วยของจริง',sub:'เรียงตามแล็บ',more:'ดูอุปกรณ์ทั้งหมด →',ours:'⭐ จาก ManiDigitalTH',code:'โค้ดลด 20%:',
      disc:'ลิงก์ร้านค้าเป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อคุณซื้อ โดยคุณไม่ต้องจ่ายเพิ่ม',tip:n=>'💡 เยี่ยม! ทำแล็บ '+n+' สำเร็จแล้ว ลองต่อวงจรเดียวกันด้วยของจริงดูไหม?'},
@@ -93,8 +112,21 @@ async function loadDB(){
   RANK=rules.find(r=>r.scope==='items'&&(r.items||[]).includes(SIM))||rules.find(r=>r.scope==='subjects'&&subj&&(r.subjects||[]).includes(subj))||rules.find(r=>r.scope==='all')||{mode:'manual',max:0};
   if(a.error||n.error) return null;
   const kw=((k.data||{}).value||{})[SIM]||[];
-  const items=a.data.filter(x=>(x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w)))&&!(RANK.hidenocomm&&x.commission_pct==null)).map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
-    return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,pct:Number(x.commission_pct||0),amt:Number(x.commission||0),th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
+  // ให้คะแนนความเกี่ยวข้อง: ตรงซิม > ตรงหัวข้อ > ตรงชั้น/ช่วงอายุ > ของทั่วไป · ถ้าไม่มีตัวที่ตรงเลย แสดงของทั่วไปแทน (ไม่ปล่อยว่าง)
+  const words=[...new Set(kw.concat(QKW))];
+  const score=x=>{const k=x.keywords||[],t=String(x.title||'')+' '+String(x.subtitle||'');let sc=0;
+    if(x.sims.includes(SIM))sc+=100;
+    words.forEach(w=>{if(k.includes(w))sc+=12;else if(t.includes(w))sc+=8;});
+    if(GRADE&&(k.includes('ชั้น:'+GRADE)))sc+=6;if(BAND&&k.includes('ชั้น:'+BAND))sc+=5;
+    if(k.includes('ทั่วไป'))sc+=2;else if(x.sims.length>=3)sc+=1;
+    if(BAND&&BAND.startsWith('ม.')&&x.sims.length&&x.sims.every(z=>z==='junior'))sc-=4;  // ของเด็กเล็กไม่ขึ้นให้ ม.ต้น/ม.ปลาย
+    return sc;};
+  let pool=a.data.filter(x=>!(RANK.hidenocomm&&x.commission_pct==null)).map(x=>(x._sc=score(x),x));
+  const exact=pool.filter(x=>x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w)));  // แบบเดิม: ตรงซิม
+  let hit=exact.length?exact:pool.filter(x=>x._sc>0);if(!hit.length)hit=pool.filter(x=>!(BAND.startsWith('ม.')&&x.sims.every(z=>z==='junior')));
+  hit.sort((p,r)=>r._sc-p._sc||(p.sort||0)-(r.sort||0));if(!exact.length)hit=hit.slice(0,ROW?14:10);
+  const items=hit.map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
+    return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,sc:x._sc||0,pct:Number(x.commission_pct||0),amt:Number(x.commission||0),th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
   const ours=n.data.filter(x=>(!x.sims.length||x.sims.includes(SIM))&&x.audience!=='full'&&(!x.starts||x.starts<=today)&&(!x.ends||x.ends>=today)).map(x=>({id:x.id,t:x.title,d:x.body||'',u:x.link||'https://manidigitalth.com/',b:x.badge||''}));
   return {sim:SIM,ours:{th:ours},items};
 }
@@ -114,7 +146,7 @@ function render(hot){
   $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" data-n="'+esc(o.id||'')+'" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code&&LANG!=='th'?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
   const avail=DATA.items.filter(it=>it[LANG]);
   const stores=[...new Set(avail.map(it=>it[LANG].store))];
-  if(stores.length>1){
+  if(stores.length>1&&!ROW){
     if(!STORE||!stores.includes(STORE)){let sv=null;try{sv=localStorage.getItem('mdth-store')}catch(e){}STORE=stores.includes(sv)?sv:stores[Math.floor(Math.random()*stores.length)];}
     $('tabs').innerHTML=stores.map(x=>'<button class="'+esc(x)+(x===STORE?' on'+(AUTO&&!HOVER?' run':''):'')+'" data-s="'+esc(x)+'">'+esc(x)+'<span class="bar"></span></button>').join('');
     $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{AUTO=false;clearTimeout(ROT);STORE=b.dataset.s;try{localStorage.setItem('mdth-store',STORE)}catch(e){}render(false);});
@@ -124,13 +156,14 @@ function render(hot){
     if(m==='pct')return (b.pct||0)-(a.pct||0)||(b.amt||0)-(a.amt||0);
     if(m==='amount')return (b.amt||0)-(a.amt||0)||(b.pct||0)-(a.pct||0);
     if(m==='promo')return ((b.promo?1:0)-(a.promo?1:0))||(b.amt||0)-(a.amt||0);
-    return ((b.promo?2:0)+(b.labs.includes(LAB)?1:0))-((a.promo?2:0)+(a.labs.includes(LAB)?1:0))||(a.sort||0)-(b.sort||0);});
+    return ((b.sc>=100?4:0)+(b.promo?2:0)+(b.labs.includes(LAB)?1:0))-((a.sc>=100?4:0)+(a.promo?2:0)+(a.labs.includes(LAB)?1:0))||((a.sc<100&&b.sc<100)?(b.sc||0)-(a.sc||0):0)||(a.sort||0)-(b.sort||0);});
   const shown=RANK.max>0?items.slice(0,RANK.max):items;
   $('list').innerHTML=shown.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
     const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\''+it.ic+'\'))">':esc(it.ic);
     return '<a class="item'+(h?' hot':'')+(it.tier==='pro'?' pro':'')+'" target="_blank" rel="sponsored noopener" data-a="'+esc(it.k)+'" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx">'+(it.promo?'<span class="badge">'+esc(it.promo)+'</span>':'')+'<b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
+  if(ROW)$('list').insertAdjacentHTML('beforeend',O.map(o=>'<a class="ocard2" data-n="'+esc(o.id||'')+'" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join(''));
 }
-$('h3').textContent=T.h3;$('sub').textContent=T.sub;$('more').textContent=T.more;$('disc').textContent=T.disc;
+$('h3').textContent=q.get('from')==='quiz'?(LANG==='th'?'🛒 ของแนะนำสำหรับบทเรียนนี้':'🛒 Picks for this lesson'):T.h3;$('sub').textContent=ROW?'':T.sub;$('more').textContent=T.more;$('disc').textContent=T.disc;
 $('more').href='../kits/?sim='+SIM+'&lang='+LANG;
 loadDB().catch(()=>null).then(db=>db&&db.items.length?db:fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json())).then(d=>{DATA=d;render(false);
   try{parent.postMessage({mdth:'ready'},'*')}catch(e){}
