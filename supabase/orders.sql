@@ -51,3 +51,5 @@ grant execute on function public.sales_stats(int) to authenticated;
 
 alter table public.orders add column if not exists slip_ref text;
 create index if not exists orders_slip_ref_idx on public.orders(slip_ref);
+
+alter table public.orders add column if not exists opn_charge text;

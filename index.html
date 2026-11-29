@@ -510,6 +510,7 @@ async function orderPage(code,k){
   $('view').innerHTML='<div class="in" style="max-width:640px"><p style="padding:40px 0">กำลังโหลดคำสั่งซื้อ…</p></div>';
   const r=await shopApi({action:'order_status',code,secret:k});
   if(!r.ok){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ไม่พบคำสั่งซื้อ</b>ตรวจสอบลิงก์อีกครั้ง</div></div>'; return; }
+  if(r.opn&&r.order.status==='pending'&&!orderPage.checked){orderPage.checked=code;const c=await shopApi({action:'opn_check',code,secret:k});if(c.ok&&c.status==='paid')return orderPage(code,k);}
   const o=r.order,pay=r.pay,st=o.status;
   const list=o.items.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.title)}</span><span>${baht(i.price)}</span></div>`).join('');
   let body='';
@@ -523,6 +524,10 @@ async function orderPage(code,k){
       <div style="font-weight:600">พร้อมเพย์ · ${esc(pay.account_name||'')}</div>
       <p class="note">สแกนด้วยแอปธนาคารใดก็ได้ ยอดเงินกรอกให้แล้ว · <b>กรุณาโอนยอดนี้ตรงทุกสตางค์</b></p>
       <a class="btn" id="qrsave" download="ManiDigitalTH-${esc(o.code)}.png">บันทึกรูป QR</a></div>
+    ${r.opn?`<div class="pbuy" style="margin-top:14px"><h3 style="margin:0">หรือจ่ายแบบอื่น <small class="note">ยืนยันอัตโนมัติทันที</small></h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="opcard">💳 บัตรเครดิต / เดบิต</button><button class="btn" id="oppp">พร้อมเพย์ (ไม่ต้องแนบสลิป)</button></div>
+      <div id="opbox"></div><div class="err" id="operr" style="color:#b91c1c;font-size:14px"></div>
+      <p class="note">ชำระผ่าน Opn Payments (Omise) · ยอด ${baht(o.total)} · เลขบัตรไม่ผ่านเว็บไซต์ของเรา</p></div>`:''}
     <div class="pbuy" style="margin-top:14px"><h3 style="margin:0">โอนแล้ว? แนบสลิป</h3>
       <input type="file" id="slip" accept="image/*" style="font-size:15px">
       <div class="err" id="serr" style="color:#b91c1c;font-size:14px"></div>
@@ -534,6 +539,17 @@ async function orderPage(code,k){
   if(st==='pending'){
     const payload=ppPayload(pay.promptpay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
     try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){}
+    if(r.opn){
+      const err=m=>{$('operr').textContent=m||'';};
+      $('opcard').onclick=()=>{err();const go=()=>{OmiseCard.configure({publicKey:CFG.opn});OmiseCard.open({amount:Math.round(o.total*100),currency:'THB',frameLabel:'ManiDigitalTH',submitLabel:'ชำระเงิน',locale:'th',defaultPaymentMethod:'credit_card',
+        onCreateTokenSuccess:async tok=>{$('opbox').innerHTML='<p class="note">กำลังตัดบัตร…</p>';const x=await shopApi({action:'opn_card',code:o.code,secret:k,token:tok});
+          if(x.ok&&x.status==='paid')return orderPage(code,k); if(x.ok&&x.status==='redirect'){location.href=x.url;return;} $('opbox').innerHTML='';err('ชำระไม่สำเร็จ: '+(x.message||x.error||''));}});};
+        if(window.OmiseCard)go();else{const sc=document.createElement('script');sc.src='https://cdn.omise.co/omise.js';sc.onload=go;sc.onerror=()=>err('โหลดระบบบัตรไม่สำเร็จ');document.head.appendChild(sc);}};
+      $('oppp').onclick=async()=>{err();$('oppp').disabled=true;$('opbox').innerHTML='<p class="note">กำลังสร้าง QR…</p>';const x=await shopApi({action:'opn_promptpay',code:o.code,secret:k});$('oppp').disabled=false;
+        if(!x.ok||!x.qr){$('opbox').innerHTML='';return err('สร้าง QR ไม่สำเร็จ: '+(x.message||x.error||''));}
+        $('opbox').innerHTML=`<div style="text-align:center"><img src="${esc(x.qr)}" alt="QR พร้อมเพย์" style="width:240px;max-width:80vw;border:1px solid var(--line);border-radius:12px;background:#fff"><p class="note">สแกนจ่าย ${baht(x.amount)} · ไม่ต้องแนบสลิป หน้านี้จะเปลี่ยนเองเมื่อชำระสำเร็จ</p></div>`;
+        const tick=async()=>{if(parse().path!=='order/'+code)return;const c=await shopApi({action:'opn_check',code,secret:k});if(c.ok&&c.status==='paid')return orderPage(code,k);setTimeout(tick,4000);};setTimeout(tick,4000);};
+    }
     let data=null;
     $('slip').onchange=()=>{const f=$('slip').files[0];$('serr').textContent='';data=null;$('sgo').disabled=true;if(!f)return;
       const img=new Image();img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',.9);$('sgo').disabled=false;URL.revokeObjectURL(img.src);};

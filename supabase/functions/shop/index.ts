@@ -10,6 +10,13 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
 const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || "";
 const SLIPKEY = Deno.env.get("EASYSLIP_API_KEY") || "";
+const OPN = Deno.env.get("OPN_SECRET_KEY") || "";
+async function opn(path: string, body?: Record<string, unknown>) {
+  const r = await fetch("https://api.omise.co" + path, { method: body ? "POST" : "GET", headers: { Authorization: "Basic " + btoa(OPN + ":"), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok || j.object === "error") throw new Error("Opn: " + (j.message || r.status));
+  return j;
+}
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -41,13 +48,13 @@ async function isAdmin(req: Request) {
 }
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
-async function markPaid(o: any, how: string, ref?: string) {
+async function markPaid(o: any, how: string, ref?: string, paid?: number) {
   const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
   const list = (o.items as any[]).map((i) => `<li>${esc(i.title)} — ${baht(i.price)}</li>`).join("");
   try {
     await mail(o.email, `ชำระเงินสำเร็จ: คำสั่งซื้อ ${o.code} — ManiDigitalTH`,
-      `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p><p>ได้รับชำระเงิน <b>${baht(o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p><ul>${list}</ul>
+      `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p><p>ได้รับชำระเงิน <b>${baht(paid ?? o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p><ul>${list}</ul>
        <p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>
        <p style="font-size:13px;color:#555">ลิงก์นี้ใช้ดาวน์โหลดซ้ำได้ เก็บอีเมลนี้ไว้ · ใบเสร็จ/ใบกำกับภาษี ตอบกลับอีเมลนี้พร้อมชื่อ-ที่อยู่-เลขผู้เสียภาษี</p>`);
   } catch (_) { /* ลูกค้ายังดาวน์โหลดจากหน้าเว็บได้ */ }
@@ -106,7 +113,7 @@ Deno.serve(async (req) => {
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
-    return json({ ok: true, order: o, pay: { promptpay: pay.promptpay, account_name: pay.account_name || "", note: pay.note || "" }, auto: !!SLIPKEY });
+    return json({ ok: true, order: o, pay: { promptpay: pay.promptpay, account_name: pay.account_name || "", note: pay.note || "" }, auto: !!SLIPKEY, opn: !!OPN });
   }
 
   if (a === "order_status") {
@@ -114,7 +121,7 @@ Deno.serve(async (req) => {
     const { data: o } = await db.from("orders").select("code,status,amount,total,items,created_at,dl_token,note").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
     if (!o) return json({ ok: false, error: "not_found" }, 404);
     const pay = await settings();
-    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined }, pay: { promptpay: pay.promptpay, account_name: pay.account_name || "", note: pay.note || "" }, auto: !!SLIPKEY });
+    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined }, pay: { promptpay: pay.promptpay, account_name: pay.account_name || "", note: pay.note || "" }, auto: !!SLIPKEY, opn: !!OPN });
   }
 
   if (a === "upload_slip") {
@@ -137,6 +144,51 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: "review" });
   }
 
+  // ---------- Opn (บัตร / พร้อมเพย์อัตโนมัติ) ----------
+  if (a === "opn_card" || a === "opn_promptpay" || a === "opn_check") {
+    if (!OPN) return json({ ok: false, error: "opn_off" }, 503);
+    if (!isUuid(b.secret)) return json({ ok: false }, 400);
+    const { data: o } = await db.from("orders").select("*").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
+    if (!o) return json({ ok: false, error: "not_found" }, 404);
+    if (o.status === "paid") return json({ ok: true, status: "paid" });
+    const satang = Math.round(Number(o.total) * 100);
+    const ret = `${SITE}/#/order/${o.code}?k=${o.secret}`;
+    try {
+      if (a === "opn_check") {
+        if (!o.opn_charge) return json({ ok: true, status: o.status });
+        const c = await opn("/charges/" + o.opn_charge);
+        if (c.paid && c.status === "successful") { await markPaid(o, "ชำระผ่าน Opn (" + (c.card ? "บัตร" : "พร้อมเพย์") + ")", c.id, c.amount / 100); return json({ ok: true, status: "paid" }); }
+        return json({ ok: true, status: o.status, opn: c.status });
+      }
+      if (a === "opn_card") {
+        if (!/^tokn_/.test(String(b.token || ""))) return json({ ok: false, error: "token" }, 400);
+        const c = await opn("/charges", { amount: satang, currency: "thb", card: b.token, return_uri: ret, description: "ManiDigitalTH " + o.code, metadata: { order_code: o.code } });
+        await db.from("orders").update({ opn_charge: c.id }).eq("id", o.id);
+        if (c.paid && c.status === "successful") { await markPaid(o, "ชำระผ่าน Opn (บัตร)", c.id, c.amount / 100); return json({ ok: true, status: "paid" }); }
+        if (c.authorize_uri && c.status === "pending") return json({ ok: true, status: "redirect", url: c.authorize_uri });
+        return json({ ok: false, error: "card_failed", message: c.failure_message || c.failure_code || "ชำระไม่สำเร็จ" }, 402);
+      }
+      // opn_promptpay
+      const src = await opn("/sources", { type: "promptpay", amount: satang, currency: "thb" });
+      const c = await opn("/charges", { amount: satang, currency: "thb", source: src.id, return_uri: ret, description: "ManiDigitalTH " + o.code, metadata: { order_code: o.code } });
+      await db.from("orders").update({ opn_charge: c.id }).eq("id", o.id);
+      return json({ ok: true, status: "pending", qr: c.source?.scannable_code?.image?.download_uri || null, amount: satang / 100 });
+    } catch (e) { return json({ ok: false, error: "opn", message: String(e).slice(0, 160) }, 502); }
+  }
+
+  // Webhook จาก Opn (ตั้ง URL ใน Opn Dashboard → Webhooks)
+  if (b.object === "event" && String(b.key || "").startsWith("charge.") && OPN) {
+    try {
+      const c = await opn("/charges/" + String(b.data?.id || "")); // ดึงจาก Opn ตรงเพื่อยืนยัน
+      const code = c.metadata?.order_code;
+      if (code && c.paid && c.status === "successful") {
+        const { data: o } = await db.from("orders").select("*").eq("code", code).maybeSingle();
+        if (o && o.status !== "paid") await markPaid(o, "ชำระผ่าน Opn (" + (c.card ? "บัตร" : "พร้อมเพย์") + ")", c.id, c.amount / 100);
+      }
+    } catch (_) {}
+    return json({ ok: true });
+  }
+
   if (a === "download") {
     if (!isUuid(b.t)) return json({ ok: false }, 400);
     const { data: o } = await db.from("orders").select("code,status,items").eq("dl_token", b.t).maybeSingle();
@@ -154,7 +206,7 @@ Deno.serve(async (req) => {
 
   // ---------- ผู้ดูแล ----------
   if (!(await isAdmin(req))) return json({ ok: false, error: "forbidden" }, 403);
-  if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO });
+  if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO, opn: !!OPN });
   const { data: o } = await db.from("orders").select("*").eq("id", String(b.id || "")).maybeSingle();
   if (!o) return json({ ok: false, error: "not_found" }, 404);
   if (a === "approve") { await markPaid(o, "ผู้ดูแลอนุมัติ"); return json({ ok: true }); }
