@@ -91,7 +91,7 @@ function schedule(stores){
 function render(hot){
   if(!DATA)return;
   const O=DATA.ours[LANG]||[];
-  $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
+  $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code&&LANG!=='th'?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
   const avail=DATA.items.filter(it=>it[LANG]);
   const stores=[...new Set(avail.map(it=>it[LANG].store))];
   if(stores.length>1){

@@ -435,7 +435,7 @@ function renderPanel(){ let h='';
     <div class="row"><button id="pRod" class="chip ${S.rod?'sel':''}">⚡ Lightning rod on skyscraper</button></div>
     <div class="row"><button id="pStorm" style="font-weight:700">⟲ Restart storm</button></div>
     <div class="ctl"><label>Strike log</label><table style="width:100%;border-collapse:collapse;font-size:12.5px;font-family:Consolas,monospace"><tr style="background:#0f172a;color:#fff"><th>#</th><th>time (s)</th><th>hit</th></tr>${storm.hist.slice(-6).map((s,i)=>`<tr><td>${storm.hist.length-Math.min(6,storm.hist.length)+i+1}</td><td>${s.t}</td><td>${s.who}</td></tr>`).join('')}</table></div>`; }
-  panel.innerHTML=h+`<div class="tip">💡 ${HELP[S.scene]}</div><div class="tip" style="border-color:#f59e0b;background:#fffbeb">⭐ <b>ฉบับฟรี</b> · <b>Static Lab</b> ตัวเต็มเพิ่ม กฎของคูลอมบ์ ดูดเศษกระดาษ ดัดสายน้ำ ลูกโป่งติดผนัง อิเล็กโทรสโคปแผ่นทอง และฟ้าผ่า พร้อมใบงาน 10 แล็บและเฉลย ที่ <b>payhip.com/b/aBlKp</b></div>`;
+  panel.innerHTML=h+`<div class="tip">💡 ${HELP[S.scene]}</div><div class="tip" style="border-color:#f59e0b;background:#fffbeb">⭐ <b>ฉบับฟรี</b> · <b>Static Lab</b> ตัวเต็มเพิ่ม กฎของคูลอมบ์ ดูดเศษกระดาษ ดัดสายน้ำ ลูกโป่งติดผนัง อิเล็กโทรสโคปแผ่นทอง และฟ้าผ่า พร้อมใบงาน 10 แล็บและเฉลย — เร็ว ๆ นี้ที่ <b>manidigitalth.com</b></div>`;
   panel.querySelectorAll('input[type=range]').forEach(el=>{ el.oninput=()=>{ S[el.id]=+el.value; const u=$('#'+el.id+'v'); u.textContent=el.value+u.textContent.replace(/^[-\d.]+/,''); if(el.id==='iq'&&S.stuck&&!sticks()){ S.stuck=false; S.falling=true; } if(S.scene==='storm') resetStorm(); if(S.scene==='coulomb') renderPanelSoon(); Shell.autosave(); }; });
   panel.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ S[b.dataset.k]=b.dataset.v; if(b.dataset.k!=='target'){ S.qo=0; S.qc=0; S.strokes=0; } else { S.bx=620; S.by=300; S.stuck=false; } renderPanel(); Shell.autosave(); });
   panel.querySelectorAll('[data-obj]').forEach(b=>b.onclick=()=>{ S.objs[b.dataset.obj]=!S.objs[b.dataset.obj]; resetStorm(); renderPanel(); });
@@ -483,7 +483,7 @@ requestAnimationFrame(frame);
 </script>
 
 <script>(function(){
-var SITE="https://manidigitalth.com", SIM="static", FB="<a href=\"https://payhip.com/b/aBlKp\" target=\"_blank\" rel=\"noopener\"><b>⭐ Static Lab ตัวเต็ม</b><span>ไฟฟ้าสถิต · ตัวอย่างครบ + ใบงานพร้อมเฉลย</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>";
+var SITE="https://manidigitalth.com", SIM="static", FB="<a href=\"https://manidigitalth.com/#/p/static\" target=\"_blank\" rel=\"noopener\"><b>⭐ Static Lab ตัวเต็ม</b><span>ไฟฟ้าสถิต · ตัวอย่างครบ + ใบงานพร้อมเฉลย</span></a><p>โค้ดลด 20%: <b>SCIENCE20</b></p><p>🔌 เชื่อมต่ออินเทอร์เน็ตเพื่อดูอุปกรณ์ทดลองจริงที่แนะนำ</p>";
 var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog');
 var tm=null,done=false;
 function load(){shop.classList.remove('ok'); fb.innerHTML=FB; if(!navigator.onLine)return; clearTimeout(tm);
