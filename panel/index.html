@@ -60,6 +60,8 @@ a{color:inherit;text-decoration:none}
   <a class="more" id="more" target="_blank" rel="noopener"></a>
   <p class="disc" id="disc"></p>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
 <script>
 (()=>{
 const q=new URLSearchParams(location.search);
@@ -75,8 +77,23 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=u=>/^https:\/\//.test(u)?u:'#';
 let DATA=null,LAB=1,STORE=null,AUTO=true,HOVER=false,ROT=null;const ROT_MS=30000;
-function sub(u,pos){ // tag clicks by sim+position where the store supports it (filled in when real affiliate links arrive)
+function sub(u,pos){ // แยกยอดตามซิมในรายงาน Shopee
+  if(/^https:\/\/shope\.ee\//.test(u)&&!/[?&]sub_id=/.test(u)) return u+'&sub_id='+SIM;
   return u;
+}
+let SB=null;
+function track(ev,id){try{if(SB&&location.protocol==='https:')SB.rpc('track',{p_ev:ev,p_item:String(id),p_ref:SIM}).then(()=>{},()=>{});}catch(e){}}
+async function loadDB(){
+  const C=window.MDTH; if(LANG!=='th'||!C||!C.url||!window.supabase) return null;
+  SB=supabase.createClient(C.url,C.anon,{auth:{persistSession:false}});
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const [a,n,k]=await Promise.all([SB.from('aff_items').select('*').eq('hidden',false),SB.from('news').select('*').eq('active',true).order('sort'),SB.from('settings').select('value').eq('key','sim_keywords').maybeSingle()]);
+  if(a.error||n.error) return null;
+  const kw=((k.data||{}).value||{})[SIM]||[];
+  const items=a.data.filter(x=>x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w))).map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
+    return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
+  const ours=n.data.filter(x=>(!x.sims.length||x.sims.includes(SIM))&&x.audience!=='full'&&(!x.starts||x.starts<=today)&&(!x.ends||x.ends>=today)).map(x=>({id:x.id,t:x.title,d:x.body||'',u:x.link||'https://manidigitalth.com/',b:x.badge||''}));
+  return {sim:SIM,ours:{th:ours},items};
 }
 function schedule(stores){
   clearTimeout(ROT);
@@ -91,7 +108,7 @@ function schedule(stores){
 function render(hot){
   if(!DATA)return;
   const O=DATA.ours[LANG]||[];
-  $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code&&LANG!=='th'?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
+  $('ours').innerHTML='<h4>'+esc(T.ours)+'</h4>'+O.map(o=>'<a class="ocard" data-n="'+esc(o.id||'')+'" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join('')+(DATA.ours.code&&LANG!=='th'?'<div class="code">'+esc(T.code)+' <b>'+esc(DATA.ours.code)+'</b></div>':'');
   const avail=DATA.items.filter(it=>it[LANG]);
   const stores=[...new Set(avail.map(it=>it[LANG].store))];
   if(stores.length>1){
@@ -100,16 +117,17 @@ function render(hot){
     $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{AUTO=false;clearTimeout(ROT);STORE=b.dataset.s;try{localStorage.setItem('mdth-store',STORE)}catch(e){}render(false);});
     schedule(stores);
   } else { STORE=null; $('tabs').innerHTML=''; }
-  const items=avail.filter(it=>!STORE||it[LANG].store===STORE).sort((a,b)=>(b.labs.includes(LAB)?1:0)-(a.labs.includes(LAB)?1:0));
+  const items=avail.filter(it=>!STORE||it[LANG].store===STORE).sort((a,b)=>((b.pin?4:0)+(b.promo?2:0)+(b.labs.includes(LAB)?1:0))-((a.pin?4:0)+(a.promo?2:0)+(a.labs.includes(LAB)?1:0))||(a.sort||0)-(b.sort||0));
   $('list').innerHTML=items.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
     const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\''+it.ic+'\'))">':esc(it.ic);
-    return '<a class="item'+(h?' hot':'')+(it.tier==='pro'?' pro':'')+'" target="_blank" rel="sponsored noopener" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx"><b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
+    return '<a class="item'+(h?' hot':'')+(it.tier==='pro'?' pro':'')+'" target="_blank" rel="sponsored noopener" data-a="'+esc(it.k)+'" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx">'+(it.promo?'<span class="badge">'+esc(it.promo)+'</span>':'')+'<b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
 }
 $('h3').textContent=T.h3;$('sub').textContent=T.sub;$('more').textContent=T.more;$('disc').textContent=T.disc;
 $('more').href='../kits/?sim='+SIM+'&lang='+LANG;
-fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{DATA=d;render(false);
+loadDB().catch(()=>null).then(db=>db&&db.items.length?db:fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json())).then(d=>{DATA=d;render(false);
   try{parent.postMessage({mdth:'ready'},'*')}catch(e){}
 }).catch(()=>{try{parent.postMessage({mdth:'fail'},'*')}catch(e){}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-a],a[data-n]');if(!a)return;if(a.dataset.a)track('aff',a.dataset.a);else if(a.dataset.n)track('news',a.dataset.n);});
 document.documentElement.style.setProperty('--rot',(ROT_MS/1000)+'s');
 document.documentElement.addEventListener('mouseenter',()=>{HOVER=true;clearTimeout(ROT);document.querySelectorAll('.tabs button.run').forEach(b=>b.classList.remove('run'));});
 document.documentElement.addEventListener('mouseleave',()=>{HOVER=false;if(AUTO)render(false);});
