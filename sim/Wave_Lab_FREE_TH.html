@@ -373,10 +373,12 @@ setMini(saved===null?(window.innerWidth<1280&&window.innerWidth>820):saved==='1'
 window.addEventListener('online',function(){if(!done)load();});
 load();
 })();</script>
-<script>/* นับคนกำลังเล่น (ไม่ระบุตัวตน) เฉพาะเมื่อเปิดจากเว็บ */(function(){if(location.protocol!=='https:')return;
-var sim='wave',sid;try{sid=sessionStorage.getItem('mdth-sid');if(!sid){sid=Math.random().toString(36).slice(2,12);sessionStorage.setItem('mdth-sid',sid);}}catch(_){sid=Math.random().toString(36).slice(2,12);}
-fetch(new URL('../data/catalog.json',location.href),{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){var F=d.site&&d.site.form;if(!/^https:\/\/script\.google\.com\//.test(F||''))return;
-function ping(){if(document.hidden)return;try{navigator.sendBeacon(F,new URLSearchParams({ev:'hb',sim:sim,sid:sid}));}catch(_){}}
-ping();setInterval(ping,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ping();});}).catch(function(){});})();</script>
+<script>/* นับคนกำลังเล่นแบบเรียลไทม์ (ไม่ระบุตัวตน) เฉพาะเมื่อเปิดจากเว็บ */(function(){if(location.protocol!=='https:')return;
+var sim='wave';function js(u,cb){var s=document.createElement('script');s.src=u;s.onload=cb;document.head.appendChild(s);}
+js(new URL('../config.js',location.href).href,function(){var C=window.MDTH;if(!C||!C.url)return;
+js('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js',function(){try{
+var sb=supabase.createClient(C.url,C.anon,{auth:{persistSession:false}});var ch=sb.channel('live',{config:{presence:{key:Math.random().toString(36).slice(2,12)}}});
+ch.subscribe(function(st){if(st==='SUBSCRIBED'&&!document.hidden)ch.track({sim:sim});});
+document.addEventListener('visibilitychange',function(){if(document.hidden)ch.untrack();else ch.track({sim:sim});});}catch(_){}});});})();</script>
 </body>
 </html>

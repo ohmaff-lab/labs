@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>หลังบ้าน · ห้องแล็บวิทย์</title>
+<style>
+:root{--ink:#1d2433;--muted:#5f6878;--line:#e3e6ea;--green:#5fd6a0;--green-ink:#0b3b27}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:var(--ink);font:15px/1.6 "Noto Sans Thai","Leelawadee UI",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;max-width:420px;width:100%}
+h1{margin:0 0 4px;font-size:21px}p{margin:0 0 14px;color:var(--muted);font-size:14px}
+input{width:100%;border:1px solid #c5cbd3;border-radius:10px;padding:10px 12px;font:inherit}
+button,a.b{display:block;width:100%;margin-top:12px;border:0;border-radius:999px;padding:10px;font:600 15px inherit;background:var(--green);color:var(--green-ink);cursor:pointer;text-align:center;text-decoration:none}
+.sec{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.err{color:#b91c1c;font-size:13.5px;min-height:1em;margin-top:6px}
+</style></head><body>
+<div class="box">
+  <h1>🔬 หลังบ้าน ห้องแล็บวิทย์</h1>
+  <div id="ask"><p>วางรหัสหลังบ้าน (ส่วนท้ายของลิงก์หลังบ้าน หลัง <b>admin=</b>) ครั้งแรกครั้งเดียว เครื่องนี้จะจำไว้</p>
+    <input id="k" placeholder="รหัสหลังบ้าน 32 ตัว" autocomplete="off"><div class="err" id="e"></div>
+    <button id="go">เข้าหลังบ้าน</button></div>
+  <div id="ready" hidden><p>เครื่องนี้จำรหัสไว้แล้ว</p><a class="b" id="open">เปิดหลังบ้าน</a><button class="sec" id="forget">ลืมรหัสในเครื่องนี้</button></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i);}, K='mdth-admin';
+function key(){try{return localStorage.getItem(K)||'';}catch(_){return '';}}
+function url(k,f){return f+'?admin='+encodeURIComponent(k);}
+fetch('../data/catalog.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){
+  var F=(d.site||{}).form||''; if(!/^https:\/\/script\.google\.com\//.test(F)){ $('e').textContent='ยังไม่ได้ตั้งค่าระบบหลังบ้าน'; return; }
+  function show(){ var k=key(); $('ask').hidden=!!k; $('ready').hidden=!k; if(k) $('open').href=url(k,F); }
+  // ใส่รหัสมาแบบ #รหัส ก็ได้ (ไม่ถูกส่งไปที่เซิร์ฟเวอร์)
+  var h=location.hash.slice(1); if(/^[0-9a-f]{32}$/i.test(h)){ try{localStorage.setItem(K,h);}catch(_){} history.replaceState(null,'',location.pathname); }
+  $('go').onclick=function(){ var v=$('k').value.trim(); var m=v.match(/admin=([0-9a-f]{32})/i); if(m) v=m[1];
+    if(!/^[0-9a-f]{32}$/i.test(v)){ $('e').textContent='รหัสไม่ถูกต้อง (ต้องเป็นตัวอักษร/ตัวเลข 32 ตัว หรือวางทั้งลิงก์ก็ได้)'; return; }
+    try{localStorage.setItem(K,v);}catch(_){} location.href=url(v,F); };
+  $('forget').onclick=function(){ try{localStorage.removeItem(K);}catch(_){} show(); };
+  show(); if(key()) location.href=url(key(),F);
+});
+})();
+</script></body></html>
