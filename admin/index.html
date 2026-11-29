@@ -141,7 +141,7 @@ function loginView(){
     <p class="msg" id="lm">ระบบจะส่งลิงก์ไปที่อีเมล กดลิงก์แล้วจะเข้าหลังบ้านได้ทันที ไม่ต้องจำรหัสผ่าน</p></div></div>`;
   $('send').onclick=async()=>{ const em=$('em').value.trim(); if(!/^\S+@\S+\.\S+$/.test(em)){$('lm').textContent='กรุณากรอกอีเมลให้ถูกต้อง';$('lm').className='msg err';return;}
     $('send').disabled=true; $('send').textContent='กำลังส่ง…';
-    const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+'/admin/',shouldCreateUser:true}});
+    const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+'/admin/',shouldCreateUser:false}});
     $('send').disabled=false; $('send').textContent='ส่งลิงก์เข้าสู่ระบบทางอีเมล';
     if(error){$('lm').textContent='ส่งไม่สำเร็จ: '+error.message;$('lm').className='msg err';}
     else{$('lm').textContent='ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้';$('lm').className='msg';} };
