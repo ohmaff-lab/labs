@@ -261,13 +261,13 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
       <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="ck"><input type="checkbox" id="fc"> ยินยอมรับข่าวสื่อใหม่และโปรโมชันทางอีเมล (ยกเลิกได้ทุกเมื่อจากลิงก์ในอีเมล)</label>
       <div class="err" id="ferr"></div>
-      <button class="btn pri" type="submit" id="fs">📧 ส่งลิงก์ดาวน์โหลด</button>
+      <button class="btn pri" type="submit" id="fs">📧 ส่งลิงก์ดาวน์โหลดทางอีเมล</button>
       <p class="fine">เราใช้อีเมลเพื่อส่งไฟล์และข่าวสาร (ถ้ายินยอม) เท่านั้น ไม่ขายหรือส่งต่อให้ผู้อื่น</p>
     </form>
   </div>
   <div id="dldone" hidden>
-    <h3>ส่งลิงก์ไปที่อีเมลแล้ว ✓</h3><p class="sub">ถ้าไม่เห็นในกล่องจดหมาย ลองดูในโฟลเดอร์สแปมหรือโปรโมชัน หรือดาวน์โหลดได้เลยตอนนี้</p>
-    <a class="btn pri" id="dlnow" download>⬇ ดาวน์โหลดตอนนี้</a>
+    <h3>ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว 📧</h3><p class="sub">เปิดอีเมล <b id="dlem"></b> แล้วกดปุ่ม “ดาวน์โหลด” ในอีเมล (ถ้าไม่เห็น ลองดูในโฟลเดอร์สแปมหรือโปรโมชัน อาจใช้เวลา 1–2 นาที)</p>
+    <p class="fine">ระหว่างรอ กด “▶ เล่นออนไลน์” ใช้งานบนเว็บได้ทันที · ถ้ากรอกอีเมลผิด <a href="#" id="dlagain" style="color:var(--link)">กรอกใหม่</a></p>
   </div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -475,14 +475,17 @@ function openDl(x){ if(!x)return; if(!/^https:\/\/script\.google\.com\//.test(FO
   const v=LS.get('mdth-lead',{}); if(v.e)$('fe').value=v.e; if(v.n)$('fn').value=v.n;
   $('dl').classList.add('on'); setTimeout(()=>$('fe').focus(),50); }
 const closeDl=()=>$('dl').classList.remove('on');
-$('dlx').onclick=closeDl; $('dl').addEventListener('click',e=>{if(e.target.id==='dl')closeDl();});
+$('dlx').onclick=closeDl; $('dl').addEventListener('click',e=>{if(e.target.id==='dl')closeDl(); if(e.target.id==='dlagain'){e.preventDefault();$('dldone').hidden=true;$('dlform').hidden=false;$('fe').focus();}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeDl();$('cartO').classList.remove('on');}});
 $('f').addEventListener('submit',e=>{ e.preventDefault(); const em=$('fe').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ $('ferr').textContent='กรุณากรอกอีเมลให้ถูกต้อง'; return; }
+  const dom=em.split('@')[1].toLowerCase(), TYPO={'gmail.co':'gmail.com','gmial.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmail.con':'gmail.com','hotmail.co':'hotmail.com','hotmal.com':'hotmail.com','yahoo.co':'yahoo.com','outlook.co':'outlook.com'};
+  if(TYPO[dom]){ $('ferr').textContent='หมายถึง @'+TYPO[dom]+' หรือเปล่า? ตรวจอีเมลอีกครั้ง'; return; }
+  if(/^(test|example|mailinator|tempmail|10minutemail|guerrillamail|yopmail)\./.test(dom)||/^(test|aaa+|abc|asdf|qwe)/.test(em.split('@')[0])&&em.length<14){ $('ferr').textContent='กรุณาใช้อีเมลจริง ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลนี้'; return; }
   $('fs').disabled=true; $('fs').textContent='กำลังส่ง…';
   const body=new URLSearchParams({email:em,name:$('fn').value.trim(),consent:$('fc').checked?'yes':'no',sim:CUR.id,file:fname(CUR),website:$('f').website.value});
   LS.set('mdth-lead',{e:em,n:$('fn').value.trim()});
-  const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlnow').href=rel(CUR.file); $('dlnow').setAttribute('download',fname(CUR)); $('dlform').hidden=true; $('dldone').hidden=false; };
+  const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlem').textContent=em; $('dlform').hidden=true; $('dldone').hidden=false; };
   if(SB) SB.rpc('add_lead',{p_email:em,p_name:$('fn').value.trim(),p_item:CUR.id,p_consent:$('fc').checked}).then(()=>{},()=>{});
   track('dl',CUR.id);
   fetch(FORM,{method:'POST',mode:'no-cors',body}).then(done,done);
