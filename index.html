@@ -470,7 +470,7 @@ $('checkout').onclick=()=>{$('payNote').hidden=false;};
 let CUR=null;
 const fname=x=>(x.file||'').split('/').pop();
 function direct(x){track('dl',x.id);const a=document.createElement('a');a.href=rel(x.file);a.download=fname(x);document.body.append(a);a.click();a.remove();}
-function openDl(x){ if(!x)return; if(!/^https:\/\/script\.google\.com\//.test(FORM)){direct(x);return;}
+function openDl(x){ if(!x)return; if(!CFG.url&&!/^https:\/\/script\.google\.com\//.test(FORM)){direct(x);return;}
   CUR=x; $('dlsim').textContent=x.title; $('dlform').hidden=false; $('dldone').hidden=true; $('ferr').textContent='';
   const v=LS.get('mdth-lead',{}); if(v.e)$('fe').value=v.e; if(v.n)$('fn').value=v.n;
   $('dl').classList.add('on'); setTimeout(()=>$('fe').focus(),50); }
@@ -486,9 +486,13 @@ $('f').addEventListener('submit',e=>{ e.preventDefault(); const em=$('fe').value
   const body=new URLSearchParams({email:em,name:$('fn').value.trim(),consent:$('fc').checked?'yes':'no',sim:CUR.id,file:fname(CUR),website:$('f').website.value});
   LS.set('mdth-lead',{e:em,n:$('fn').value.trim()});
   const done=()=>{ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลด'; $('dlem').textContent=em; $('dlform').hidden=true; $('dldone').hidden=false; };
-  if(SB) SB.rpc('add_lead',{p_email:em,p_name:$('fn').value.trim(),p_item:CUR.id,p_consent:$('fc').checked}).then(()=>{},()=>{});
   track('dl',CUR.id);
-  fetch(FORM,{method:'POST',mode:'no-cors',body}).then(done,done);
+  const legacy=()=>{ if(SB) SB.rpc('add_lead',{p_email:em,p_name:$('fn').value.trim(),p_item:CUR.id,p_consent:$('fc').checked}).then(()=>{},()=>{});
+    if(/^https:\/\/script\.google\.com\//.test(FORM)) return fetch(FORM,{method:'POST',mode:'no-cors',body}).then(done,done); done(); };
+  if(!CFG.url) return legacy();
+  fetch(CFG.url+'/functions/v1/mail',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'lead',email:em,name:$('fn').value.trim(),item:CUR.id,consent:$('fc').checked,website:$('f').website.value})})
+    .then(r=>r.json()).then(j=>{ if(j&&j.ok) done(); else if(j&&j.error==='email'){ $('fs').disabled=false; $('fs').textContent='📧 ส่งลิงก์ดาวน์โหลดทางอีเมล'; $('ferr').textContent='กรุณากรอกอีเมลให้ถูกต้อง'; } else legacy(); })
+    .catch(legacy);
 });
 
 /* search */
