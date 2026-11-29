@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ข้อสอบออนไลน์ แม่เหล็กและสนามแม่เหล็ก ม.2 (ฉบับทดลองฟรี) · Mani Digital TH</title>
+<meta name="description" content="ข้อสอบ interactive วิทยาศาสตร์ ม.2 เรื่องแม่เหล็กและสนามแม่เหล็ก 10 ข้อ 7 รูปแบบ ตรวจทันทีพร้อมคำอธิบายเฉลย ทำฟรีบนมือถือหรือฉายจอในห้องเรียน">
+<link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@500;600&display=swap">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="https://manidigitalth.com/?src=quiz" target="_blank" rel="noopener"><img src="/brand/logo.svg" alt="">ManiDigital<span>TH</span></a>
+  <span class="sp"></span>
+  <a class="pill" href="https://manidigitalth.com/#/p/quiz-magnet-m2" target="_blank" rel="noopener">⭐ ตัวเต็ม 30 ข้อ + PDF</a>
+</div></header>
+
+<div class="wrap">
+  <main>
+    <div class="freebar">⭐ <b>ฉบับทดลองฟรี 10 ข้อ</b> · ตัวเต็มมี 30 ข้อ พร้อมใบงาน PDF และเฉลยครู — เร็ว ๆ นี้ที่ <a href="https://manidigitalth.com/?src=quiz" target="_blank" rel="noopener">manidigitalth.com</a></div>
+    <div id="quiz"></div>
+  </main>
+  <aside id="shop">
+    <div class="sbar"><span>🛒 ของจริง &amp; สินค้าแนะนำ</span><button id="shopTog" type="button" title="ซ่อน / แสดง">–</button></div>
+    <iframe id="shopFrame" title="สินค้าแนะนำ" referrerpolicy="no-referrer"></iframe>
+    <div class="fb" id="shopFb"></div>
+  </aside>
+</div>
+<footer>© Mani Digital TH · ข้อสอบนี้แต่งใหม่ทั้งหมด ไม่ได้คัดลอกจากหนังสือเรียนหรือข้อสอบเก่า · <a href="https://manidigitalth.com/#/help" target="_blank" rel="noopener">แจ้งข้อผิดพลาด</a></footer>
+
+<script>
+/* ข้อมูลข้อสอบ */
+(function(){
+const SIM='../sim/Magnet_Lab_FREE_TH.html';
+const mag=(x,y,w,flip)=>{const a=flip?['#dc2626','N','#2563eb','S']:['#2563eb','S','#dc2626','N'];return `<rect x="${x}" y="${y}" width="${w/2}" height="40" fill="${a[0]}"/><rect x="${x+w/2}" y="${y}" width="${w/2}" height="40" fill="${a[2]}"/><text x="${x+w/4}" y="${y+27}" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">${a[1]}</text><text x="${x+3*w/4}" y="${y+27}" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">${a[3]}</text>`;};
+const FIG_COMPASS=`<svg viewBox="0 0 520 170" role="img" aria-label="แท่งแม่เหล็กขั้วเหนืออยู่ทางขวา มีเข็มทิศวางห่างจากขั้วเหนือไปทางขวา"><rect width="520" height="170" rx="14" fill="#f8fafc"/>${mag(70,65,220)}<circle cx="420" cy="85" r="44" fill="#fff" stroke="#1b2333" stroke-width="3"/><text x="420" y="96" font-size="34" font-weight="700" text-anchor="middle" fill="#64748b">?</text><text x="420" y="158" font-size="16" text-anchor="middle" fill="#334155">เข็มทิศ</text></svg>`;
+const FIG_POINTS=`<svg viewBox="0 0 520 170" role="img" aria-label="แท่งแม่เหล็ก มีจุด A ชิดขั้วเหนือ จุด B ห่างออกไป และจุด C ไกลที่สุด"><rect width="520" height="170" rx="14" fill="#f8fafc"/>${mag(40,65,200)}<g font-size="18" font-weight="700" fill="#1b2333" text-anchor="middle"><circle cx="262" cy="85" r="7" fill="#f59e0b"/><text x="262" y="65">A</text><circle cx="350" cy="85" r="7" fill="#f59e0b"/><text x="350" y="65">B</text><circle cx="470" cy="85" r="7" fill="#f59e0b"/><text x="470" y="65">C</text></g></svg>`;
+const FIG_REPEL=`<svg viewBox="0 0 520 190" role="img" aria-label="แม่เหล็กสองแท่งหันขั้วเข้าหากัน เส้นสนามระหว่างแท่งเบนหนีออกจากกัน ไม่เชื่อมต่อกัน"><rect width="520" height="190" rx="14" fill="#f8fafc"/><rect x="30" y="75" width="170" height="40" fill="#94a3b8"/><rect x="320" y="75" width="170" height="40" fill="#94a3b8"/><text x="185" y="102" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">?</text><text x="335" y="102" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">?</text><g fill="none" stroke="#2563eb" stroke-width="2.2"><path d="M200 88 C240 70 250 40 245 10"/><path d="M200 102 C240 120 250 150 245 180"/><path d="M320 88 C280 70 270 40 275 10"/><path d="M320 102 C280 120 270 150 275 180"/><path d="M200 82 C225 50 220 25 205 5"/><path d="M320 82 C295 50 300 25 315 5"/><path d="M200 108 C225 140 220 165 205 185"/><path d="M320 108 C295 140 300 165 315 185"/></g></svg>`;
+window.QUIZ={
+ id:'magnet-m2-free', title:'แม่เหล็กและสนามแม่เหล็ก', subject:'วิทยาศาสตร์', grade:'ม.2',
+ topic:'สาระวิทยาศาสตร์กายภาพ · แรงแม่เหล็ก ขั้วแม่เหล็ก เส้นสนามแม่เหล็ก และสนามแม่เหล็กโลก',
+ free:true, fullCount:30, product:'https://manidigitalth.com/#/p/quiz-magnet-m2',
+ fullPerks:['30 ข้อ ครอบคลุมแม่เหล็ก แม่เหล็กไฟฟ้า และสนามแม่เหล็กโลก','ใบงาน PDF พร้อมเฉลยครู พิมพ์แจกได้','โหมดฉายจอในห้องเรียน + ลิงก์ให้นักเรียนทำบนมือถือ'],
+ questions:[
+  {type:'mcq', q:'วัตถุใดต่อไปนี้ถูกแท่งแม่เหล็กดูด', choices:['ตะปูเหล็ก','ช้อนพลาสติก','กระป๋องอะลูมิเนียม','ยางลบ'], answer:0,
+   explain:'แม่เหล็กดูดได้เฉพาะวัตถุที่ทำจาก<b>สารแม่เหล็ก</b> เช่น เหล็ก นิกเกิล โคบอลต์ ส่วนพลาสติก อะลูมิเนียม และยาง ไม่ใช่สารแม่เหล็ก'},
+  {type:'tf', q:'นำแท่งแม่เหล็กสองแท่งมาหันขั้วเหนือเข้าหากัน แท่งแม่เหล็กจะ<b>ผลักกัน</b>', answer:true,
+   explain:'ขั้วแม่เหล็กชนิดเดียวกัน (เหนือกับเหนือ หรือใต้กับใต้) จะ<b>ผลักกัน</b> ส่วนขั้วต่างชนิดกันจะดูดกัน', sim:SIM},
+  {type:'multi', q:'เลือก<b>ทุก</b>โลหะที่แม่เหล็กดูดได้', choices:['เหล็ก','นิกเกิล','โคบอลต์','ทองแดง','อะลูมิเนียม','เงิน'], answer:[0,1,2],
+   explain:'เหล็ก นิกเกิล และโคบอลต์ เป็นสารแม่เหล็ก แม่เหล็กจึงดูดได้ ส่วนทองแดง อะลูมิเนียม และเงิน แม้เป็นโลหะ แต่แม่เหล็กดูดไม่ได้'},
+  {type:'mcq', q:'วางเข็มทิศไว้ทางขวาของขั้วเหนือ (N) ของแท่งแม่เหล็กตามภาพ ปลายขั้วเหนือของเข็มทิศจะชี้ไปทางใด', img:FIG_COMPASS, shuffle:false,
+   choices:['ชี้ไปทางขวา (ออกจากแท่งแม่เหล็ก)','ชี้ไปทางซ้าย (เข้าหาขั้ว N)','ชี้ขึ้นด้านบน','ชี้ลงด้านล่าง'], answer:0,
+   explain:'เข็มทิศวางตัวตามแนวเส้นสนามแม่เหล็ก และปลายขั้วเหนือของเข็มชี้ไปตามทิศของสนาม ซึ่ง<b>พุ่งออกจากขั้ว N</b> จึงชี้ออกไปทางขวา (อีกมุมหนึ่ง: ขั้ว N ของเข็มถูกขั้ว N ของแท่งแม่เหล็กผลัก)', sim:SIM},
+  {type:'fill', q:'ภายนอกแท่งแม่เหล็ก เส้นสนามแม่เหล็กมีทิศพุ่งออกจากขั้ว <u>&nbsp;&nbsp;?&nbsp;&nbsp;</u> แล้ววนเข้าสู่ขั้วใต้', answer:'เหนือ', accept:['ขั้วเหนือ','N','north','ทิศเหนือ'],
+   explain:'นอกแท่งแม่เหล็ก เส้นสนามมีทิศจาก<b>ขั้วเหนือ (N)</b> ไปยังขั้วใต้ (S) เสมอ', sim:SIM},
+  {type:'order', q:'จากภาพ เรียงลำดับจุดที่มี<b>สนามแม่เหล็กแรงที่สุด → อ่อนที่สุด</b> (กดลูกศรเพื่อเลื่อน)', img:FIG_POINTS,
+   items:['จุด A (ชิดขั้วแม่เหล็ก)','จุด B','จุด C (ไกลที่สุด)'],
+   explain:'สนามแม่เหล็กแรงที่สุดบริเวณใกล้ขั้ว และอ่อนลงเมื่ออยู่ห่างออกไป จึงเรียงเป็น A → B → C (ดูได้จากเส้นสนามที่อยู่ชิดกันมากใกล้ขั้ว)'},
+  {type:'match', q:'จับคู่สถานการณ์กับผลที่เกิดขึ้นให้ถูกต้อง',
+   pairs:[['หันขั้วต่างชนิดกันเข้าหากัน','ดูดกัน'],['หันขั้วชนิดเดียวกันเข้าหากัน','ผลักกัน'],['บริเวณที่เส้นสนามอยู่ชิดกันมาก','สนามแม่เหล็กแรง'],['บริเวณที่เส้นสนามอยู่ห่างกันมาก','สนามแม่เหล็กอ่อน']],
+   explain:'ขั้วต่างชนิดดูดกัน ขั้วชนิดเดียวกันผลักกัน และความหนาแน่นของเส้นสนามบอกความเข้มของสนาม เส้นยิ่งชิดกัน สนามยิ่งแรง'},
+  {type:'mcq', q:'ภาพแสดงเส้นสนามแม่เหล็กระหว่างแม่เหล็กสองแท่ง เส้นสนามเบนหนีออกจากกันและไม่เชื่อมถึงกัน ขั้วที่หันเข้าหากัน (?) เป็นแบบใด', img:FIG_REPEL, shuffle:false,
+   choices:['ขั้วชนิดเดียวกัน เช่น N กับ N','ขั้วต่างชนิดกัน คือ N กับ S','ไม่มีขั้วแม่เหล็ก','สรุปไม่ได้จากภาพ'], answer:0,
+   explain:'ถ้าเป็นขั้วต่างชนิด เส้นสนามจะวิ่งเชื่อมจากแท่งหนึ่งไปอีกแท่ง แต่ภาพนี้เส้นสนามเบนหนีกัน แสดงว่าเป็น<b>ขั้วชนิดเดียวกัน</b>ซึ่งผลักกัน', sim:SIM},
+  {type:'num', q:'หักแท่งแม่เหล็ก 1 แท่งออกเป็น 2 ท่อน จะมีขั้วแม่เหล็กรวมกันทั้งหมดกี่ขั้ว', answer:4, unit:'ขั้ว',
+   explain:'แต่ละท่อนกลายเป็นแม่เหล็กแท่งใหม่ที่มีทั้งขั้วเหนือและขั้วใต้ (แยกขั้วเดียวไม่ได้) 2 ท่อนจึงมี 2 × 2 = <b>4 ขั้ว</b>'},
+  {type:'mcq', q:'เหตุใดเข็มทิศจึงชี้ไปทางทิศเหนือของโลก',
+   choices:['โลกมีสนามแม่เหล็ก และบริเวณขั้วโลกเหนือมีขั้วใต้ของแม่เหล็กโลก จึงดึงปลายขั้วเหนือของเข็ม','บริเวณขั้วโลกเหนือมีแร่เหล็กมากที่สุด','ดวงอาทิตย์ดึงเข็มทิศให้ชี้ไปทางทิศเหนือ','ลมประจำปีพัดเข็มทิศให้ชี้ทิศเหนือเสมอ'], answer:0,
+   explain:'โลกทำตัวเหมือนแม่เหล็กขนาดใหญ่ ขั้วใต้ของแม่เหล็กโลกอยู่ใกล้ขั้วโลกเหนือทางภูมิศาสตร์ ปลายขั้วเหนือของเข็มทิศจึงถูกดึงให้ชี้ไปทางนั้น', sim:SIM}
+ ]};
+})();
+</script>
+<script src="engine.js"></script>
+<script>/* แถบสินค้าแนะนำ (ฉบับฟรี) */(function(){
+var SITE="https://manidigitalth.com",KEY="magnet",FB='<a href="https://manidigitalth.com/#/p/quiz-magnet-m2" target="_blank" rel="noopener"><b>⭐ ข้อสอบตัวเต็ม 30 ข้อ</b><span>แม่เหล็กและสนามแม่เหล็ก ม.2 · PDF + เฉลยครู</span></a><a href="../sim/Magnet_Lab_FREE_TH.html" target="_blank" rel="noopener"><b>🔬 ซิมสนามแม่เหล็ก (ฟรี)</b><span>ทดลองดูเส้นสนาม ผงเหล็ก และเข็มทิศ</span></a>';
+var shop=document.getElementById('shop'),fr=document.getElementById('shopFrame'),fb=document.getElementById('shopFb'),tog=document.getElementById('shopTog'),tm=null,done=false;
+function load(){shop.classList.remove('ok');fb.innerHTML=FB;if(!navigator.onLine)return;clearTimeout(tm);fr.src=SITE+'/panel/?sim='+KEY+'&lang=th&from=quiz';tm=setTimeout(function(){if(!done)shop.classList.remove('ok');},6000);}
+window.addEventListener('message',function(e){if(e.source!==fr.contentWindow)return;var m=e.data||{};if(m.mdth==='ready'){done=true;clearTimeout(tm);shop.classList.add('ok');}if(m.mdth==='fail'){clearTimeout(tm);shop.classList.remove('ok');}});
+function setMini(on){shop.classList.toggle('mini',on);tog.textContent=on?'🛒':'–';try{localStorage.setItem('mdth-shop-mini',on?'1':'0');}catch(_){}}
+tog.onclick=function(){setMini(!shop.classList.contains('mini'));};
+var saved=null;try{saved=localStorage.getItem('mdth-shop-mini');}catch(_){}setMini(saved==='1');
+window.addEventListener('online',function(){if(!done)load();});load();})();</script>
+<script>/* นับคนกำลังทำข้อสอบแบบเรียลไทม์ (ไม่ระบุตัวตน) */(function(){if(location.protocol!=='https:')return;
+var key='quiz-magnet-m2';function js(u,cb){var s=document.createElement('script');s.src=u;s.onload=cb;document.head.appendChild(s);}
+js(new URL('../config.js',location.href).href,function(){var C=window.MDTH;if(!C||!C.url)return;
+js('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js',function(){try{
+var sb=supabase.createClient(C.url,C.anon,{auth:{persistSession:false}});var ch=sb.channel('live',{config:{presence:{key:Math.random().toString(36).slice(2,12)}}});
+ch.subscribe(function(st){if(st==='SUBSCRIBED'&&!document.hidden)ch.track({sim:key});});
+document.addEventListener('visibilitychange',function(){if(document.hidden)ch.untrack();else ch.track({sim:key});});}catch(_){}});});})();</script>
+</body>
+</html>
