@@ -196,7 +196,7 @@ function chart(rows){
 function liveStart(){
   if(S.live) return liveDraw();
   S.live=sb.channel('live',{config:{presence:{key:'admin-'+Math.random().toString(36).slice(2)}}});
-  S.live.on('presence',{event:'sync'},liveDraw).subscribe();
+  S.live.on('presence',{event:'sync'},liveDraw).subscribe(st=>{if(st==='SUBSCRIBED')S.live.track({admin:true});});
 }
 function liveDraw(){
   if(!S.live||!$('liveN'))return;
