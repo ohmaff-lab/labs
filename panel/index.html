@@ -124,7 +124,7 @@ async function loadDB(){
   let pool=a.data.filter(x=>!(RANK.hidenocomm&&x.commission_pct==null)).map(x=>(x._sc=score(x),x));
   const exact=pool.filter(x=>x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w)));  // แบบเดิม: ตรงซิม
   let hit=exact.length?exact:pool.filter(x=>x._sc>0);if(!hit.length)hit=pool.filter(x=>!(BAND.startsWith('ม.')&&x.sims.every(z=>z==='junior')));
-  hit.sort((p,r)=>r._sc-p._sc||(p.sort||0)-(r.sort||0));if(!exact.length){const N=ROW?20:12,gen=hit.filter(x=>(x.keywords||[]).includes('ทั่วไป')),top=hit.filter(x=>!gen.includes(x)).slice(0,N-Math.min(gen.length,Math.ceil(N/3)));
+  hit.sort((p,r)=>r._sc-p._sc||(p.sort||0)-(r.sort||0));if(!exact.length){const N=ROW?20:12,gen=hit.filter(x=>(x.keywords||[]).includes('ทั่วไป')).map(x=>(x._r=Math.random(),x)).sort((p,r)=>r._sc-p._sc||p._r-r._r),top=hit.filter(x=>!gen.includes(x)).slice(0,N-Math.min(gen.length,Math.ceil(N/3)));
     const g=gen.slice(0,N-top.length),mix=[];let i=0,j=0;while(mix.length<N&&(i<top.length||j<g.length)){if(i<top.length)mix.push(top[i++]);if(i<top.length&&mix.length<N)mix.push(top[i++]);if(j<g.length&&mix.length<N)mix.push(g[j++]);}hit=mix;}  // หัวข้อ 2 : ของทั่วไป 1
   const items=hit.map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
     return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,sc:x._sc||0,ord:hit.indexOf(x),pct:Number(x.commission_pct||0),amt:Number(x.commission||0),th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
