@@ -184,7 +184,7 @@ iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transfo
             <label>เสียงพากย์คลิปนี้ (ไม่บังคับ)
               <input type="file" id="voice" accept="audio/*">
             </label>
-            <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center"><select id="aiVoice" title="เสียงพากย์ AI"><option value="th-TH-PremwadeeNeural">เปรมวดี (หญิง)</option><option value="th-TH-NiwatNeural">นิวัฒน์ (ชาย)</option><option value="th-TH-AcharaNeural">อัจฉรา (หญิง)</option></select><select id="aiRate" title="ความเร็ว"><option value="-5%">ช้าลงนิด</option><option value="+0%">ปกติ</option><option value="+8%" selected>เร็วขึ้นนิด</option><option value="+15%">เร็ว</option></select><button class="btn primary sm" type="button" id="btnAiVoice">🎙️ สร้างเสียงพากย์ไทย (AI)</button><button class="btn sm" type="button" id="btnAiPlay" disabled>▶ ฟัง</button></div>
+            <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center"><select id="aiProv" title="ผู้ให้บริการเสียง"><option value="gemini">Google Gemini (ธรรมชาติกว่า)</option><option value="azure">Microsoft Azure</option></select><select id="aiVoice" title="เสียงพากย์ AI"></select><select id="aiRate" title="ความเร็ว (Azure)"><option value="-5%">ช้าลงนิด</option><option value="+0%">ปกติ</option><option value="+8%" selected>เร็วขึ้นนิด</option><option value="+15%">เร็ว</option></select><input id="aiStyle" type="text" style="flex:1 1 220px;min-width:180px" title="สไตล์การพูด (Gemini)" value="warm, friendly Thai science teacher; natural, lively and clear; moderate pace"><button class="btn primary sm" type="button" id="btnAiVoice">🎙️ สร้างเสียงพากย์ไทย (AI)</button><button class="btn sm" type="button" id="btnAiPlay" disabled>▶ ฟัง</button></div>
             <p class="hint" id="voiceInfo">ไฟล์เสียงจะเริ่มเล่นที่วินาทีแรก ถ้ายาวกว่าคลิปจะถูกตัด</p>
           </div>
         </div>
@@ -605,14 +605,14 @@ let SB=null;const MD=window.MDTH||{};
   if(!session){document.body.innerHTML='<div style="font-family:sans-serif;max-width:420px;margin:90px auto;text-align:center"><h2>ต้องเข้าสู่ระบบหลังบ้านก่อน</h2><p><a href="../">ไปหน้าเข้าสู่ระบบ</a></p></div>';return;}
   const {data:ok}=await SB.rpc('is_admin');if(!ok){document.body.innerHTML='<p style="text-align:center;margin:90px">บัญชีนี้ไม่มีสิทธิ์ใช้สตูดิโอ</p>';}}catch(e){console.warn(e);}})();
 
-async function tts(text,voice,rate){const {data:{session}}=await SB.auth.getSession();const r=await fetch(MD.url+'/functions/v1/tts',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({text,voice,rate})});
+async function tts(text,voice,rate,provider,style){const {data:{session}}=await SB.auth.getSession();const r=await fetch(MD.url+'/functions/v1/tts',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({text,voice,rate,provider,style})});
   if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.message||j.error||m;}catch(e){}throw new Error(m);}return r.arrayBuffer();}
 function wavBlob(buf){const ch=1,sr=buf.sampleRate,d=buf.getChannelData(0),n=d.length,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);const W=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
   W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true);}return new Blob([ab],{type:'audio/wav'});}
 $('btnAiVoice').addEventListener('click',async()=>{const it=cur();if(!it)return;const lines=($('lines').value||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length){setStatus('ใส่ซับก่อน (1 บรรทัด = 1 ช่วง)','err');return;}
   it.lines=lines;const b=$('btnAiVoice');b.disabled=true;setStatus('กำลังสร้างเสียงพากย์ '+lines.length+' ช่วง…');
-  try{const ac=new (window.AudioContext||window.webkitAudioContext)();const bufs=[];for(let i=0;i<lines.length;i++){setStatus('กำลังสร้างเสียงพากย์ '+(i+1)+'/'+lines.length+'…');bufs.push(await ac.decodeAudioData(await tts(lines[i].replace(/manidigitalth\.com/gi,'มณีดิจิทัล ทีเอช ดอทคอม'),$('aiVoice').value,$('aiRate').value)));}
+  try{const ac=new (window.AudioContext||window.webkitAudioContext)();const bufs=[];for(let i=0;i<lines.length;i++){setStatus('กำลังสร้างเสียงพากย์ '+(i+1)+'/'+lines.length+'…');bufs.push(await ac.decodeAudioData(await tts(lines[i].replace(/manidigitalth\.com/gi,'มณีดิจิทัล ทีเอช ดอทคอม'),$('aiVoice').value,$('aiRate').value,$('aiProv').value,$('aiStyle').value)));}
     // ความยาวคลิปต้องพอให้ทุกช่วงพูดจบ: ช่วงละ max(ยาวสุด+0.5, (dur-2.5)/n)
     const need=Math.max(...bufs.map(x=>x.duration))+0.6;let W=Math.max(it.dur-2.5,need*lines.length);let dur=Math.min(60,Math.ceil(W+2.5));W=dur-2.5;const slot=W/lines.length;
     if(dur!==it.dur){it.dur=dur;try{$('dur').value=dur;$('dur').dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
@@ -620,6 +620,13 @@ $('btnAiVoice').addEventListener('click',async()=>{const it=cur();if(!it)return;
     const out=await oc.startRendering();it.voice=wavBlob(out);it.voiceName='เสียง AI ('+$('aiVoice').selectedOptions[0].textContent+') '+lines.length+' ช่วง';it.voiceSlot=slot;
     $('voiceInfo').textContent='เสียงพากย์: '+it.voiceName+' · คลิปยาว '+dur+' วิ';$('btnAiPlay').disabled=false;renderQueue();setStatus('สร้างเสียงพากย์เสร็จ กด "ลองเล่น" หรือ "อัดคลิป" ได้เลย','ok');}
   catch(e){setStatus('สร้างเสียงไม่สำเร็จ: '+e.message,'err');}b.disabled=false;});
+
+const AI_VOICES={gemini:[['Kore','Kore · หญิง หนักแน่น'],['Aoede','Aoede · หญิง สดใส'],['Leda','Leda · หญิง วัยรุ่น'],['Sulafat','Sulafat · หญิง อบอุ่น'],['Zephyr','Zephyr · หญิง สว่าง'],['Achird','Achird · ชาย เป็นมิตร'],['Puck','Puck · ชาย ร่าเริง'],['Charon','Charon · ชาย ให้ความรู้']],
+  azure:[['th-TH-PremwadeeNeural','เปรมวดี (หญิง)'],['th-TH-NiwatNeural','นิวัฒน์ (ชาย)'],['th-TH-AcharaNeural','อัจฉรา (หญิง)']]};
+function fillVoices(){const p=$('aiProv').value;const v=$('aiVoice');v.textContent='';AI_VOICES[p].forEach(([k,t])=>v.append(new Option(t,k)));$('aiRate').hidden=p!=='azure';$('aiStyle').hidden=p!=='gemini';try{const sv=localStorage.getItem('ai_voice_'+p);if(sv)v.value=sv;}catch(e){}}
+$('aiProv').addEventListener('change',()=>{try{localStorage.setItem('ai_prov',$('aiProv').value)}catch(e){}fillVoices();});
+$('aiVoice').addEventListener('change',()=>{try{localStorage.setItem('ai_voice_'+$('aiProv').value,$('aiVoice').value)}catch(e){}});
+try{const sp=localStorage.getItem('ai_prov');if(sp)$('aiProv').value=sp;}catch(e){}fillVoices();
 let aiAudio=null;$('btnAiPlay').addEventListener('click',()=>{const it=cur();if(!it||!it.voice)return;if(aiAudio){aiAudio.pause();aiAudio=null;return;}aiAudio=new Audio(URL.createObjectURL(it.voice));aiAudio.onended=()=>aiAudio=null;aiAudio.play();});
 
 Promise.resolve(window.TH_CAT).then(c=>{shopCatalog=c;if(!catalog.length)catalog=c;renderLib();renderQueue();
