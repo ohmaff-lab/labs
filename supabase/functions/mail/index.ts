@@ -8,7 +8,7 @@ const SENDER = { name: "ManiDigitalTH", email: "hello@manidigitalth.com" };
 const DAILY_CAP = 290; // Brevo ฟรี 300/วัน เผื่อไว้ 10
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
-const BREVO = Deno.env.get("BREVO_API_KEY") || "";
+const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || ""; // secret ถูกบันทึกชื่อ "manidigitalth"
 const FN = URL_ + "/functions/v1/mail";
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
@@ -77,8 +77,8 @@ Deno.serve(async (req) => {
     if (b.website) return json({ ok: true });
     const email = String(b.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return json({ ok: false, error: "email" }, 400);
-    const { data: item } = await db.from("items").select("id,title,file,price,status").eq("id", String(b.item || "")).maybeSingle();
-    if (!item || item.status !== "published" || item.price !== 0 || !item.file) return json({ ok: false, error: "item" }, 400);
+    const { data: item, error: ie } = await db.from("items").select("id,title,file,price,status").eq("id", String(b.item || "")).maybeSingle();
+    if (!item || item.status !== "published" || Number(item.price) !== 0 || !item.file) return json({ ok: false, error: "item", detail: ie?.message || (item ? "not free" : "not found") }, 400);
     const since = new Date(Date.now() - 10 * 60e3).toISOString();
     const { data: dup } = await db.from("leads").select("id").ilike("email", email).eq("item_id", item.id).gte("created_at", since).limit(1);
     if (dup && dup.length) return json({ ok: true, dup: true });

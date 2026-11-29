@@ -59,3 +59,12 @@ create or replace function public.subscriber_count() returns bigint language sql
 $$;
 revoke all on function public.subscriber_count() from public, anon;
 grant execute on function public.subscriber_count() to authenticated;
+
+-- โปรเจกต์นี้ปิด auto-grant: ให้สิทธิ์ service_role (Edge Function) เอง
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;
