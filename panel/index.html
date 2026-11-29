@@ -81,17 +81,20 @@ function sub(u,pos){ // แยกยอดตามซิมในรายง�
   if(/^https:\/\/shope\.ee\//.test(u)&&!/[?&]sub_id=/.test(u)) return u+'&sub_id='+SIM;
   return u;
 }
-let SB=null;
+let SB=null,RANK={mode:'manual',max:0};
 function track(ev,id){try{if(SB&&location.protocol==='https:')SB.rpc('track',{p_ev:ev,p_item:String(id),p_ref:SIM}).then(()=>{},()=>{});}catch(e){}}
 async function loadDB(){
   const C=window.MDTH; if(LANG!=='th'||!C||!C.url||!window.supabase) return null;
   SB=supabase.createClient(C.url,C.anon,{auth:{persistSession:false}});
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
-  const [a,n,k]=await Promise.all([SB.from('aff_items').select('*').eq('hidden',false),SB.from('news').select('*').eq('active',true).order('sort'),SB.from('settings').select('value').eq('key','sim_keywords').maybeSingle()]);
+  const [a,n,k,rk]=await Promise.all([SB.from('aff_items').select('*').eq('hidden',false),SB.from('news').select('*').eq('active',true).order('sort'),SB.from('settings').select('value').eq('key','sim_keywords').maybeSingle(),SB.from('settings').select('value').eq('key','aff_rank').maybeSingle()]);
+  const rv=((rk&&rk.data)||{}).value||{}; const rules=rv.rules||[{scope:'all',mode:rv.mode||'manual',max:rv.max||0,hidenocomm:rv.hidenocomm}];
+  let subj=null; if(rules.some(r=>r.scope==='subjects')){const it=await SB.from('items').select('subject').eq('id',SIM).maybeSingle();subj=(it.data||{}).subject;}
+  RANK=rules.find(r=>r.scope==='items'&&(r.items||[]).includes(SIM))||rules.find(r=>r.scope==='subjects'&&subj&&(r.subjects||[]).includes(subj))||rules.find(r=>r.scope==='all')||{mode:'manual',max:0};
   if(a.error||n.error) return null;
   const kw=((k.data||{}).value||{})[SIM]||[];
-  const items=a.data.filter(x=>x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w))).map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
-    return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
+  const items=a.data.filter(x=>(x.sims.includes(SIM)||(x.keywords||[]).some(w=>kw.includes(w)))&&!(RANK.hidenocomm&&x.commission_pct==null)).map(x=>{const promo=x.promo_label&&(!x.promo_until||x.promo_until>=today)?x.promo_label:'';
+    return {k:x.id,ic:x.icon||'🛒',img:x.img,tier:x.tier,labs:(x.labs||{})[SIM]||[],pin:x.pinned,promo,sort:x.sort,pct:Number(x.commission_pct||0),amt:Number(x.commission||0),th:{n:x.title,s:x.subtitle||'',store:x.store,u:x.url}};});
   const ours=n.data.filter(x=>(!x.sims.length||x.sims.includes(SIM))&&x.audience!=='full'&&(!x.starts||x.starts<=today)&&(!x.ends||x.ends>=today)).map(x=>({id:x.id,t:x.title,d:x.body||'',u:x.link||'https://manidigitalth.com/',b:x.badge||''}));
   return {sim:SIM,ours:{th:ours},items};
 }
@@ -117,8 +120,13 @@ function render(hot){
     $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{AUTO=false;clearTimeout(ROT);STORE=b.dataset.s;try{localStorage.setItem('mdth-store',STORE)}catch(e){}render(false);});
     schedule(stores);
   } else { STORE=null; $('tabs').innerHTML=''; }
-  const items=avail.filter(it=>!STORE||it[LANG].store===STORE).sort((a,b)=>((b.pin?4:0)+(b.promo?2:0)+(b.labs.includes(LAB)?1:0))-((a.pin?4:0)+(a.promo?2:0)+(a.labs.includes(LAB)?1:0))||(a.sort||0)-(b.sort||0));
-  $('list').innerHTML=items.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
+  const items=avail.filter(it=>!STORE||it[LANG].store===STORE).sort((a,b)=>{const m=RANK.mode,p=(b.pin?1:0)-(a.pin?1:0);if(p)return p;
+    if(m==='pct')return (b.pct||0)-(a.pct||0)||(b.amt||0)-(a.amt||0);
+    if(m==='amount')return (b.amt||0)-(a.amt||0)||(b.pct||0)-(a.pct||0);
+    if(m==='promo')return ((b.promo?1:0)-(a.promo?1:0))||(b.amt||0)-(a.amt||0);
+    return ((b.promo?2:0)+(b.labs.includes(LAB)?1:0))-((a.promo?2:0)+(a.labs.includes(LAB)?1:0))||(a.sort||0)-(b.sort||0);});
+  const shown=RANK.max>0?items.slice(0,RANK.max):items;
+  $('list').innerHTML=shown.map(it=>{const x=it[LANG];const h=hot&&it.labs.includes(LAB);
     const th=it.img?'<img src="'+esc(safe(it.img))+'" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\''+it.ic+'\'))">':esc(it.ic);
     return '<a class="item'+(h?' hot':'')+(it.tier==='pro'?' pro':'')+'" target="_blank" rel="sponsored noopener" data-a="'+esc(it.k)+'" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx">'+(it.promo?'<span class="badge">'+esc(it.promo)+'</span>':'')+'<b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
 }
