@@ -157,9 +157,9 @@ function loginView(){
   if(/error_code=/.test(location.hash)){ msg(/otp_expired/.test(location.hash)?'ลิงก์นี้ใช้ไปแล้วหรือหมดอายุ (ลิงก์ใช้ได้ครั้งเดียว และถ้าขอลิงก์ใหม่ ลิงก์เก่าจะใช้ไม่ได้) · กดส่งลิงก์ใหม่ แล้วกดลิงก์ในอีเมลฉบับล่าสุดเพียงครั้งเดียว':'เข้าสู่ระบบไม่สำเร็จ กรุณาขอลิงก์ใหม่',1); history.replaceState(null,'',location.pathname); }
   const em=()=>{const v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){msg('กรุณากรอกอีเมลให้ถูกต้อง',1);return null;}return v;};
   $('lf').onsubmit=async ev=>{ev.preventDefault();$('pw').type='password';const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
-    $('login').disabled=true;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$('login').disabled=false;
-    if(error)return msg(/invalid/i.test(error.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง · ถ้ายังไม่เคยตั้งรหัสผ่าน ใช้ปุ่มส่งลิงก์ทางอีเมลด้านล่าง':'เข้าสู่ระบบไม่สำเร็จ: '+error.message,1);
-    await savePw(e,pw); if(!S.started)start();};
+    $('login').disabled=true;S.noAuto=1;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$('login').disabled=false;
+    if(error){S.noAuto=0;} if(error)return msg(/invalid/i.test(error.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง · ถ้ายังไม่เคยตั้งรหัสผ่าน ใช้ปุ่มส่งลิงก์ทางอีเมลด้านล่าง':'เข้าสู่ระบบไม่สำเร็จ: '+error.message,1);
+    $('app').innerHTML='<p class="muted" style="text-align:center;margin:80px">กำลังเข้าสู่ระบบ…</p>'; await savePw(e,pw); location.replace(location.pathname+location.hash); };
   $('send').onclick=async()=>{ const e=em();if(!e)return;
     $('send').disabled=true; $('send').textContent='กำลังส่ง…';
     let error=null; const r=await fetch(C.url+'/functions/v1/team',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login_link',email:e})}).then(x=>x.json()).catch(()=>null);
@@ -175,7 +175,7 @@ function addEyes(root){ root.querySelectorAll('input[type=password]:not([data-ey
   w.appendChild(b); }); }
 new MutationObserver(()=>addEyes($('app'))).observe($('app'),{childList:true,subtree:true});
 $('out').onclick=async()=>{await sb.auth.signOut();location.hash='';location.reload();};
-sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started) setTimeout(()=>{ if(!S.started) start(); },0); });
+sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started&&!S.noAuto) setTimeout(()=>{ if(!S.started) start(); },0); });
 
 function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
