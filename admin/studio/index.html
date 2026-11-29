@@ -160,6 +160,7 @@ body.capmode::after{content:'กำลังอัด · อย่าสลั�
               <div class="pv" id="pw_s" hidden><canvas id="pv_s" width="1080" height="1080"></canvas><span>1:1 · Etsy / Feed</span></div>
               <div class="pv" id="pw_h" hidden><canvas id="pv_h" width="1920" height="1080"></canvas><span>16:9 · YouTube</span></div>
             </div>
+            <p class="hint" id="capHint" style="color:#f5b81c;margin:8px 0 0;font-weight:600">👆 ตัวอย่างนี้เห็นเฉพาะภาพซิม · ตอนกด “อัดคลิป” (ติ๊ก “เห็นหน้าซิมทั้งหมด”) ไฟล์จริงจะเห็นหน้าซิมเต็ม ปุ่ม เมนู และเมาส์กดให้ดู — ดูผลได้ในรายการไฟล์ที่อัดเสร็จด้านล่าง</p>
             <div class="simwrap"><p class="hint" style="color:var(--stage-muted);margin:10px 0 6px">ซิมจริง · ในโหมดกดเอง ให้คลิกในนี้ระหว่างอัด</p><div class="simbox" id="simbox"><iframe id="frame" title="Simulator"></iframe></div></div>
           </div>
           <div class="ed" id="editor">
@@ -645,6 +646,7 @@ $('btnAiVoice').addEventListener('click',async()=>{const it=cur();if(!it)return;
   catch(e){setStatus('สร้างเสียงไม่สำเร็จ: '+e.message,'err');}b.disabled=false;});
 
 function SPD(){const v=+($('aiSpeed').value||1);return {v,rate:{0.9:'-8%',1:'+0%',1.15:'+12%',1.3:'+25%'}[v]||'+0%',gap:{0.9:.55,1:.38,1.15:.22,1.3:.12}[v]??.3,style:{0.9:'slightly slow, relaxed pace',1:'moderate pace',1.15:'brisk, upbeat pace with short pauses',1.3:'fast, energetic pace with very short pauses'}[v]||'moderate pace'};}
+(()=>{const f=()=>{$('capHint').hidden=!$('fullUI').checked;};$('fullUI').addEventListener('change',f);f();})();
 $('aiSpeed').addEventListener('change',()=>{try{localStorage.setItem('ai_speed',$('aiSpeed').value)}catch(e){}});try{const v=localStorage.getItem('ai_speed');if(v)$('aiSpeed').value=v;}catch(e){}
 const AI_VOICES={gemini:[['Kore','Kore · หญิง หนักแน่น'],['Aoede','Aoede · หญิง สดใส'],['Leda','Leda · หญิง วัยรุ่น'],['Sulafat','Sulafat · หญิง อบอุ่น'],['Zephyr','Zephyr · หญิง สว่าง'],['Achird','Achird · ชาย เป็นมิตร'],['Puck','Puck · ชาย ร่าเริง'],['Charon','Charon · ชาย ให้ความรู้']],
   azure:[['th-TH-PremwadeeNeural','เปรมวดี (หญิง)'],['th-TH-NiwatNeural','นิวัฒน์ (ชาย)'],['th-TH-AcharaNeural','อัจฉรา (หญิง)']]};
