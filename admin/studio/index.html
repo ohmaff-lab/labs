@@ -108,6 +108,8 @@ textarea{resize:vertical;min-height:96px;line-height:1.5}
 iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;background:#fff}
 body.capmode #simbox{position:fixed!important;left:0;top:0;width:var(--cw,820px);height:var(--ch,900px);aspect-ratio:auto;z-index:99999;border-radius:0;border:0}
 body.capmode #frame{width:var(--cw,820px);height:var(--ch,900px)}
+body.capmode .previews{position:fixed;right:12px;top:12px;bottom:60px;z-index:100001;background:#0b1530;align-items:stretch;flex-wrap:nowrap;overflow:hidden}
+body.capmode .pv{height:100%}body.capmode .pv canvas{height:100%!important;width:auto!important;max-width:none}
 body.capmode::after{content:'กำลังอัด · อย่าสลับแท็บหรือเลื่อนหน้าจอ';position:fixed;right:16px;bottom:16px;z-index:100000;background:#c0392b;color:#fff;padding:10px 16px;border-radius:999px;font:600 15px sans-serif}
 
 </style>
@@ -160,7 +162,7 @@ body.capmode::after{content:'กำลังอัด · อย่าสลั�
               <div class="pv" id="pw_s" hidden><canvas id="pv_s" width="1080" height="1080"></canvas><span>1:1 · Etsy / Feed</span></div>
               <div class="pv" id="pw_h" hidden><canvas id="pv_h" width="1920" height="1080"></canvas><span>16:9 · YouTube</span></div>
             </div>
-            <p class="hint" id="capHint" style="color:#f5b81c;margin:8px 0 0;font-weight:600">👆 ตัวอย่างนี้เห็นเฉพาะภาพซิม · ตอนกด “อัดคลิป” (ติ๊ก “เห็นหน้าซิมทั้งหมด”) ไฟล์จริงจะเห็นหน้าซิมเต็ม ปุ่ม เมนู และเมาส์กดให้ดู — ดูผลได้ในรายการไฟล์ที่อัดเสร็จด้านล่าง</p>
+            <p class="hint" id="capHint" style="color:#f5b81c;margin:8px 0 0;font-weight:600">👆 ภาพนิ่งตรงนี้เห็นเฉพาะภาพซิม · กด “ลองเล่น” หรือ “อัดคลิป” แล้วเลือกแชร์ “แท็บนี้” จะเห็นหน้าซิมเต็ม ปุ่ม เมนู และเมาส์กดให้ดู (ตัวอย่างจริงขึ้นทางขวาของจอ)</p>
             <div class="simwrap"><p class="hint" style="color:var(--stage-muted);margin:10px 0 6px">ซิมจริง · ในโหมดกดเอง ให้คลิกในนี้ระหว่างอัด</p><div class="simbox" id="simbox"><iframe id="frame" title="Simulator"></iframe></div></div>
           </div>
           <div class="ed" id="editor">
@@ -533,15 +535,16 @@ async function playItem(it,record){S.cur=it;S.dur=it.dur;S.lines=it.lines||templ
   S.t0=performance.now();S.running=true;runSimScript(it);recs.forEach(r=>r.mr.start(1000));await runTimeline(it);S.running=false;audio&&audio.stop();
   const out={};for(const r of recs){r.mr.stop();out[r.f]=await r.done;}return record?{mime,out}:null;}
 
-$('btnTry').addEventListener('click',async()=>{const it=cur();if(!it)return;lockUI(true);S.batchDone=0;S.batchTotal=1;setStatus('กำลังเล่นตัวอย่าง: '+it.name);
-  try{await playItem(it,false);setStatus('เล่นตัวอย่างจบแล้ว');}catch(e){setStatus('เล่นตัวอย่างไม่สำเร็จ','err');}S.stop=false;$('prog').style.width='0';lockUI(false);});
+$('btnTry').addEventListener('click',async()=>{const it=cur();if(!it||S.running)return;await capStart();try{lockUI(true);S.batchDone=0;S.batchTotal=1;setStatus('กำลังเล่นตัวอย่าง: '+it.name);
+  try{await playItem(it,false);setStatus('เล่นตัวอย่างจบแล้ว');}catch(e){setStatus('เล่นตัวอย่างไม่สำเร็จ','err');}S.stop=false;$('prog').style.width='0';lockUI(false);}finally{capStop();}});
 $('btnStop').addEventListener('click',()=>{S.stop=true;$('btnStop').disabled=true;setStatus('กำลังหยุดหลังจบคลิปนี้…');});
-$('btnRec').addEventListener('click',async()=>{if(S.running)return;S.cap=null;
-  if($('fullUI').checked&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){try{setStatus('เลือก "แท็บนี้" แล้วกดแชร์ เพื่ออัดหน้าซิมทั้งหน้า');const st=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:30,width:{ideal:2560},height:{ideal:1600}},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude',systemAudio:'exclude'});
-      const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();S.cap={st,v};st.getVideoTracks()[0].addEventListener('ended',()=>{S.stop=true;});}
-    catch(e){setStatus('ไม่ได้แชร์แท็บ · จะอัดแบบเห็นเฉพาะภาพซิม','err');await sleep(1200);}}
-  if(S.cap){document.body.classList.add('capmode');window.__fitFrame&&window.__fitFrame();scrollTo(0,0);await sleep(600);}
-  try{await runBatch();}finally{if(S.cap){S.cap.st.getTracks().forEach(t=>t.stop());S.cap=null;}document.body.classList.remove('capmode');window.__fitFrame&&window.__fitFrame();}});
+async function capStart(){S.cap=null;if(!$('fullUI').checked||!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)return false;
+  try{setStatus('เลือก "แท็บนี้" แล้วกดแชร์ เพื่อให้เห็นหน้าซิมทั้งหน้า');const st=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:30,width:{ideal:2560},height:{ideal:1600}},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude',systemAudio:'exclude'});
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();S.cap={st,v};st.getVideoTracks()[0].addEventListener('ended',()=>{S.stop=true;});}
+  catch(e){setStatus('ไม่ได้แชร์แท็บ · จะเห็นเฉพาะภาพซิม','err');await sleep(1200);return false;}
+  document.body.classList.add('capmode');window.__fitFrame&&window.__fitFrame();scrollTo(0,0);await sleep(600);return true;}
+function capStop(){if(S.cap){S.cap.st.getTracks().forEach(t=>t.stop());S.cap=null;}document.body.classList.remove('capmode');window.__fitFrame&&window.__fitFrame();}
+$('btnRec').addEventListener('click',async()=>{if(S.running)return;await capStart();try{await runBatch();}finally{capStop();}});
 async function runBatch(){if(!queue.length||S.running)return;if(!pickMime(true)){setStatus('เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ใช้ Chrome หรือ Edge บนคอมพิวเตอร์','err');return;}
   const todo=queue.filter(x=>x.status!=='done');if(!todo.length){queue.forEach(x=>x.status='wait');todo.push(...queue);}
   lockUI(true);S.stop=false;S.batchTotal=todo.length;S.batchDone=0;
