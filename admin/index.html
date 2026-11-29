@@ -139,23 +139,23 @@ async function start(){
   const {data:st}=await sb.from('settings').select('key,value'); (st||[]).forEach(r=>S.settings[r.key]=r.value);
   route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
+async function savePw(id,pw){ try{ if(window.PasswordCredential&&navigator.credentials) await navigator.credentials.store(new PasswordCredential({id,password:pw,name:id})); }catch(e){} }
 function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false; return (S.me.perms||[]).includes(t); }
 function loginView(){
-  $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card">
-    <label for="em"><b>อีเมล</b></label><input type="email" id="em" autocomplete="username" placeholder="you@example.com">
-    <label for="pw"><b>รหัสผ่าน</b></label><input type="password" id="pw" autocomplete="current-password" placeholder="••••••••">
-    <button class="btn dark" id="login">เข้าสู่ระบบ</button>
+  $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card"><form id="lf" method="post" action="#" autocomplete="on">
+    <label for="em"><b>อีเมล</b></label><input type="email" id="em" name="email" autocomplete="username" placeholder="you@example.com" required>
+    <label for="pw"><b>รหัสผ่าน</b></label><input type="password" id="pw" name="password" autocomplete="current-password" placeholder="••••••••">
+    <button class="btn dark" id="login" type="submit">เข้าสู่ระบบ</button></form>
     <p class="msg" id="lm"></p>
     <p style="text-align:center;margin:14px 0 6px;color:var(--muted);font-size:13px">— หรือ ไม่มี/ลืมรหัสผ่าน —</p>
     <button class="btn" id="send" style="width:100%">ส่งลิงก์เข้าสู่ระบบทางอีเมล</button></div></div>`;
   const msg=(t,err)=>{$('lm').textContent=t;$('lm').className='msg'+(err?' err':'');};
   if(/error_code=/.test(location.hash)){ msg(/otp_expired/.test(location.hash)?'ลิงก์นี้ใช้ไปแล้วหรือหมดอายุ (ลิงก์ใช้ได้ครั้งเดียว และถ้าขอลิงก์ใหม่ ลิงก์เก่าจะใช้ไม่ได้) · กดส่งลิงก์ใหม่ แล้วกดลิงก์ในอีเมลฉบับล่าสุดเพียงครั้งเดียว':'เข้าสู่ระบบไม่สำเร็จ กรุณาขอลิงก์ใหม่',1); history.replaceState(null,'',location.pathname); }
   const em=()=>{const v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){msg('กรุณากรอกอีเมลให้ถูกต้อง',1);return null;}return v;};
-  $('login').onclick=async()=>{const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
+  $('lf').onsubmit=async ev=>{ev.preventDefault();const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
     $('login').disabled=true;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$('login').disabled=false;
     if(error)return msg(/invalid/i.test(error.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง · ถ้ายังไม่เคยตั้งรหัสผ่าน ใช้ปุ่มส่งลิงก์ทางอีเมลด้านล่าง':'เข้าสู่ระบบไม่สำเร็จ: '+error.message,1);
-    if(!S.started)start();};
-  $('pw').onkeydown=e=>{if(e.key==='Enter')$('login').click();};
+    await savePw(e,pw); if(!S.started)start();};
   $('send').onclick=async()=>{ const e=em();if(!e)return;
     $('send').disabled=true; $('send').textContent='กำลังส่ง…';
     let error=null; const r=await fetch(C.url+'/functions/v1/team',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login_link',email:e})}).then(x=>x.json()).catch(()=>null);
@@ -540,7 +540,7 @@ async function account(){
   const roleTh=S.me.role==='owner'?'เจ้าของร้าน (ทุกสิทธิ์)':'ทีมงาน';
   $('app').innerHTML=`<h1>บัญชีของฉัน</h1><div class="grid2"><div class="card"><h2>ตั้ง / เปลี่ยนรหัสผ่าน</h2>
     <form class="form" id="pwf" style="grid-template-columns:1fr">
-      <input type="email" autocomplete="username" value="${esc(user.email)}" hidden>
+      <input type="email" name="username" autocomplete="username" value="${esc(user.email)}" readonly style="position:absolute;left:-9999px;width:1px;height:1px" tabindex="-1" aria-hidden="true">
       <label>รหัสผ่านใหม่ <small>อย่างน้อย 8 ตัว ผสมตัวอักษรและตัวเลข</small><input type="password" name="p1" autocomplete="new-password" minlength="8" required></label>
       <label>พิมพ์รหัสผ่านใหม่อีกครั้ง<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
       <div class="foot"><button class="btn pri right">บันทึกรหัสผ่าน</button></div><p class="msg" id="pwm"></p></form></div>
@@ -553,7 +553,7 @@ async function account(){
     if(p1!==p2)return m('รหัสผ่านทั้งสองช่องไม่ตรงกัน',1);
     const {error}=await sb.auth.updateUser({password:p1});
     if(error)return m('ตั้งรหัสผ่านไม่สำเร็จ: '+error.message,1);
-    $('pwf').reset();m('บันทึกรหัสผ่านแล้ว ✓ ครั้งต่อไปเข้าด้วยอีเมล + รหัสผ่านได้เลย');};
+    await savePw(user.email,p1); $('pwf').reset();m('บันทึกรหัสผ่านแล้ว ✓ ครั้งต่อไปเข้าด้วยอีเมล + รหัสผ่านได้เลย');};
 }
 
 /* ---------- ทีมงาน (บัญชีย่อย) — เฉพาะเจ้าของร้าน ---------- */
