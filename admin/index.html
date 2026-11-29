@@ -364,12 +364,11 @@ const RANK={manual:'ตามที่ตั้งไว้ (ปักหมุ�
 async function rankEdit(){
   const [{data},{data:its}]=await Promise.all([sb.from('settings').select('value').eq('key','aff_rank').maybeSingle(),sb.from('items').select('id,title,subject').order('sort')]);
   let v=(data||{}).value||{}; let rules=v.rules||[{scope:'all',mode:v.mode||'manual',max:v.max||0,hidenocomm:!!v.hidenocomm}];
-  if(!rules.some(r=>r.scope==='all')) rules.unshift({scope:'all',mode:'manual',max:0});
   const SUB=subjects(), ITS=its||[];
   const ruleHtml=(r,i)=>`<div class="card" style="grid-column:1/-1;padding:14px;margin:0" data-rule="${i}">
-     <div class="bar" style="margin-bottom:8px"><b>กฎที่ ${i+1}</b>${r.scope==='all'?'<span class="pill published">ค่าเริ่มต้น</span>':`<button type="button" class="btn del right" data-rm="${i}">ลบกฎนี้</button>`}</div>
+     <div class="bar" style="margin-bottom:8px"><b>กฎที่ ${i+1}</b>${rules.length>1?`<button type="button" class="btn del right" data-rm="${i}">ลบกฎนี้</button>`:''}</div>
      <div class="form">
-      <label class="full">มีผลกับ<select name="scope_${i}" data-scope="${i}" ${r.scope==='all'?'disabled':''}>
+      <label class="full">มีผลกับ<select name="scope_${i}" data-scope="${i}">
         <option value="all" ${r.scope==='all'?'selected':''}>ทุกสินค้า</option><option value="subjects" ${r.scope==='subjects'?'selected':''}>บางกลุ่มสาระ</option><option value="items" ${r.scope==='items'?'selected':''}>บางรายการ</option></select></label>
       <label class="full" ${r.scope==='subjects'?'':'hidden'} data-box="subjects_${i}">เลือกกลุ่มสาระ<div class="gchk">${SUB.map(x=>`<label><input type="checkbox" name="subj_${i}" value="${esc(x.name)}" ${(r.subjects||[]).includes(x.name)?'checked':''}>${x.icon} ${esc(x.short||x.name)}</label>`).join('')}</div></label>
       <label class="full" ${r.scope==='items'?'':'hidden'} data-box="items_${i}">เลือกสินค้า<div class="gchk" style="max-height:180px;overflow:auto">${ITS.map(x=>`<label><input type="checkbox" name="item_${i}" value="${esc(x.id)}" ${(r.items||[]).includes(x.id)?'checked':''}>${esc(x.title)}</label>`).join('')}</div></label>
@@ -377,11 +376,12 @@ async function rankEdit(){
       <label>แสดงสูงสุดต่อร้าน <small>0 = ทั้งหมด</small><input type="number" name="max_${i}" min="0" max="50" value="${r.max||0}"></label>
       <label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" name="hnc_${i}" ${r.hidenocomm?'checked':''}> ซ่อนสินค้าที่ยังไม่ใส่ % คอม</label>
      </div></div>`;
-  const collect=()=>{const f=new FormData($('itemF'));return rules.map((r,i)=>({scope:i===0?'all':f.get('scope_'+i),subjects:f.getAll('subj_'+i),items:f.getAll('item_'+i),mode:f.get('mode_'+i),max:Number(f.get('max_'+i)||0),hidenocomm:!!f.get('hnc_'+i)}));};
+  const collect=()=>{const f=new FormData($('itemF'));return rules.map((r,i)=>({scope:f.get('scope_'+i),subjects:f.getAll('subj_'+i),items:f.getAll('item_'+i),mode:f.get('mode_'+i),max:Number(f.get('max_'+i)||0),hidenocomm:!!f.get('hnc_'+i)}));};
   const render=()=>{
-    openDlg('ลำดับสินค้าในซิม',`<p class="muted full" style="grid-column:1/-1;margin:0">กำหนดว่าแถบขวาของแต่ละสินค้า/ซิมเรียงสินค้า affiliate แบบไหน · ถ้ามีหลายกฎ ระบบใช้กฎที่เจาะจงที่สุด: <b>บางรายการ</b> → <b>บางกลุ่มสาระ</b> → <b>ทุกสินค้า</b> · ปักหมุด 📌 อยู่บนสุดเสมอ</p>`
-      +rules.map(ruleHtml).join('')+`<div style="grid-column:1/-1"><button type="button" class="btn" id="radd">＋ เพิ่มกฎสำหรับบางกลุ่มสาระ / บางรายการ</button></div>`,
-    async()=>{const nr=collect().filter((r,i)=>i===0||(r.scope==='subjects'&&r.subjects.length)||(r.scope==='items'&&r.items.length));
+    openDlg('ลำดับสินค้าในซิม',`<p class="muted full" style="grid-column:1/-1;margin:0">กำหนดว่าแถบขวาของแต่ละสินค้า/ซิมเรียงสินค้า affiliate แบบไหน · เลือก “มีผลกับ” ได้ 3 แบบ: <b>ทุกสินค้า</b> / <b>บางกลุ่มสาระ</b> / <b>บางรายการ</b> · ถ้ามีหลายกฎ ระบบใช้กฎที่เจาะจงที่สุดก่อน (บางรายการ → บางกลุ่มสาระ → ทุกสินค้า) · สินค้าที่ไม่เข้ากฎไหนเลย เรียงตามที่ตั้งไว้ · ปักหมุด 📌 อยู่บนสุดเสมอ</p>`
+      +rules.map(ruleHtml).join('')+`<div style="grid-column:1/-1"><button type="button" class="btn" id="radd">＋ เพิ่มกฎ</button></div>`,
+    async()=>{const nr=collect().filter(r=>r.scope==='all'||(r.scope==='subjects'&&r.subjects.length)||(r.scope==='items'&&r.items.length));
+      if(!nr.length)return toast('เลือกกลุ่มสาระหรือสินค้าอย่างน้อย 1 อย่าง');
       const {error}=await sb.from('settings').upsert({key:'aff_rank',value:{rules:nr},updated_at:new Date().toISOString()});
       if(error)return toast('ไม่สำเร็จ: '+error.message);close();toast('บันทึกแล้ว ✓ ซิมใช้ลำดับใหม่ทันที');});
     $('radd').onclick=()=>{rules=collect();rules.push({scope:'subjects',subjects:[],items:[],mode:'pct',max:0});render();};
