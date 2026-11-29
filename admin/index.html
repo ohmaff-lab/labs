@@ -102,7 +102,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -144,7 +144,7 @@ async function start(){
   route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
 async function savePw(id,pw){ try{ if(window.PasswordCredential&&navigator.credentials) await navigator.credentials.store(new PasswordCredential({id,password:pw,name:id})); }catch(e){} }
-function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false; return (S.me.perms||[]).includes(t); }
+function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news'); return (S.me.perms||[]).includes(t); }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card"><form id="lf" method="post" action="#" autocomplete="on">
     <label for="em"><b>อีเมล</b></label><input type="email" id="em" name="email" autocomplete="username" placeholder="you@example.com" required>
