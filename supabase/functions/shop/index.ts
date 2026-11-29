@@ -38,13 +38,13 @@ async function adminEmails(): Promise<string[]> {
   for (const a of data || []) { const u = await db.auth.admin.getUserById(a.user_id); if (u.data?.user?.email) out.push(u.data.user.email); }
   return out;
 }
-async function isAdmin(req: Request) {
+async function isAdmin(req: Request, perm = "") {
   const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!t) return false;
   const { data } = await db.auth.getUser(t); const uid = data?.user?.id;
   if (!uid) return false;
-  const { data: a } = await db.from("admins").select("user_id").eq("user_id", uid).maybeSingle();
-  return !!a;
+  const { data: a } = await db.from("admins").select("role,perms").eq("user_id", uid).maybeSingle();
+  return !!a && (!perm || a.role === "owner" || (a.perms || []).includes(perm));
 }
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
   }
 
   // ---------- ผู้ดูแล ----------
-  if (!(await isAdmin(req))) return json({ ok: false, error: "forbidden" }, 403);
+  if (!(await isAdmin(req, a === "ping" ? "" : "orders"))) return json({ ok: false, error: "forbidden" }, 403);
   if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO, opn: !!OPN });
   const { data: o } = await db.from("orders").select("*").eq("id", String(b.id || "")).maybeSingle();
   if (!o) return json({ ok: false, error: "not_found" }, 404);

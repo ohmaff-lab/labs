@@ -98,8 +98,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i>M</i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
-  <div class="who" id="who" hidden><span id="whoE"></span><button id="out">ออกจากระบบ</button></div>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a></nav>
+  <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
 <main class="in" id="app"><p class="muted">กำลังโหลด…</p></main>
@@ -125,35 +125,49 @@ let S={settings:{},items:[],tab:'dash',days:30};
 
 /* ---------- auth ---------- */
 async function start(){
+  if(S.starting)return; S.starting=1;
   const {data:{session}}=await sb.auth.getSession();
-  if(!session) return loginView();
+  if(!session){ S.starting=0; return loginView(); }
+  S.started=1;
   const {data:ok,error}=await sb.rpc('is_admin');
-  $('who').hidden=false; $('whoE').textContent=session.user.email;
-  if(error||!ok){ $('app').innerHTML=`<div class="login"><div class="card"><h2>บัญชีนี้ยังไม่ใช่ผู้ดูแล</h2><p class="muted">เข้าสู่ระบบแล้ว แต่บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลร้าน</p></div></div>`; return; }
+  $('who').hidden=false; $('whoE').textContent='👤 '+session.user.email;
+  if(error||!ok){ $('app').innerHTML=`<div class="login"><div class="card"><h2>บัญชีนี้ยังไม่ใช่ผู้ดูแล</h2><p class="muted">เข้าสู่ระบบแล้ว แต่บัญชีนี้ยังไม่ได้รับสิทธิ์ในหลังบ้าน ติดต่อเจ้าของร้าน</p></div></div>`; return; }
+  const {data:acc}=await sb.rpc('my_access'); S.me=acc||{role:'staff',perms:[]};
+  document.querySelectorAll('#nav a').forEach(a=>{a.hidden=!can(a.dataset.t);});
   $('nav').hidden=false;
   const {data:st}=await sb.from('settings').select('key,value'); (st||[]).forEach(r=>S.settings[r.key]=r.value);
-  route(); addEventListener('hashchange',route); ordBadge(); setInterval(ordBadge,60000);
+  route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
+function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false; return (S.me.perms||[]).includes(t); }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card">
-    <label for="em"><b>อีเมลผู้ดูแล</b></label><input type="email" id="em" autocomplete="email" placeholder="you@example.com">
-    <button class="btn dark" id="send">ส่งลิงก์เข้าสู่ระบบทางอีเมล</button>
-    <p class="msg" id="lm">ระบบจะส่งลิงก์ไปที่อีเมล กดลิงก์แล้วจะเข้าหลังบ้านได้ทันที ไม่ต้องจำรหัสผ่าน</p></div></div>`;
-  $('send').onclick=async()=>{ const em=$('em').value.trim(); if(!/^\S+@\S+\.\S+$/.test(em)){$('lm').textContent='กรุณากรอกอีเมลให้ถูกต้อง';$('lm').className='msg err';return;}
+    <label for="em"><b>อีเมล</b></label><input type="email" id="em" autocomplete="username" placeholder="you@example.com">
+    <label for="pw"><b>รหัสผ่าน</b></label><input type="password" id="pw" autocomplete="current-password" placeholder="••••••••">
+    <button class="btn dark" id="login">เข้าสู่ระบบ</button>
+    <p class="msg" id="lm"></p>
+    <p style="text-align:center;margin:14px 0 6px;color:var(--muted);font-size:13px">— หรือ ไม่มี/ลืมรหัสผ่าน —</p>
+    <button class="btn" id="send" style="width:100%">ส่งลิงก์เข้าสู่ระบบทางอีเมล</button></div></div>`;
+  const msg=(t,err)=>{$('lm').textContent=t;$('lm').className='msg'+(err?' err':'');};
+  const em=()=>{const v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){msg('กรุณากรอกอีเมลให้ถูกต้อง',1);return null;}return v;};
+  $('login').onclick=async()=>{const e=em();if(!e)return;const pw=$('pw').value;if(!pw)return msg('กรุณากรอกรหัสผ่าน',1);
+    $('login').disabled=true;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$('login').disabled=false;
+    if(error)return msg(/invalid/i.test(error.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง · ถ้ายังไม่เคยตั้งรหัสผ่าน ใช้ปุ่มส่งลิงก์ทางอีเมลด้านล่าง':'เข้าสู่ระบบไม่สำเร็จ: '+error.message,1);
+    if(!S.started)start();};
+  $('pw').onkeydown=e=>{if(e.key==='Enter')$('login').click();};
+  $('send').onclick=async()=>{ const e=em();if(!e)return;
     $('send').disabled=true; $('send').textContent='กำลังส่ง…';
-    const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+'/admin/',shouldCreateUser:false}});
+    const {error}=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+'/admin/#account',shouldCreateUser:false}});
     $('send').disabled=false; $('send').textContent='ส่งลิงก์เข้าสู่ระบบทางอีเมล';
-    if(error){$('lm').textContent='ส่งไม่สำเร็จ: '+error.message;$('lm').className='msg err';}
-    else{$('lm').textContent='ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้';$('lm').className='msg';} };
+    if(error)msg('ส่งไม่สำเร็จ: '+error.message,1); else msg('ส่งลิงก์แล้ว ✓ เปิดอีเมล (ดูในสแปมด้วย) แล้วกดลิงก์ในเครื่องนี้ · เข้าแล้วตั้งรหัสผ่านได้ที่ "บัญชีของฉัน"'); };
 }
 $('out').onclick=async()=>{await sb.auth.signOut();location.hash='';location.reload();};
-sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started){S.started=1;start();} });
+sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN'&&!S.started) setTimeout(()=>{ if(!S.started) start(); },0); });
 
 function route(){
-  const t=(location.hash.slice(1)||'dash'); S.tab=t;
+  let t=(location.hash.slice(1)||'dash'); if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -516,6 +530,57 @@ async function orders(){
   ['ost','oq'].forEach(id=>$(id).oninput=draw); draw(); ordBadge();
 }
 
+
+/* ---------- บัญชีของฉัน (ตั้งรหัสผ่าน) ---------- */
+async function account(){
+  const {data:{user}}=await sb.auth.getUser();
+  const roleTh=S.me.role==='owner'?'เจ้าของร้าน (ทุกสิทธิ์)':'ทีมงาน';
+  $('app').innerHTML=`<h1>บัญชีของฉัน</h1><div class="grid2"><div class="card"><h2>ตั้ง / เปลี่ยนรหัสผ่าน</h2>
+    <form class="form" id="pwf" style="grid-template-columns:1fr">
+      <input type="email" autocomplete="username" value="${esc(user.email)}" hidden>
+      <label>รหัสผ่านใหม่ <small>อย่างน้อย 8 ตัว ผสมตัวอักษรและตัวเลข</small><input type="password" name="p1" autocomplete="new-password" minlength="8" required></label>
+      <label>พิมพ์รหัสผ่านใหม่อีกครั้ง<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
+      <div class="foot"><button class="btn pri right">บันทึกรหัสผ่าน</button></div><p class="msg" id="pwm"></p></form></div>
+    <div class="card"><h2>ข้อมูลบัญชี</h2><p>อีเมล: <b>${esc(user.email)}</b></p><p>สิทธิ์: <b>${roleTh}</b></p>
+    ${S.me.role==='owner'?'':`<p class="muted">เข้าได้: ${(S.me.perms||[]).map(p=>PERM_TH[p]||p).join(', ')||'ภาพรวม'}</p>`}
+    <p class="muted">เข้าหลังบ้านได้ 2 ทาง: อีเมล + รหัสผ่าน หรือ ขอลิงก์ทางอีเมล</p></div></div>`;
+  $('pwf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('pwf'));const p1=f.get('p1'),p2=f.get('p2');
+    const m=(t,err)=>{$('pwm').textContent=t;$('pwm').className='msg'+(err?' err':'');};
+    if(p1.length<8||!/[0-9]/.test(p1)||!/[A-Za-zก-๙]/.test(p1))return m('รหัสผ่านต้องยาวอย่างน้อย 8 ตัว และมีทั้งตัวอักษรและตัวเลข',1);
+    if(p1!==p2)return m('รหัสผ่านทั้งสองช่องไม่ตรงกัน',1);
+    const {error}=await sb.auth.updateUser({password:p1});
+    if(error)return m('ตั้งรหัสผ่านไม่สำเร็จ: '+error.message,1);
+    $('pwf').reset();m('บันทึกรหัสผ่านแล้ว ✓ ครั้งต่อไปเข้าด้วยอีเมล + รหัสผ่านได้เลย');};
+}
+
+/* ---------- ทีมงาน (บัญชีย่อย) — เฉพาะเจ้าของร้าน ---------- */
+const PERM_TH={orders:'คำสั่งซื้อ',items:'สินค้า',leads:'รายชื่อ',aff:'แถบสินค้า',news:'ข่าว/โปร',mail:'อีเมล',settings:'ตั้งค่าร้าน'};
+async function teamApi(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/team',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
+const permBoxes=(name,sel)=>`<div class="gchk">${Object.entries(PERM_TH).map(([k,l])=>`<label><input type="checkbox" name="${name}" value="${k}" ${(sel||[]).includes(k)?'checked':''}>${l}</label>`).join('')}</div>`;
+async function team(){
+  $('app').innerHTML=`<h1>ทีมงาน (บัญชีย่อย)</h1>
+   <div class="card" style="margin-bottom:14px"><h2>เชิญทีมงานใหม่</h2><form class="form" id="tf">
+     <label>อีเมลทีมงาน<input type="email" name="email" required maxlength="120" placeholder="staff@example.com"></label>
+     <label>ชื่อ (ไว้จำ)<input name="name" maxlength="60"></label>
+     <label class="full">ให้สิทธิ์เข้า <small>ทุกคนเห็น "ภาพรวม" · จัดการทีมได้เฉพาะเจ้าของร้าน</small>${permBoxes('perm',['orders'])}</label>
+     <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">ส่งคำเชิญทางอีเมล</button></div></form>
+     <p class="muted" style="margin:8px 0 0">ทีมงานได้อีเมลจาก hello@manidigitalth.com กดลิงก์แล้วเข้าหลังบ้าน → ตั้งรหัสผ่านเองที่ "บัญชีของฉัน" (คุณไม่ต้องรู้รหัสของเขา)</p></div>
+   <div class="card scroll"><table id="tt"><tr><td class="empty">กำลังโหลด…</td></tr></table></div>`;
+  const r=await teamApi('list');
+  if(!r.ok){$('tt').innerHTML=`<tr><td class="empty">โหลดไม่สำเร็จ: ${esc(r.error||'')}</td></tr>`;return;}
+  $('tt').innerHTML=`<tr><th>ทีมงาน</th><th>สิทธิ์</th><th>เข้าล่าสุด</th><th></th></tr>`+r.team.map(m=>`<tr data-u="${esc(m.user_id)}">
+    <td><b>${esc(m.name||'')}</b> ${m.me?'<span class="pill published">คุณ</span>':''}<br><small class="muted">${esc(m.email||'')}</small></td>
+    <td>${m.role==='owner'?'<span class="pill published">เจ้าของร้าน · ทุกสิทธิ์</span>':permBoxes('p_'+m.user_id,m.perms)}</td>
+    <td><small>${m.last_sign_in?new Date(m.last_sign_in).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'ยังไม่เคยเข้า'}</small></td>
+    <td style="white-space:nowrap">${m.role==='owner'?'':`<button class="btn" data-sv="${esc(m.user_id)}">บันทึกสิทธิ์</button> <button class="btn" data-rs="${esc(m.user_id)}">ส่งคำเชิญซ้ำ</button> <button class="btn del" data-rm="${esc(m.user_id)}">ลบ</button>`}</td></tr>`).join('');
+  $('tt').querySelectorAll('[data-sv]').forEach(b=>b.onclick=async()=>{const u=b.dataset.sv;const perms=[...$('tt').querySelectorAll(`input[name="p_${u}"]:checked`)].map(i=>i.value);const x=await teamApi('update',{user_id:u,perms});toast(x.ok?'บันทึกสิทธิ์แล้ว ✓':'ไม่สำเร็จ');});
+  $('tt').querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{b.disabled=true;const x=await teamApi('resend',{user_id:b.dataset.rs});toast(x.ok?'ส่งคำเชิญใหม่แล้ว ✓':'ไม่สำเร็จ: '+(x.message||''));b.disabled=false;});
+  $('tt').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const m=r.team.find(x=>x.user_id===b.dataset.rm);if(!confirm(`ลบ ${m.email} ออกจากทีม? เขาจะเข้าหลังบ้านไม่ได้อีก`))return;const x=await teamApi('remove',{user_id:m.user_id});toast(x.ok?'ลบแล้ว':'ไม่สำเร็จ');team();});
+  $('tf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('tf'));const btn=$('tf').querySelector('button');btn.disabled=true;
+    const x=await teamApi('invite',{email:f.get('email'),name:f.get('name'),perms:f.getAll('perm')});btn.disabled=false;
+    if(!x.ok)return toast('เชิญไม่สำเร็จ: '+(x.message||x.error));toast(x.warn||'ส่งคำเชิญแล้ว ✓');team();};
+}
+
 /* ---------- ตั้งค่าร้าน ---------- */
 function settings(){
   const s=S.settings.site||{}, p=s.promo||{};
@@ -543,7 +608,7 @@ function settings(){
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); S.settings.site=v; toast('บันทึกแล้ว ✓');};
 }
 
-start().then(()=>{S.started=1;});
+start();
 })();
 </script>
 </body>

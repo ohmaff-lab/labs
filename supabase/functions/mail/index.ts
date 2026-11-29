@@ -44,13 +44,13 @@ async function sendDownload(lead: { email: string; name: string | null; token: s
     headers: lead.consent ? { "List-Unsubscribe": `<${FN}?unsub=${lead.token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined });
 }
 
-async function isAdmin(req: Request) {
+async function isAdmin(req: Request, perm = "") {
   const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!t) return false;
   const { data } = await db.auth.getUser(t); const uid = data?.user?.id;
   if (!uid) return false;
-  const { data: a } = await db.from("admins").select("user_id").eq("user_id", uid).maybeSingle();
-  return !!a;
+  const { data: a } = await db.from("admins").select("role,perms").eq("user_id", uid).maybeSingle();
+  return !!a && (!perm || a.role === "owner" || (a.perms || []).includes(perm));
 }
 const promoHtml = (body: string, token: string) => shell(body.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>").replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#2563c9">$1</a>')}</p>`).join(""),
   `คุณได้รับอีเมลนี้เพราะยินยอมรับข่าวจากเรา · <a href="${FN}?unsub=${token}" style="color:#777">ยกเลิกรับข่าว</a>`);
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
   }
 
   // ผู้ดูแลเท่านั้น
-  if (!(await isAdmin(req))) return json({ ok: false, error: "forbidden" }, 403);
+  if (!(await isAdmin(req, "mail"))) return json({ ok: false, error: "forbidden" }, 403);
   const left = Math.max(0, DAILY_CAP - (await sentToday()));
 
   if (b.action === "status") {
