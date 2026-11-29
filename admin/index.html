@@ -98,7 +98,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i>M</i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a></nav>
   <div class="who" id="who" hidden><span id="whoE"></span><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -153,7 +153,7 @@ function route(){
   const t=(location.hash.slice(1)||'dash'); S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -389,6 +389,45 @@ function newsEdit(x){
     const {error}=isNew?await sb.from('news').insert(rec):await sb.from('news').update(rec).eq('id',x.id);
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); close(); toast('บันทึกแล้ว ✓'); news(); },
   isNew?null:async()=>{ if(!confirm('ลบ “'+x.title+'” ถาวร?'))return; const {error}=await sb.from('news').delete().eq('id',x.id); if(error)return toast('ลบไม่สำเร็จ'); close(); toast('ลบแล้ว'); news(); });
+}
+
+
+/* ---------- อีเมล (Brevo ผ่าน Edge Function) ---------- */
+async function fn(action,extra){
+  const {data:{session}}=await sb.auth.getSession();
+  const r=await fetch(C.url+'/functions/v1/mail',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});
+  return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));
+}
+async function mail(){
+  $('app').innerHTML=`<h1>อีเมล</h1>
+   <div class="kpis" id="mk"><div class="kpi"><small>กำลังโหลด…</small></div></div>
+   <div class="grid2">
+    <div class="card"><h2>ส่งโปรโมชันถึงผู้รับข่าว</h2>
+     <form class="form" id="pf" style="grid-template-columns:1fr">
+      <label>หัวเรื่องอีเมล<input name="subject" required maxlength="120" placeholder="เช่น ของฟรีใหม่สัปดาห์นี้ + ลด 30% ชุดซิมฟิสิกส์"></label>
+      <label>ข้อความ <small>เว้นบรรทัดว่าง = ขึ้นย่อหน้าใหม่ · ลิงก์ที่ขึ้นต้น https:// กดได้อัตโนมัติ · ระบบเติม “สวัสดี/ยกเลิกรับข่าว” ให้เอง</small><textarea name="body" required style="min-height:200px" placeholder="สวัสดีครับคุณครู&#10;&#10;สัปดาห์นี้มีสื่อฟรีใหม่ ...&#10;https://manidigitalth.com/#/browse?price=free"></textarea></label>
+      <div class="foot"><button type="button" class="btn" id="ptest">ส่งตัวอย่างถึงตัวเอง</button><button class="btn pri right" id="psend">ส่งถึงผู้รับข่าวทั้งหมด</button></div>
+      <p class="msg" id="pm"></p></form></div>
+    <div class="card"><h2>ประวัติการส่งโปร</h2><div class="scroll"><table id="pt"></table></div></div>
+   </div>`;
+  const st=await fn('status');
+  const {data:subs}=await sb.rpc('subscriber_count');
+  $('mk').innerHTML=st.ok?[['ส่งได้อีกวันนี้',st.left,`จาก ${st.cap} ฉบับ/วัน (Brevo ฟรี)`],['อีเมลดาวน์โหลดค้างส่ง',st.queued,st.queued?'<button class="btn" id="mq" style="margin-top:6px">ส่งที่ค้างตอนนี้</button>':'ไม่มีค้าง'],['ผู้รับข่าว',subs||0,'ยินยอมและยังไม่ยกเลิก'],['ระบบส่ง',st.key?'พร้อม ✓':'ยังไม่พร้อม',st.key?'Brevo · hello@manidigitalth.com':'ยังไม่ได้ใส่ BREVO_API_KEY']]
+    .map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${typeof v==='number'?fmt(v):esc(v)}</b><em>${e}</em></div>`).join(''):`<div class="kpi"><small>เชื่อมระบบอีเมลไม่สำเร็จ</small><b style="font-size:16px">${esc(st.error||'')}</b></div>`;
+  if($('mq')) $('mq').onclick=async()=>{$('mq').disabled=true;const r=await fn('queue');toast(r.ok?'ส่งแล้ว '+r.sent+' ฉบับ':'ไม่สำเร็จ: '+r.error);mail();};
+  const drawP=async()=>{const {data}=await sb.from('promos').select('*').order('created_at',{ascending:false}).limit(20);
+    $('pt').innerHTML=(data||[]).length?`<tr><th>หัวเรื่อง</th><th class="n">ส่งแล้ว</th><th></th></tr>`+data.map(p=>`<tr><td><b>${esc(p.subject)}</b><br><small class="muted">${new Date(p.created_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></td><td class="n">${fmt(p.sent)}/${fmt(p.total)}</td>
+      <td style="white-space:nowrap">${p.status==='sending'?`<button class="btn" data-go="${p.id}">ส่งต่อ</button> <button class="btn del" data-stop="${p.id}">หยุด</button>`:p.status==='done'?'<span class="pill published">ครบแล้ว</span>':'<span class="pill hidden">'+(p.status==='stopped'?'หยุดแล้ว':'ร่าง')+'</span>'}</td></tr>`).join(''):'<tr><td class="empty">ยังไม่เคยส่ง</td></tr>';
+    $('pt').querySelectorAll('[data-go]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await fn('promo_send',{id:+b.dataset.go});toast(r.ok?`ส่งเพิ่ม ${r.sent} ฉบับ (รวม ${r.done}/${r.total})`:'ไม่สำเร็จ: '+r.error);mail();});
+    $('pt').querySelectorAll('[data-stop]').forEach(b=>b.onclick=async()=>{if(!confirm('หยุดส่งโปรนี้?'))return;await sb.from('promos').update({status:'stopped'}).eq('id',+b.dataset.stop);mail();});};
+  drawP();
+  $('ptest').onclick=async()=>{const f=new FormData($('pf'));if(!f.get('subject')||!f.get('body'))return toast('ใส่หัวเรื่องและข้อความก่อน');$('ptest').disabled=true;const r=await fn('promo_test',{subject:f.get('subject'),body:f.get('body')});$('ptest').disabled=false;$('pm').textContent=r.ok?'ส่งตัวอย่างไปที่ '+r.to+' แล้ว ✓ เปิดดูในอีเมลได้เลย':'ส่งไม่สำเร็จ: '+r.error;};
+  $('pf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('pf'));
+    if(!confirm(`ส่ง “${f.get('subject')}” ถึงผู้รับข่าว ${fmt(subs||0)} คน?\nวันนี้ส่งได้อีก ${fmt(st.left||0)} ฉบับ ที่เหลือกด “ส่งต่อ” ในวันถัดไป`))return;
+    $('psend').disabled=true;const {data:p,error}=await sb.from('promos').insert({subject:f.get('subject').trim(),body:f.get('body').trim(),status:'sending'}).select().single();
+    if(error){$('psend').disabled=false;return toast('บันทึกไม่สำเร็จ: '+error.message);}
+    const r=await fn('promo_send',{id:p.id});$('psend').disabled=false;
+    $('pm').textContent=r.ok?`ส่งแล้ว ${r.done}/${r.total} คน${r.status==='done'?' ครบแล้ว ✓':' · ที่เหลือกด “ส่งต่อ” พรุ่งนี้'}`:'ส่งไม่สำเร็จ: '+r.error; drawP();};
 }
 
 /* ---------- ตั้งค่าร้าน ---------- */
