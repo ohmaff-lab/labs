@@ -3,7 +3,7 @@
 (function () {
   var C = window.MDTH || {}, SB = C.url, AK = C.anon, UNIT = window.MDTH_UNIT;
   var SK = 'sb-' + (SB || '').replace(/^https:\/\/|\.supabase\.co.*$/g, '') + '-auth-token';
-  var CACHE_DAYS = 7, PRICE = 299, CFG = { boss: false, exam: false };
+  var CACHE_DAYS = 7, PRICE = 299, CFG = { boss: false, exam: false, sim_presets: 3, sim_save: false, sim_print: false };
   function $(s) { return document.querySelector(s) }
   function sess() { try { return JSON.parse(localStorage.getItem(SK) || 'null') } catch (e) { return null } }
   function save(j) { j.expires_at = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600); try { localStorage.setItem(SK, JSON.stringify(j)) } catch (e) {} }
@@ -46,6 +46,26 @@
       cput('free:' + UNIT, { js: j.js, cfg: j.cfg }); return j;
     } catch (e) { var c = await cget('free:' + UNIT); return c || { js: $('#mdthFree').textContent, cfg: null } }
   }
+
+  // ซิมในโหมดทดลอง: เปิดเฉพาะ N ตัวอย่างแรก · ล็อกบันทึก/เปิดไฟล์/รูปภาพ/พิมพ์ (ตั้งค่าได้ในหลังบ้าน)
+  var SIMLOCK = "(function(){var N=__N__,SAVE=__S__,PRINT=__P__,PR=__PR__,BUY='https://manidigitalth.com/learn/#buy';" +
+    "function note(t){var d=document.getElementById('mdlk');if(!d){d=document.createElement('div');d.id='mdlk';d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483647;background:#111827;color:#fff;border:1px solid #fbbf24;border-radius:12px;padding:10px 14px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:92%;text-align:center';document.body.appendChild(d)}d.innerHTML='🔒 '+t+'<br><a href=\"'+BUY+'\" target=\"_top\" style=\"color:#fbbf24;font-weight:700\">สมัครสมาชิก '+PR+' บาท/ปี</a>';d.style.display='block';clearTimeout(d._t);d._t=setTimeout(function(){d.style.display='none'},6000)}" +
+    "function lockSel(){var s=document.getElementById('preset');if(!s)return;[].forEach.call(s.options,function(o,i){if(i>N&&o.value!==''&&!/🔒$/.test(o.textContent))o.textContent+=' 🔒'})}" +
+    "document.addEventListener('change',function(e){var s=e.target;if(!s||s.id!=='preset')return;if(s.selectedIndex>N){e.stopImmediatePropagation();s.selectedIndex=0;note('ตัวอย่างนี้สำหรับสมาชิก (ทดลองฟรีได้ '+N+' ตัวอย่างแรก)')}},true);" +
+    "var B={bSave:SAVE,bOpen:SAVE,bPng:SAVE,bPrint:PRINT};" +
+    "document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||!(b.id in B)||B[b.id])return;e.stopImmediatePropagation();e.preventDefault();note((b.id==='bPrint'?'การพิมพ์':'การบันทึก/เปิดไฟล์')+'สำหรับสมาชิก')},true);" +
+    "if(!PRINT)window.print=function(){note('การพิมพ์สำหรับสมาชิก')};" +
+    "document.addEventListener('keydown',function(e){if(!(e.ctrlKey||e.metaKey))return;var k=(e.key||'').toLowerCase();if((k==='s'&&!SAVE)||(k==='p'&&!PRINT)||(k==='o'&&!SAVE)){e.preventDefault();e.stopImmediatePropagation();note((k==='p'?'การพิมพ์':'การบันทึก/เปิดไฟล์')+'สำหรับสมาชิก')}},true);" +
+    "var css='';Object.keys(B).forEach(function(id){if(!B[id])css+='#'+id+'{opacity:.55}#'+id+'::after{content:\" \ud83d\udd12\"}'});var st=document.createElement('style');st.textContent=css;(document.head||document.documentElement).appendChild(st);" +
+    "setInterval(lockSel,700);document.addEventListener('DOMContentLoaded',lockSel);})();";
+  function b64d(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new TextDecoder('utf-8').decode(u) }
+  function b64e(t) { var u = new TextEncoder().encode(t), s = ''; for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s) }
+  function lockSims() {
+    var code = SIMLOCK.replace('__N__', Math.max(0, +CFG.sim_presets || 0)).replace('__S__', CFG.sim_save ? 'true' : 'false').replace('__P__', CFG.sim_print ? 'true' : 'false').replace('__PR__', JSON.stringify(String(PRICE)));
+    var inj = function (b) { try { var h = b64d(b), tag = '<script>' + code + '<\/script>', i = h.lastIndexOf('</body>'); h = i >= 0 ? h.slice(0, i) + tag + h.slice(i) : h + tag; return b64e(h) } catch (e) { return b } };
+    if (window.SIMS) window.SIMS = window.SIMS.map(inj);
+    if (window.SIMB64) window.SIMB64 = inj(window.SIMB64);
+  }
   function run(js) { var s = document.createElement('script'); s.text = js; document.body.appendChild(s) }
   function fmt(d) { try { return new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) } catch (e) { return d } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
@@ -74,10 +94,11 @@
     var m = $('#sMenu'); if (m) m.innerHTML = '<p style="text-align:center;opacity:.7;padding:40px 0">กำลังโหลด…</p>';
     var r = SB ? await getFull() : { st: 'guest' };
     var full = r.st === 'member' && r.js, fr = null;
-    if (!full) { fr = await getFree(); CFG = fr.cfg || CFG; if (CFG.price) PRICE = CFG.price }
+    if (!full) { fr = await getFree(); if (fr.cfg) for (var k in fr.cfg) CFG[k] = fr.cfg[k]; if (CFG.price) PRICE = CFG.price }
     run(full ? r.js : fr.js);
     document.body.classList.toggle('mfree', !full);
     if (!full) {
+      lockSims();
       // ปุ่มที่ล็อก: บอสหัวข้อ บอสใหญ่ → หน้าสมัคร (ดักก่อนตัวเกม)
       document.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('[data-go]'); if (!b) return;

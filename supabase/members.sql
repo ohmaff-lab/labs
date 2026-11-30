@@ -107,7 +107,7 @@ select 'm3-year', 'membership', 'สมาชิกห้องเรียน�
  'วิทยาศาสตร์และเทคโนโลยี', '{ม.3}', 299, 'published', 'm3-year', 1
 where not exists (select 1 from public.items where id = 'm3-year');
 -- ตั้งค่าโหมดทดลองฟรี (ค่ากลาง) — แก้ในหลังบ้าน แท็บ "ห้องเรียน"
-insert into public.settings (key, value) values ('learn', '{"free":{"q":5,"learn_topics":1,"vocab":20,"tasks":2,"bal":5,"boss":false,"exam":false},"devices":3,"cache_days":7}')
+insert into public.settings (key, value) values ('learn', '{"free":{"q":5,"learn_topics":1,"vocab":20,"tasks":2,"bal":5,"boss":false,"exam":false,"sim_presets":3,"sim_save":false,"sim_print":false},"devices":3,"cache_days":7}')
 on conflict (key) do nothing;
 
 -- นับเข้าเล่นห้องเรียน

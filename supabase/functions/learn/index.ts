@@ -14,7 +14,7 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
 const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const okEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
-const DEF = { free: { q: 5, learn_topics: 1, vocab: 20, tasks: 2, bal: 5, boss: false, exam: false }, devices: 3, cache_days: 7 };
+const DEF = { free: { q: 5, learn_topics: 1, vocab: 20, tasks: 2, bal: 5, boss: false, exam: false, sim_presets: 3, sim_save: false, sim_print: false }, devices: 3, cache_days: 7 };
 
 async function cfg() {
   const { data } = await db.from("settings").select("value").eq("key", "learn").maybeSingle();
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     if (!hit || hit.key !== key || Date.now() - hit.at > 10 * 60e3) {
       try { hit = { at: Date.now(), key, js: trimFree(await fullText(unit), f, price) }; freeCache.set(unit, hit); } catch (_) { return json({ ok: false, error: "no_file" }, 404); }
     }
-    return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, price } });
+    return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, sim_presets: Number(f.sim_presets ?? 3), sim_save: !!f.sim_save, sim_print: !!f.sim_print, price } });
   }
 
   // ---------- ต้องล็อกอิน ----------
@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
     const conf = await cfg();
     if (b.cfg && typeof b.cfg === "object") {
       const f = b.cfg.free || {}; const n = (v: any, lo: number, hi: number, d: number) => { const x = Math.round(Number(v)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
-      const v = { free: { q: n(f.q, 1, 999, 5), learn_topics: n(f.learn_topics, 0, 99, 1), vocab: n(f.vocab, 4, 999, 20), tasks: n(f.tasks, 0, 99, 2), bal: n(f.bal, 1, 999, 5), boss: !!f.boss, exam: !!f.exam }, devices: n(b.cfg.devices, 1, 20, 3), cache_days: n(b.cfg.cache_days, 1, 60, 7) };
+      const v = { free: { q: n(f.q, 1, 999, 5), learn_topics: n(f.learn_topics, 0, 99, 1), vocab: n(f.vocab, 4, 999, 20), tasks: n(f.tasks, 0, 99, 2), bal: n(f.bal, 1, 999, 5), boss: !!f.boss, exam: !!f.exam, sim_presets: n(f.sim_presets, 0, 99, 3), sim_save: !!f.sim_save, sim_print: !!f.sim_print }, devices: n(b.cfg.devices, 1, 20, 3), cache_days: n(b.cfg.cache_days, 1, 60, 7) };
       await db.from("settings").upsert({ key: "learn", value: v, updated_at: new Date().toISOString() });
       freeCache.clear();
     }
