@@ -52,10 +52,28 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number) {
   const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
   const list = (o.items as any[]).map((i) => `<li>${esc(i.title)} — ${baht(i.price)}</li>`).join("");
+  // บัตรสมาชิกห้องเรียน: เปิดสิทธิ์/ต่ออายุตามแผน (นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด)
+  let memberHtml = "", fileOnly = true;
+  try {
+    const { data: its } = await db.from("items").select("id,plan").in("id", (o.items as any[]).map((i) => i.id));
+    for (const it of its || []) {
+      if (!it.plan) continue; fileOnly = false;
+      const { data: p } = await db.from("plans").select("id,name,days").eq("id", it.plan).maybeSingle(); if (!p) continue;
+      const email = String(o.email).toLowerCase();
+      const { data: m } = await db.from("memberships").select("id,expires_at,last_order").eq("email", email).eq("plan", p.id).maybeSingle();
+      if (m && m.last_order === o.code) { memberHtml += `<p>✅ ${esc(p.name)} ใช้ได้ถึง <b>${new Date(m.expires_at).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</b></p>`; continue; }
+      const base = m && new Date(m.expires_at).getTime() > Date.now() ? new Date(m.expires_at).getTime() : Date.now();
+      const until = new Date(base + Number(p.days) * 864e5).toISOString();
+      if (m) await db.from("memberships").update({ expires_at: until, last_order: o.code, note: how, updated_at: new Date().toISOString() }).eq("id", m.id);
+      else await db.from("memberships").insert({ email, plan: p.id, expires_at: until, last_order: o.code, note: how });
+      memberHtml += `<p>✅ ${esc(p.name)} ใช้ได้ถึง <b>${new Date(until).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</b></p>`;
+    }
+  } catch (_) { /* ถ้าพลาด ผู้ดูแลเพิ่มสิทธิ์ในหลังบ้านได้ */ }
+  if (memberHtml) memberHtml += `<p><a href="${SITE}/learn/" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">เข้าห้องเรียนของฉัน</a></p><p style="font-size:13px;color:#555">เข้าสู่ระบบด้วยอีเมล <b>${esc(o.email)}</b> ระบบจะส่งรหัส 6 หลักให้ ไม่ต้องจำรหัสผ่าน · ใช้ได้สูงสุด 3 เครื่อง</p>`;
   try {
     await mail(o.email, `ชำระเงินสำเร็จ: คำสั่งซื้อ ${o.code} — ManiDigitalTH`,
       `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p><p>ได้รับชำระเงิน <b>${baht(paid ?? o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p><ul>${list}</ul>
-       <p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>
+       ${memberHtml}${fileOnly || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
        <p style="font-size:13px;color:#555">ลิงก์นี้ใช้ดาวน์โหลดซ้ำได้ เก็บอีเมลนี้ไว้ · ใบเสร็จ/ใบกำกับภาษี ตอบกลับอีเมลนี้พร้อมชื่อ-ที่อยู่-เลขผู้เสียภาษี</p>`);
   } catch (_) { /* ลูกค้ายังดาวน์โหลดจากหน้าเว็บได้ */ }
 }

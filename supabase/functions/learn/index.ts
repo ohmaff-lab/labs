@@ -1,0 +1,201 @@
+// ManiDigitalTH — ห้องเรียนออนไลน์ (Supabase Edge Function "learn") · ปิด Verify JWT (ตรวจเองในโค้ด)
+// send_code: ส่งรหัสล็อกอิน 6 หลักทางอีเมล (Brevo) · me: สิทธิ์ของฉัน · data: ข้อมูลเต็มของบท (สมาชิกเท่านั้น)
+// free: ชุดทดลองฟรีตามค่าที่ตั้งในหลังบ้าน · devices/forget: จัดการเครื่อง · admin_*: หลังบ้าน (สิทธิ์ learn)
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+
+const SITE = "https://manidigitalth.com";
+const SENDER = { name: "ManiDigitalTH", email: "hello@manidigitalth.com" };
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
+const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || "";
+const db = createClient(URL_, KEY, { auth: { persistSession: false } });
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
+const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const okEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
+const DEF = { free: { q: 5, learn_topics: 1, vocab: 20, tasks: 2, bal: 5, boss: false, exam: false }, devices: 3, cache_days: 7 };
+
+async function cfg() {
+  const { data } = await db.from("settings").select("value").eq("key", "learn").maybeSingle();
+  const v = (data?.value || {}) as any;
+  return { ...DEF, ...v, free: { ...DEF.free, ...(v.free || {}) } };
+}
+async function mail(to: string, subject: string, inner: string, kind = "learn") {
+  if (!BREVO) throw new Error("no BREVO key");
+  const html = `<div style="font-family:Tahoma,sans-serif;font-size:15px;line-height:1.65;color:#14213d;max-width:560px">${inner}<hr style="border:0;border-top:1px solid #ddd;margin:24px 0 10px"><p style="font-size:12px;color:#777">ManiDigitalTH · สื่อการสอนภาษาไทย ป.1–ม.6 · <a href="${SITE}" style="color:#777">manidigitalth.com</a></p></div>`;
+  const r = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": BREVO, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ sender: SENDER, to: [{ email: to }], subject, htmlContent: html }) });
+  if (!r.ok) throw new Error("Brevo " + r.status);
+  await db.from("mail_log").insert({ kind, email: to });
+}
+async function userOf(req: Request) {
+  const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!t || t.split(".").length !== 3) return null;
+  const { data } = await db.auth.getUser(t);
+  return data?.user || null;
+}
+async function isAdmin(req: Request) {
+  const u = await userOf(req); if (!u) return false;
+  const { data: a } = await db.from("admins").select("role,perms").eq("user_id", u.id).maybeSingle();
+  return !!a && (a.role === "owner" || (a.perms || []).includes("learn"));
+}
+async function memberships(email: string) {
+  const { data } = await db.from("memberships").select("plan,expires_at").ilike("email", email);
+  return data || [];
+}
+async function fullText(unit: string) {
+  const { data, error } = await db.storage.from("courses").download(unit + ".js");
+  if (error || !data) throw new Error("no_file");
+  return await data.text();
+}
+// ตัดข้อมูลเต็มให้เหลือชุดทดลองฟรีตามค่าที่ตั้ง
+function trimFree(js: string, f: any, price: number) {
+  const m = /^window\.BOOK=(.*?);(\nwindow\.MEDIA=(.*);)?$/s.exec(js);
+  if (!m) throw new Error("format");
+  const B = JSON.parse(m[1]); const MEDIA = m[3] ? JSON.parse(m[3]) : null;
+  const total = B.topics.reduce((a: number, t: any) => a + t.q.length, 0);
+  const lock = [
+    `<div class="mlock"><b>🔒 บทติวหัวข้อนี้สำหรับสมาชิก</b><br>สมาชิกรายปีปลดล็อกทุกหัวข้อ ทุกบท ม.3<br><a class="btn" href="./#buy">สมัครสมาชิก ${price} บาท/ปี</a> <a class="btn ghost" href="./#login">เข้าสู่ระบบ</a></div>`,
+    `<div class="mlock"><b>🔒 Members only</b><br>A yearly membership unlocks every topic and every Grade 9 unit<br><a class="btn" href="./#buy">Join — ${price} THB / year</a> <a class="btn ghost" href="./#login">Log in</a></div>`];
+  B.free = { q: f.q, total, topics: B.topics.map((t: any) => t.q.length) };
+  B.topics.forEach((t: any, i: number) => {
+    if (f.q >= 0) t.q = t.q.slice(0, Math.max(1, f.q));
+    if (i >= f.learn_topics) { t.learn = lock; ["ltab", "lbio", "lmed", "lfig", "mist"].forEach((k) => delete t[k]); }
+  });
+  B.vocab = B.vocab.slice(0, Math.max(4, f.vocab));
+  if (B.sims) B.sims.forEach((s: any) => s.tasks = (s.tasks || []).slice(0, f.tasks));
+  if (B.simTasks) B.simTasks = B.simTasks.slice(0, f.tasks);
+  if (B.balance) B.balance = B.balance.slice(0, Math.max(1, f.bal));
+  let out = "window.BOOK=" + JSON.stringify(B) + ";";
+  if (MEDIA) { const s = JSON.stringify(B); const fm: Record<string, string> = {}; for (const k in MEDIA) { if (s.includes('"' + k.replace(/\.\w+$/, "") + '"')) fm[k] = MEDIA[k]; } out += "window.MEDIA=" + JSON.stringify(fm) + ";"; }
+  return out;
+}
+const freeCache = new Map<string, { at: number; js: string; key: string }>();
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ ok: false }, 405);
+  let b: any = {}; try { b = await req.json(); } catch (_) { return json({ ok: false }, 400); }
+  const a = String(b.action || "");
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim().slice(0, 60);
+
+  // ---------- ขอรหัสล็อกอิน ----------
+  if (a === "send_code") {
+    const email = String(b.email || "").trim().toLowerCase();
+    if (!okEmail(email)) return json({ ok: false, error: "email" }, 400);
+    const since = new Date(Date.now() - 15 * 60e3).toISOString();
+    const { count: c1 } = await db.from("login_codes").select("id", { count: "exact", head: true }).eq("email", email).gte("at", since);
+    const { count: c2 } = await db.from("login_codes").select("id", { count: "exact", head: true }).eq("ip", ip).gte("at", since);
+    if ((c1 || 0) >= 3 || (ip && (c2 || 0) >= 10)) return json({ ok: false, error: "too_many" }, 429);
+    await db.from("login_codes").insert({ email, ip });
+    // สร้างบัญชีถ้ายังไม่มี (ไม่ต้องเปิดการสมัครสาธารณะ)
+    const cu = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { member: true } });
+    if (cu.error && !/already|registered|exists/i.test(cu.error.message)) return json({ ok: false, error: "auth" }, 500);
+    const g = await db.auth.admin.generateLink({ type: "magiclink", email });
+    const code = (g.data as any)?.properties?.email_otp;
+    if (g.error || !code) return json({ ok: false, error: "auth" }, 500);
+    try {
+      await mail(email, `รหัสเข้าสู่ระบบห้องเรียน: ${code} — ManiDigitalTH`,
+        `<p>รหัสเข้าสู่ระบบห้องเรียนออนไลน์ของคุณคือ</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;color:#14213d">${code}</p><p>นำรหัสนี้ไปกรอกในหน้าเว็บภายใน 1 ชั่วโมง · ถ้าคุณไม่ได้ขอรหัสนี้ ไม่ต้องทำอะไร</p>`, "login");
+    } catch (_) { return json({ ok: false, error: "mail" }, 502); }
+    return json({ ok: true });
+  }
+
+  // ---------- ชุดทดลองฟรี (ไม่ต้องล็อกอิน) ----------
+  if (a === "free") {
+    const unit = String(b.unit || "");
+    const { data: c } = await db.from("courses").select("id,ver,free,active,plan").eq("id", unit).maybeSingle();
+    if (!c || !c.active) return json({ ok: false, error: "unit" }, 404);
+    const conf = await cfg(); const { data: p } = await db.from("plans").select("price").eq("id", c.plan).maybeSingle();
+    const f = { ...conf.free, ...(c.free || {}) }; const price = Number(p?.price || 299);
+    const key = (c.ver || "") + JSON.stringify(f) + price;
+    let hit = freeCache.get(unit);
+    if (!hit || hit.key !== key || Date.now() - hit.at > 10 * 60e3) {
+      try { hit = { at: Date.now(), key, js: trimFree(await fullText(unit), f, price) }; freeCache.set(unit, hit); } catch (_) { return json({ ok: false, error: "no_file" }, 404); }
+    }
+    return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, price } });
+  }
+
+  // ---------- ต้องล็อกอิน ----------
+  const u = await userOf(req);
+  if (a === "me" || a === "data" || a === "devices" || a === "forget") {
+    if (!u?.email) return json({ ok: false, error: "login" }, 401);
+    const email = u.email.toLowerCase();
+    const ms = await memberships(email);
+    const now = Date.now();
+    if (a === "me") {
+      const { data: courses } = await db.from("courses").select("id,plan,unit,ic,title,title_en,grade,q,topics,vocab,sims,page,sort").eq("active", true).order("sort");
+      const { data: plans } = await db.from("plans").select("id,name,price,days,grades").eq("active", true);
+      const { data: devs } = await db.from("member_devices").select("device,ua,last_seen").eq("email", email).order("last_seen", { ascending: false });
+      return json({ ok: true, email, memberships: ms, courses: courses || [], plans: plans || [], devices: devs || [] });
+    }
+    if (a === "devices") { const { data: devs } = await db.from("member_devices").select("device,ua,last_seen").eq("email", email); return json({ ok: true, devices: devs || [] }); }
+    if (a === "forget") { await db.from("member_devices").delete().eq("email", email).eq("device", String(b.device || "")); return json({ ok: true }); }
+    // data
+    const unit = String(b.unit || "");
+    const { data: c } = await db.from("courses").select("id,plan,ver,active").eq("id", unit).maybeSingle();
+    if (!c || !c.active) return json({ ok: false, error: "unit" }, 404);
+    const m = ms.find((x: any) => x.plan === c.plan);
+    if (!m) return json({ ok: false, error: "not_member" }, 403);
+    if (new Date(m.expires_at).getTime() < now) return json({ ok: false, error: "expired", until: m.expires_at }, 403);
+    const conf = await cfg(); const dev = String(b.device || "").slice(0, 64);
+    if (dev) {
+      const { data: devs } = await db.from("member_devices").select("device,last_seen").eq("email", email);
+      const active = (devs || []).filter((d: any) => now - new Date(d.last_seen).getTime() < 30 * 864e5);
+      const known = (devs || []).some((d: any) => d.device === dev);
+      if (!known && active.length >= conf.devices) return json({ ok: false, error: "devices", devices: active.length, until: m.expires_at }, 409);
+      await db.from("member_devices").upsert({ email, device: dev, ua: (req.headers.get("user-agent") || "").slice(0, 160), last_seen: new Date().toISOString() });
+    }
+    if (b.ver && b.ver === c.ver) return json({ ok: true, same: true, until: m.expires_at });
+    try { return json({ ok: true, js: await fullText(unit), ver: c.ver, until: m.expires_at }); } catch (_) { return json({ ok: false, error: "no_file" }, 404); }
+  }
+
+  // ---------- ผู้ดูแล (สิทธิ์ learn) ----------
+  if (!(await isAdmin(req))) return json({ ok: false, error: "forbidden" }, 403);
+  if (a === "admin_list") {
+    const { data } = await db.from("memberships").select("*").order("expires_at", { ascending: false }).limit(1000);
+    return json({ ok: true, rows: data || [] });
+  }
+  if (a === "admin_grant") {
+    const email = String(b.email || "").trim().toLowerCase(); const plan = String(b.plan || "m3-year"); const days = Math.max(-3650, Math.min(3650, Number(b.days) || 0));
+    if (!okEmail(email) || !days) return json({ ok: false, error: "input" }, 400);
+    const until = await grant(email, plan, days, b.note ? String(b.note).slice(0, 200) : "ผู้ดูแลเพิ่ม/ปรับ");
+    if (b.notify) { try { await welcome(email, until); } catch (_) {} }
+    return json({ ok: true, until });
+  }
+  if (a === "admin_cfg") {
+    const conf = await cfg();
+    if (b.cfg && typeof b.cfg === "object") {
+      const f = b.cfg.free || {}; const n = (v: any, lo: number, hi: number, d: number) => { const x = Math.round(Number(v)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
+      const v = { free: { q: n(f.q, 1, 999, 5), learn_topics: n(f.learn_topics, 0, 99, 1), vocab: n(f.vocab, 4, 999, 20), tasks: n(f.tasks, 0, 99, 2), bal: n(f.bal, 1, 999, 5), boss: !!f.boss, exam: !!f.exam }, devices: n(b.cfg.devices, 1, 20, 3), cache_days: n(b.cfg.cache_days, 1, 60, 7) };
+      await db.from("settings").upsert({ key: "learn", value: v, updated_at: new Date().toISOString() });
+      freeCache.clear();
+    }
+    if (b.price != null && Number(b.price) > 0) { const p = Math.round(Number(b.price) * 100) / 100; await db.from("plans").update({ price: p, updated_at: new Date().toISOString() }).eq("id", String(b.plan || "m3-year")); await db.from("items").update({ price: p }).eq("plan", String(b.plan || "m3-year")); freeCache.clear(); }
+    return json({ ok: true, cfg: await cfg() });
+  }
+  if (a === "admin_course") {
+    const id = String(b.id || ""); const up: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if ("active" in b) up.active = !!b.active;
+    if ("free" in b) up.free = b.free && typeof b.free === "object" ? b.free : null;
+    if (b.ver) up.ver = String(b.ver).slice(0, 40);
+    await db.from("courses").update(up).eq("id", id); freeCache.delete(id);
+    return json({ ok: true });
+  }
+  if (a === "admin_devices") { await db.from("member_devices").delete().eq("email", String(b.email || "").toLowerCase()); return json({ ok: true }); }
+  return json({ ok: false, error: "action" }, 400);
+});
+
+async function grant(email: string, plan: string, days: number, note: string, order?: string) {
+  const { data: m } = await db.from("memberships").select("id,expires_at").eq("email", email).eq("plan", plan).maybeSingle();
+  const base = m && new Date(m.expires_at).getTime() > Date.now() ? new Date(m.expires_at).getTime() : Date.now();
+  const until = new Date(base + days * 864e5).toISOString();
+  if (m) await db.from("memberships").update({ expires_at: until, note, last_order: order ?? undefined, updated_at: new Date().toISOString() }).eq("id", m.id);
+  else await db.from("memberships").insert({ email, plan, expires_at: until, note, last_order: order || null });
+  return until;
+}
+async function welcome(email: string, until: string) {
+  const d = new Date(until).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
+  await mail(email, "ยินดีต้อนรับสู่ห้องเรียนออนไลน์ ManiDigitalTH",
+    `<p>บัญชี <b>${esc(email)}</b> เป็นสมาชิกห้องเรียนออนไลน์แล้ว ใช้ได้ถึง <b>${d}</b></p><p><a href="${SITE}/learn/" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">เข้าห้องเรียนของฉัน</a></p><p style="font-size:13px;color:#555">เข้าสู่ระบบด้วยอีเมลนี้ ระบบจะส่งรหัส 6 หลักให้ ไม่ต้องจำรหัสผ่าน</p>`);
+}

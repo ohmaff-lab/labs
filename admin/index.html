@@ -102,7 +102,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -181,7 +181,7 @@ function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders,team,account}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -568,7 +568,51 @@ async function account(){
 }
 
 /* ---------- ทีมงาน (บัญชีย่อย) — เฉพาะเจ้าของร้าน ---------- */
-const PERM_TH={orders:'คำสั่งซื้อ',items:'สินค้า',leads:'รายชื่อ',aff:'แถบสินค้า',news:'ข่าว/โปร',mail:'อีเมล',settings:'ตั้งค่าร้าน'};
+const PERM_TH={orders:'คำสั่งซื้อ',learn:'ห้องเรียน (สมาชิก)',items:'สินค้า',leads:'รายชื่อ',aff:'แถบสินค้า',news:'ข่าว/โปร',mail:'อีเมล',settings:'ตั้งค่าร้าน'};
+
+/* ===== ห้องเรียนออนไลน์: โหมดฟรี · ราคา · บทเรียน · สมาชิก ===== */
+async function learnApi(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/learn',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
+async function sha12(txt){const h=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(txt));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12);}
+async function learn(){
+  $('app').innerHTML=`<h1>ห้องเรียนออนไลน์</h1><p class="muted">สมาชิกรายปีเล่นเกมฉบับเต็มบนเว็บ (manidigitalth.com/learn/) · คนทั่วไปเล่นโหมดทดลองฟรีตามที่ตั้งด้านล่าง</p>
+  <div class="grid2"><div class="card"><h2 style="margin-top:0">โหมดทดลองฟรี (ค่ากลางทุกบท)</h2><form class="form" id="lfF">
+   <label>ข้อที่เปิดให้ฝึกต่อหัวข้อ<input type="number" name="q" min="1" max="999"></label>
+   <label>บทติวที่เปิดฟรี (กี่หัวข้อแรก · 0 = ปิดทั้งหมด)<input type="number" name="learn_topics" min="0" max="99"></label>
+   <label>คำศัพท์ที่เปิดฟรี (คำ)<input type="number" name="vocab" min="4" max="999"></label>
+   <label>ภารกิจซิมที่เปิดฟรี<input type="number" name="tasks" min="0" max="99"></label>
+   <label>ด่านเกมดุลสมการที่เปิดฟรี (บทเคมี)<input type="number" name="bal" min="1" max="999"></label>
+   <label>เครื่องต่อบัญชีสมาชิก<input type="number" name="devices" min="1" max="20"></label>
+   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="boss"> เปิดบอสหัวข้อให้เล่นฟรี</label>
+   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="exam"> เปิดบอสใหญ่ทั้งบทให้เล่นฟรี</label>
+   <label class="full"><span><button class="btn pri" type="submit">บันทึกโหมดฟรี</button> <small class="muted">มีผลกับผู้เล่นใหม่ภายในไม่กี่นาที</small></span></label></form></div>
+   <div class="card"><h2 style="margin-top:0">ราคาสมาชิก</h2><form id="lfP" class="form"><label class="full">สมาชิก ม.3 รายปี (บาท)<input type="number" name="price" min="1" step="1"></label><label class="full"><span><button class="btn pri" type="submit">บันทึกราคา</button></span></label></form><p class="muted" style="font-size:13px">ราคานี้ใช้ทั้งหน้าห้องเรียนและสินค้าในร้าน (รหัส m3-year) · คูปองส่วนลดจะเพิ่มภายหลัง</p></div></div>
+  <div class="card" style="margin-top:14px"><div class="bar"><h2 style="margin:0">บทเรียน</h2><label class="btn right">⬆ อัปโหลดไฟล์ข้อมูลเต็ม (.js) <input type="file" id="lfU" accept=".js" multiple hidden></label></div><p class="muted" style="font-size:13px;margin-top:0">ไฟล์ข้อมูลเต็มเก็บในที่เก็บส่วนตัว (ไม่เปิดสาธารณะ) ชื่อไฟล์ต้องตรงรหัสบท เช่น m3-space.js · ช่อง "ข้อฟรี/หัวข้อ" ว่าง = ใช้ค่ากลาง</p><table id="lfC"></table></div>
+  <div class="card" style="margin-top:14px"><div class="bar"><h2 style="margin:0">สมาชิก</h2><input type="search" id="lfQ" placeholder="ค้นหาอีเมล"><button class="btn pri right" id="lfAdd">+ เพิ่ม/ต่ออายุสมาชิก</button></div><div class="kpis" id="lfK"></div><div class="scroll"><table id="lfM"></table></div></div>`;
+  // ค่าปัจจุบัน
+  const {data:st}=await sb.from('settings').select('value').eq('key','learn').maybeSingle();const L=st?.value||{};const F={q:5,learn_topics:1,vocab:20,tasks:2,bal:5,boss:false,exam:false,...(L.free||{})};
+  const f=$('lfF');['q','learn_topics','vocab','tasks','bal'].forEach(k=>f[k].value=F[k]);f.devices.value=L.devices||3;f.boss.checked=!!F.boss;f.exam.checked=!!F.exam;
+  f.onsubmit=async e=>{e.preventDefault();const v={free:{q:+f.q.value,learn_topics:+f.learn_topics.value,vocab:+f.vocab.value,tasks:+f.tasks.value,bal:+f.bal.value,boss:f.boss.checked,exam:f.exam.checked},devices:+f.devices.value,cache_days:L.cache_days||7};const r=await learnApi('admin_cfg',{cfg:v});toast(r.ok?'บันทึกโหมดฟรีแล้ว ✓':'ไม่สำเร็จ: '+(r.error||''));};
+  const {data:pl}=await sb.from('plans').select('id,price').eq('id','m3-year').maybeSingle();const p=$('lfP');p.price.value=pl?.price??299;
+  p.onsubmit=async e=>{e.preventDefault();const r=await learnApi('admin_cfg',{price:+p.price.value,plan:'m3-year'});toast(r.ok?'บันทึกราคาแล้ว ✓':'ไม่สำเร็จ');};
+  // บทเรียน
+  const drawC=async()=>{const {data:cs}=await sb.from('courses').select('*').order('sort');const {data:fl}=await sb.storage.from('courses').list('',{limit:200});const has=new Set((fl||[]).map(x=>x.name));
+    $('lfC').innerHTML='<tr><th>บท</th><th>รหัส</th><th class="n">ข้อ</th><th>ไฟล์ข้อมูลเต็ม</th><th>ข้อฟรี/หัวข้อ</th><th>เปิดใช้</th><th></th></tr>'+(cs||[]).map(c=>`<tr><td>${esc(c.ic||'')} ${esc(c.title)}</td><td><small>${esc(c.id)}</small></td><td class="n">${c.q||''}</td><td>${has.has(c.id+'.js')?'<span class="pill published">มีแล้ว</span> <small class="muted">'+esc(c.ver||'')+'</small>':'<span class="pill draft">ยังไม่อัปโหลด</span>'}</td><td><input type="number" min="1" style="width:70px" data-fq="${esc(c.id)}" value="${c.free&&c.free.q||''}" placeholder="กลาง"></td><td><input type="checkbox" data-act="${esc(c.id)}" ${c.active?'checked':''}></td><td><a class="btn" target="_blank" href="/learn/${esc(c.page||c.id+'.html')}">เปิด</a></td></tr>`).join('');
+    $('lfC').querySelectorAll('[data-fq]').forEach(i=>i.onchange=async()=>{const v=i.value?{q:+i.value}:null;const r=await learnApi('admin_course',{id:i.dataset.fq,free:v});toast(r.ok?'บันทึกแล้ว ✓':'ไม่สำเร็จ');});
+    $('lfC').querySelectorAll('[data-act]').forEach(i=>i.onchange=async()=>{const r=await learnApi('admin_course',{id:i.dataset.act,active:i.checked});toast(r.ok?(i.checked?'เปิดบทแล้ว':'ปิดบทแล้ว'):'ไม่สำเร็จ');});};
+  $('lfU').onchange=async e=>{for(const file of e.target.files){const id=file.name.replace(/\.js$/,'');const txt=await file.text();if(!/^window\.BOOK=/.test(txt)){toast(file.name+': ไม่ใช่ไฟล์ข้อมูลเต็ม');continue;}
+      const {error}=await sb.storage.from('courses').upload(id+'.js',new Blob([txt],{type:'text/javascript'}),{upsert:true,contentType:'text/javascript'});if(error){toast(file.name+': อัปโหลดไม่สำเร็จ '+error.message);continue;}
+      await learnApi('admin_course',{id,ver:await sha12(txt)});toast(file.name+' อัปโหลดแล้ว ✓');}e.target.value='';drawC();};
+  drawC();
+  // สมาชิก
+  const drawM=async()=>{const r=await learnApi('admin_list');const rows=r.rows||[];const now=Date.now();const act=rows.filter(m=>new Date(m.expires_at)>now);
+    $('lfK').innerHTML=[['สมาชิกที่ใช้งานอยู่',act.length],['หมดอายุใน 30 วัน',act.filter(m=>new Date(m.expires_at)-now<30*864e5).length],['หมดอายุแล้ว',rows.length-act.length]].map(([l,v])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${v}</b></div>`).join('');
+    const q=$('lfQ').value.trim().toLowerCase();const L=rows.filter(m=>!q||m.email.includes(q));
+    $('lfM').innerHTML='<tr><th>อีเมล</th><th>แผน</th><th>ใช้ได้ถึง</th><th>คำสั่งซื้อล่าสุด</th><th>หมายเหตุ</th><th></th></tr>'+(L.map(m=>{const ok=new Date(m.expires_at)>now;return `<tr><td>${esc(m.email)}</td><td><small>${esc(m.plan)}</small></td><td><span class="pill ${ok?'published':'hidden'}">${new Date(m.expires_at).toLocaleDateString('th-TH',{dateStyle:'medium'})}</span></td><td><small>${esc(m.last_order||'')}</small></td><td><small class="muted">${esc(m.note||'')}</small></td><td style="white-space:nowrap"><button class="btn" data-x="${esc(m.email)}" data-d="30">+30 วัน</button> <button class="btn" data-x="${esc(m.email)}" data-d="365">+1 ปี</button> <button class="btn" data-dev="${esc(m.email)}" title="ล้างรายการเครื่อง ให้ลูกค้าเข้าเครื่องใหม่ได้">ล้างเครื่อง</button></td></tr>`}).join('')||'<tr><td class="empty" colspan="6">ยังไม่มีสมาชิก</td></tr>');
+    $('lfM').querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{if(!confirm(`เพิ่ม ${b.dataset.d} วันให้ ${b.dataset.x}?`))return;const r=await learnApi('admin_grant',{email:b.dataset.x,days:+b.dataset.d});toast(r.ok?'ต่ออายุแล้ว ✓':'ไม่สำเร็จ');drawM();});
+    $('lfM').querySelectorAll('[data-dev]').forEach(b=>b.onclick=async()=>{if(!confirm('ล้างรายการเครื่องของ '+b.dataset.dev+'?'))return;const r=await learnApi('admin_devices',{email:b.dataset.dev});toast(r.ok?'ล้างแล้ว ✓':'ไม่สำเร็จ');});};
+  $('lfQ').oninput=drawM;drawM();
+  $('lfAdd').onclick=()=>openDlg('เพิ่ม/ต่ออายุสมาชิก',`<label class="full">อีเมล<input type="email" name="email" required></label><label>จำนวนวัน (ติดลบ = ลด)<input type="number" name="days" value="365" required></label><label>หมายเหตุ<input name="note" placeholder="เช่น ของรางวัล / แก้ปัญหาการชำระ"></label><label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="notify" checked> ส่งอีเมลแจ้งลูกค้า</label>`,async fd=>{const r=await learnApi('admin_grant',{email:fd.get('email'),days:+fd.get('days'),note:fd.get('note'),notify:!!fd.get('notify')});toast(r.ok?'บันทึกแล้ว ✓ ใช้ได้ถึง '+new Date(r.until).toLocaleDateString('th-TH'):'ไม่สำเร็จ: '+(r.error||''));if(r.ok){close();drawM();}});
+}
 async function teamApi(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/team',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
 const permBoxes=(name,sel)=>`<div class="gchk">${Object.entries(PERM_TH).map(([k,l])=>`<label><input type="checkbox" name="${name}" value="${k}" ${(sel||[]).includes(k)?'checked':''}>${l}</label>`).join('')}</div>`;
 async function team(){

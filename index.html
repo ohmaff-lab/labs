@@ -224,6 +224,7 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
     <form class="sbox" id="sf" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="search" id="q" placeholder="ค้นหา เช่น ใบงานเศษส่วน ป.4, วงจรไฟฟ้า" aria-label="ค้นหาสื่อการสอน"></form>
     <nav class="hnav">
+      <a href="/learn/">🎓 <span class="lbl">ห้องเรียนออนไลน์</span></a>
       <a href="#/browse?price=free">🎁 <span class="lbl">ของฟรี</span></a>
       <button class="cartb" id="cartB" type="button" aria-label="ตะกร้า">🛒 <span class="lbl">ตะกร้า</span><em id="cartN" hidden>0</em></button>
     </nav>
@@ -295,7 +296,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 /* helpers */
 const subj=n=>D.subjects.find(s=>s.name===n)||{name:n,icon:'📚',color:'#64748b'};
 const short=s=>s.short||s.name;
-const typ=id=>D.types.find(t=>t.id===id)||{name:id,icon:'📄'};
+const typ=id=>D.types.find(t=>t.id===id)||(id==='membership'?{name:'สมาชิกห้องเรียนออนไลน์',icon:'🎓'}:{name:id,icon:'📄'});
 const isFree=x=>x.price===0;
 const priced=x=>typeof x.price==='number'&&x.price>0;
 function gradeLabel(g){ if(!g||!g.length)return ''; const G=D.grades; const ix=g.map(x=>G.indexOf(x)).filter(i=>i>=0).sort((a,b)=>a-b);
@@ -423,6 +424,7 @@ function browse(q){
 
 /* product */
 function product(id){
+  if(id==='m3-year'||(D.items.find(x=>x.id===id)||{}).type==='membership'){location.href='/learn/#buy';return;} // บัตรสมาชิก → หน้าห้องเรียน
   const x=D.items.find(i=>i.id===id); if(!x){$('view').innerHTML='<div class="in"><div class="empty" style="margin:40px 0"><b>ไม่พบสินค้านี้</b><a class="btn" href="#">กลับหน้าแรก</a></div></div>';return;}
   const s=subj(x.subject), t=typ(x.type);
   document.title=x.title+' · ManiDigitalTH';

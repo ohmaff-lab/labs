@@ -1,0 +1,103 @@
+/* ManiDigitalTH ห้องเรียนออนไลน์ — ตัวโหลดเกม: สมาชิกได้ข้อมูลเต็มจากเซิร์ฟเวอร์ (ตรวจสิทธิ์) · คนทั่วไปเล่นโหมดทดลองฟรี
+   ข้อมูลเต็มเก็บแคชในเครื่อง (IndexedDB) เล่นต่อแบบออฟไลน์ได้ 7 วัน */
+(function () {
+  var C = window.MDTH || {}, SB = C.url, AK = C.anon, UNIT = window.MDTH_UNIT;
+  var SK = 'sb-' + (SB || '').replace(/^https:\/\/|\.supabase\.co.*$/g, '') + '-auth-token';
+  var CACHE_DAYS = 7, PRICE = 299, CFG = { boss: false, exam: false };
+  function $(s) { return document.querySelector(s) }
+  function sess() { try { return JSON.parse(localStorage.getItem(SK) || 'null') } catch (e) { return null } }
+  function save(j) { j.expires_at = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600); try { localStorage.setItem(SK, JSON.stringify(j)) } catch (e) {} }
+  function dev() { var d; try { d = localStorage.getItem('mdth-dev'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('mdth-dev', d) } } catch (e) { d = 'nostore' } return d }
+  async function token() {
+    var s = sess(); if (!s || !s.refresh_token) return null;
+    if (s.expires_at && s.expires_at * 1000 > Date.now() + 60000) return s.access_token;
+    var r = await fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: AK, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+    if (!r.ok) { if (r.status === 400 || r.status === 401) { try { localStorage.removeItem(SK) } catch (e) {} } throw new Error('refresh ' + r.status) }
+    var j = await r.json(); save(j); return j.access_token;
+  }
+  // ---- IndexedDB แคชข้อมูลเต็ม ----
+  function idb() { return new Promise(function (ok, no) { try { var q = indexedDB.open('mdth-learn', 1); q.onupgradeneeded = function () { q.result.createObjectStore('full') }; q.onsuccess = function () { ok(q.result) }; q.onerror = function () { no(q.error) } } catch (e) { no(e) } }) }
+  async function cget(k) { try { var d = await idb(); return await new Promise(function (ok) { var r = d.transaction('full').objectStore('full').get(k); r.onsuccess = function () { ok(r.result || null) }; r.onerror = function () { ok(null) } }) } catch (e) { return null } }
+  async function cput(k, v) { try { var d = await idb(); d.transaction('full', 'readwrite').objectStore('full').put(v, k) } catch (e) {} }
+  async function cdel(k) { try { var d = await idb(); d.transaction('full', 'readwrite').objectStore('full').delete(k) } catch (e) {} }
+
+  async function getFull() {
+    var s = sess(); if (!s) return { st: 'guest' };
+    var em = s.user && s.user.email, c = await cget(UNIT);
+    if (c && c.email !== em) { c = null; await cdel(UNIT) }
+    try {
+      var t = await token(); if (!t) return { st: 'guest' };
+      var r = await fetch(SB + '/functions/v1/learn', { method: 'POST', headers: { apikey: AK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'data', unit: UNIT, device: dev(), ver: c && c.ver }) });
+      var j = await r.json().catch(function () { return {} });
+      if (!r.ok) { if (r.status === 403 || r.status === 409) await cdel(UNIT); return { st: j.error || 'error', email: em, until: j.until, devices: j.devices } }
+      if (j.same && c) { c.exp = Date.now() + CACHE_DAYS * 864e5; c.until = j.until; await cput(UNIT, c); return { st: 'member', js: c.js, until: j.until, email: em } }
+      var v = { js: j.js, ver: j.ver, email: em, until: j.until, exp: Date.now() + CACHE_DAYS * 864e5 }; await cput(UNIT, v);
+      return { st: 'member', js: j.js, until: j.until, email: em };
+    } catch (e) {
+      if (c && c.exp > Date.now() && (!c.until || new Date(c.until) > new Date())) return { st: 'member', js: c.js, until: c.until, email: em, offline: true };
+      return { st: 'offline', email: em };
+    }
+  }
+  // โหมดฟรี: ขอชุดทดลองจากเซิร์ฟเวอร์ (หลังบ้านกำหนดได้ว่าเปิดฟรีกี่ข้อ/หัวข้อ) · ไม่ได้ → ใช้ชุดสำรองในหน้า
+  async function getFree() {
+    try {
+      var r = await fetch(SB + '/functions/v1/learn', { method: 'POST', headers: { apikey: AK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'free', unit: UNIT }) });
+      var j = await r.json(); if (!r.ok || !j.js) throw 0;
+      cput('free:' + UNIT, { js: j.js, cfg: j.cfg }); return j;
+    } catch (e) { var c = await cget('free:' + UNIT); return c || { js: $('#mdthFree').textContent, cfg: null } }
+  }
+  function run(js) { var s = document.createElement('script'); s.text = js; document.body.appendChild(s) }
+  function fmt(d) { try { return new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) } catch (e) { return d } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
+
+  function bar(r) {
+    var b = document.createElement('div'); b.id = 'mbar';
+    var h;
+    if (r.st === 'member') h = '<span>✅ <b>สมาชิก</b> · ใช้ได้ถึง ' + fmt(r.until) + (r.offline ? ' · <i>ออฟไลน์ (ใช้ข้อมูลที่เก็บไว้)</i>' : '') + '</span><a href="./">ห้องเรียนของฉัน</a>';
+    else {
+      var why = r.st === 'expired' ? '⏰ สมาชิกหมดอายุแล้ว (' + fmt(r.until) + ') — ต่ออายุเพื่อเล่นครบทุกข้อ' :
+        r.st === 'devices' ? '📱 บัญชีนี้ใช้ครบจำนวนเครื่องแล้ว (3 เครื่อง) — ไปที่ห้องเรียนของฉันเพื่อจัดการเครื่อง' :
+        r.st === 'not_member' ? '🎁 บัญชี ' + esc(r.email) + ' ยังไม่เป็นสมาชิก — ตอนนี้เล่นโหมดทดลองฟรี' :
+        r.st === 'offline' ? '📶 ออฟไลน์ — ตอนนี้เล่นโหมดทดลองฟรี (ต่อเน็ตแล้วรีเฟรชเพื่อโหลดชุดเต็ม)' :
+        '🎁 <b>ทดลองเล่นฟรี</b> · เปิดให้ลอง ' + BOOK.topics.reduce(function (a, t) { return a + t.q.length }, 0) + ' จาก ' + BOOK.free.total + ' ข้อ';
+      h = '<span>' + why + '</span><a class="go" href="./#buy">ปลดล็อกทุกบท ' + PRICE + ' บาท/ปี</a>' + (r.st === 'guest' ? '<a href="./#login?next=' + encodeURIComponent(UNIT) + '">เข้าสู่ระบบ</a>' : '<a href="./">ห้องเรียนของฉัน</a>');
+    }
+    b.innerHTML = h; var m = $('main'); m.insertBefore(b, m.firstChild);
+  }
+  function paywall(what) {
+    var o = $('#mpay'); if (!o) { o = document.createElement('div'); o.id = 'mpay'; document.body.appendChild(o) }
+    o.innerHTML = '<div class="box"><div class="ic">🔒</div><h3>' + esc(what) + ' สำหรับสมาชิก</h3><p>สมาชิกรายปีปลดล็อก<b>ทุกข้อ ทุกบอส ทุกภารกิจซิม และคำศัพท์ครบ</b> ทุกบทของ ม.3 (' + PRICE + ' บาท ใช้ได้ 365 วัน · บทใหม่ที่เพิ่มก็ได้ด้วย)</p><div class="row"><a class="btn" href="./#buy">สมัครสมาชิก ' + PRICE + ' บาท/ปี</a><a class="btn ghost" href="./#login?next=' + encodeURIComponent(UNIT) + '">เป็นสมาชิกแล้ว? เข้าสู่ระบบ</a></div><button class="x" aria-label="ปิด">✕</button></div>';
+    o.classList.add('on'); o.onclick = function (e) { if (e.target === o || e.target.classList.contains('x')) o.classList.remove('on') };
+  }
+
+  async function boot() {
+    var m = $('#sMenu'); if (m) m.innerHTML = '<p style="text-align:center;opacity:.7;padding:40px 0">กำลังโหลด…</p>';
+    var r = SB ? await getFull() : { st: 'guest' };
+    var full = r.st === 'member' && r.js, fr = null;
+    if (!full) { fr = await getFree(); CFG = fr.cfg || CFG; if (CFG.price) PRICE = CFG.price }
+    run(full ? r.js : fr.js);
+    document.body.classList.toggle('mfree', !full);
+    if (!full) {
+      // ปุ่มที่ล็อก: บอสหัวข้อ บอสใหญ่ → หน้าสมัคร (ดักก่อนตัวเกม)
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-go]'); if (!b) return;
+        var g = b.dataset.go;
+        if ((g === 'boss' && !CFG.boss) || (g === 'exam' && !CFG.exam)) { e.stopImmediatePropagation(); e.preventDefault(); paywall(g === 'exam' ? 'บอสใหญ่ทั้งบท' : 'ด่านบอสหัวข้อ') }
+      }, true);
+    }
+    if (!full && BOOK.free) {
+      // ป้ายในเมนู: บอกว่าเป็นชุดทดลอง (x จากทั้งหมด y ข้อ)
+      var fix = function () {
+        var f = document.querySelector('#sMenu .full'); if (f && !f.dataset.m) { f.dataset.m = 1; f.textContent = 'ทดลองฟรี · ' + BOOK.topics.reduce(function (a, t) { return a + t.q.length }, 0) + ' / ' + BOOK.free.total + ' ข้อ' }
+        document.querySelectorAll('#sMenu .tcard .no').forEach(function (n, i) { if (!n.dataset.m && BOOK.free.topics[i]) { n.dataset.m = 1; n.innerHTML = n.innerHTML.replace(/^(\d+ · )(\d+)/, '$1$2/' + BOOK.free.topics[i]) } });
+      };
+      new MutationObserver(fix).observe(document.querySelector('#sMenu'), { childList: true });
+    }
+    document.querySelectorAll('script.mdthRun').forEach(function (s) {
+      var t = s.textContent; if (!full) t = t.replace("'&aud=full", "'&aud=free"); run(t);
+    });
+    bar(r);
+    try { fetch(SB + '/rest/v1/rpc/track', { method: 'POST', headers: { apikey: AK, 'content-type': 'application/json' }, body: JSON.stringify({ p_ev: full ? 'learn_member' : 'learn_free', p_item: UNIT, p_ref: null }) }).catch(function () {}) } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

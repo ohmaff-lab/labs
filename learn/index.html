@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ห้องเรียนออนไลน์ · ManiDigitalTH</title>
+<meta name="description" content="ห้องเรียนออนไลน์วิทยาศาสตร์ ม.3 ครบทุกบท: บทติว ข้อสอบพร้อมคำอธิบาย บอส ซิม คำศัพท์ 2 ภาษา ทดลองเล่นฟรี · สมาชิก 299 บาท/ปี">
+<link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2333;--muted:#5d6676;--line:#e4e7ec;--soft:#f4f6f8;--bg:#fff;--brand:#14213d;--brand2:#1f3366;--sun:#ffc94d;--sun-ink:#4a3500;--green:#3fc98a;--green-ink:#073a24;--green-soft:#e8f9f1;--link:#2563c9;--red:#b91c1c;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
+a{color:var(--link);text-decoration:none}
+button,input{font:inherit;color:inherit}
+h1,h2,h3{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.3}
+.in{max-width:1080px;margin:0 auto;padding:0 16px}
+header{background:var(--brand);color:#fff}
+header .in{display:flex;align-items:center;gap:12px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff}
+.logo i{width:36px;height:36px;border-radius:10px;background:var(--sun);color:var(--brand);display:grid;place-items:center;font:700 20px Mitr,sans-serif;font-style:normal}
+.logo b{font:600 18px Mitr,sans-serif}.logo b span{color:var(--sun)}
+header nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+header nav a,header nav button{color:#d4dbea;background:none;border:0;padding:7px 10px;border-radius:10px;cursor:pointer;font-size:14px}
+header nav a:hover,header nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.hero{background:linear-gradient(135deg,#14213d,#1f3366);color:#fff;padding:34px 0 30px}
+.hero h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px)}
+.hero p{margin:0;color:#cfd8ee;max-width:640px}
+.pill{display:inline-block;background:var(--sun);color:var(--sun-ink);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer;background:var(--green);color:var(--green-ink);text-decoration:none}
+.btn.sun{background:var(--sun);color:var(--sun-ink)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.6;cursor:wait}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+main{padding:22px 0 40px}
+.status{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:18px}
+.status .card{flex:1 1 320px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.unit{display:flex;flex-direction:column;gap:6px}
+.unit .ic{font-size:32px;line-height:1}
+.unit h3{margin:2px 0 0;font-size:17px}
+.unit small{color:var(--muted)}
+.unit .meta{font-size:13px;color:var(--muted)}
+.unit .row{margin-top:auto;display:flex;gap:8px;padding-top:8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--green-soft);color:var(--green-ink)}
+.tag.free{background:#fff4d6;color:var(--sun-ink)}
+.plan{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;border:2px solid var(--sun);background:#fffaf0}
+.plan .price{font:600 34px Mitr,sans-serif}.plan .price small{font-size:15px;color:var(--muted)}
+.plan ul{margin:8px 0 0;padding-left:20px}
+.cmp{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+.cmp td:nth-child(2),.cmp td:nth-child(3),.cmp th:nth-child(2),.cmp th:nth-child(3){text-align:center}
+form.f{display:grid;gap:10px;max-width:420px}
+form.f input{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px}
+form.f input.code{letter-spacing:8px;font-size:24px;text-align:center}
+.err{color:var(--red);font-size:14px;min-height:1em}
+.note{color:var(--muted);font-size:13px}
+.hp{position:absolute;left:-9999px}
+.devs{list-style:none;padding:0;margin:8px 0 0}
+.devs li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.sect{margin:26px 0 10px;font-size:20px}
+@media (max-width:640px){.plan{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="logo" href="/"><i>M</i><b>Mani<span>Digital</span>TH</b></a>
+  <nav><a href="/">ร้านค้า</a><a href="./">ห้องเรียนของฉัน</a><button id="hdrAuth" hidden></button></nav>
+</div></header>
+<div id="view"></div>
+<script src="../config.js"></script>
+<script>
+(function(){
+const C=window.MDTH||{},SB=C.url,AK=C.anon,SK='sb-'+(SB||'').replace(/^https:\/\/|\.supabase\.co.*$/g,'')+'-auth-token';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const fmt=d=>new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+let COURSES=null,PLAN={id:'m3-year',price:299,days:365},ME=null;
+function sess(){return LS.get(SK,null)}
+async function token(){const s=sess();if(!s||!s.refresh_token)return null;if(s.expires_at*1000>Date.now()+60000)return s.access_token;
+  const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+  if(!r.ok){LS.del(SK);return null}const j=await r.json();j.expires_at=Math.floor(Date.now()/1000)+(j.expires_in||3600);LS.set(SK,j);return j.access_token}
+async function api(body,auth){const h={apikey:AK,'content-type':'application/json'};if(auth){const t=await token();if(!t)return{ok:false,error:'login'};h.authorization='Bearer '+t}
+  const r=await fetch(SB+'/functions/v1/learn',{method:'POST',headers:h,body:JSON.stringify(body)});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}))}
+async function loadCourses(){if(COURSES)return COURSES;
+  try{const r=await fetch(SB+'/rest/v1/courses?select=id,unit,ic,title,title_en,grade,q,topics,vocab,sims,page&active=eq.true&order=sort',{headers:{apikey:AK}});const j=await r.json();if(Array.isArray(j)&&j.length){COURSES=j;}}catch(_){}
+  if(!COURSES){const j=await (await fetch('courses.json')).json();COURSES=j.courses.map(c=>({...c,title:c.title[0],title_en:c.title[1]}))}
+  try{const r=await fetch(SB+'/rest/v1/plans?select=id,name,price,days&id=eq.m3-year',{headers:{apikey:AK}});const j=await r.json();if(j[0])PLAN=j[0]}catch(_){}
+  return COURSES}
+function parse(){const h=location.hash.replace(/^#\/?/,'');const [p,qs]=h.split('?');return{p:p||'',q:Object.fromEntries(new URLSearchParams(qs||''))}}
+function units(list,member){return '<div class="grid">'+list.map(c=>`<div class="card unit"><div class="ic">${esc(c.ic||'📘')}</div><small>บทที่ ${c.unit} · ${esc(c.grade||'ม.3')}</small><h3>${esc(c.title)}</h3><div class="meta">${c.q} ข้อ · ${c.topics} หัวข้อ · ศัพท์ ${c.vocab} คำ${c.sims?' · ซิม '+c.sims:''}</div><div>${member?'<span class="tag">ปลดล็อกแล้ว</span>':'<span class="tag free">ทดลองฟรีได้</span>'}</div><div class="row"><a class="btn${member?'':' ghost'}" href="${esc(c.page||c.id+'.html')}">${member?'▶ เล่น':'▶ ทดลองเล่นฟรี'}</a></div></div>`).join('')+'</div>'}
+function planCard(){const n=(COURSES||[]).length,q=(COURSES||[]).reduce((a,c)=>a+(c.q||0),0);
+  return `<div class="card plan"><div><span class="pill">สมาชิกรายปี</span><h2 style="margin:0">${esc(PLAN.name||'สมาชิก ม.3 รายปี (ทุกบท)')}</h2>
+  <ul><li>เกมข้อสอบวิทยาศาสตร์ ม.3 ครบ <b>${n} บท · ${q.toLocaleString()} ข้อ</b> พร้อมคำอธิบายทุกข้อ</li><li>บทติวทุกหัวข้อ บอสหัวข้อ บอสใหญ่ ซิมพร้อมภารกิจ คำศัพท์ 2 ภาษา</li><li>ใช้ได้ ${PLAN.days} วัน สูงสุด 3 เครื่อง · บทใหม่ที่เพิ่มระหว่างปีได้ด้วย</li><li>จ่ายครั้งเดียว ไม่ตัดเงินอัตโนมัติ</li></ul></div>
+  <div style="text-align:center"><div class="price">${Number(PLAN.price).toLocaleString()} <small>บาท/ปี</small></div><a class="btn sun" href="#buy">สมัครสมาชิก</a></div></div>`}
+const CMP=`<table class="cmp"><tr><th></th><th>ทดลองฟรี</th><th>สมาชิก</th></tr><tr><td>บทติว</td><td>หัวข้อแรก</td><td>✅ ทุกหัวข้อ</td></tr><tr><td>ฝึกทำข้อสอบ + คำอธิบาย</td><td>หัวข้อละ 5 ข้อ</td><td>✅ ทุกข้อ</td></tr><tr><td>บอสหัวข้อ / บอสใหญ่ทั้งบท</td><td>🔒</td><td>✅</td></tr><tr><td>ภารกิจในซิม</td><td>2 ภารกิจ</td><td>✅ ครบ</td></tr><tr><td>คำศัพท์ EN–TH</td><td>20 คำ</td><td>✅ ครบทุกคำ</td></tr></table><p class="note">จำนวนที่เปิดให้ทดลองอาจปรับเปลี่ยนได้</p>`;
+
+async function home(){const s=sess();$('#view').innerHTML='<div class="in"><p style="padding:40px 0">กำลังโหลด…</p></div>';await loadCourses();
+  if(s){ME=await api({action:'me'},true);if(!ME.ok){if(ME.error==='login'){LS.del(SK);return home()}}}
+  const m=ME&&ME.ok&&ME.memberships.find(x=>x.plan===PLAN.id),active=m&&new Date(m.expires_at)>new Date();
+  let h=`<section class="hero"><div class="in"><span class="pill">ห้องเรียนออนไลน์ · วิทยาศาสตร์ ม.3</span><h1>${s?'ห้องเรียนของฉัน':'เรียน ฝึก สอบ ครบทุกบท ในที่เดียว'}</h1><p>${s?esc(ME&&ME.email||''):'เกมข้อสอบ 2 ภาษา (ไทย/อังกฤษ) พร้อมบทติว คำอธิบายทุกข้อ ซิมจำลองการทดลอง และคำศัพท์ · ทดลองเล่นฟรีได้ทุกบท'}</p></div></section><main><div class="in">`;
+  if(s&&ME&&ME.ok){
+    h+=`<div class="status"><div class="card">${active?`<h3 style="margin:0 0 4px">✅ สมาชิก ใช้ได้ถึง ${fmt(m.expires_at)}</h3><p class="note" style="margin:0">ต่ออายุได้ทุกเมื่อ วันใช้งานจะต่อจากวันหมดอายุเดิม</p><p style="margin:10px 0 0"><a class="btn ghost" href="#buy">ต่ออายุ ${Number(PLAN.price).toLocaleString()} บาท</a></p>`:m?`<h3 style="margin:0 0 4px">⏰ สมาชิกหมดอายุเมื่อ ${fmt(m.expires_at)}</h3><p style="margin:10px 0 0"><a class="btn sun" href="#buy">ต่ออายุ ${Number(PLAN.price).toLocaleString()} บาท/ปี</a></p>`:`<h3 style="margin:0 0 4px">ยังไม่เป็นสมาชิก</h3><p class="note" style="margin:0">ตอนนี้เล่นโหมดทดลองฟรีได้ทุกบท · ถ้าเพิ่งชำระเงิน ใช้อีเมลเดียวกับที่สั่งซื้อ</p><p style="margin:10px 0 0"><a class="btn sun" href="#buy">สมัครสมาชิก ${Number(PLAN.price).toLocaleString()} บาท/ปี</a></p>`}</div>
+    <div class="card"><h3 style="margin:0">เครื่องที่ใช้ (${(ME.devices||[]).length}/3)</h3><ul class="devs">${(ME.devices||[]).map(d=>`<li><span>${/iPhone|iPad/.test(d.ua)?'📱 iPhone/iPad':/Android/.test(d.ua)?'📱 Android':/Mac/.test(d.ua)?'💻 Mac':/Windows/.test(d.ua)?'💻 Windows':'🖥 อุปกรณ์'} · ใช้ล่าสุด ${fmt(d.last_seen)}${d.device===localStorage.getItem('mdth-dev')?' (เครื่องนี้)':''}</span><button class="btn ghost" style="padding:4px 12px" data-forget="${esc(d.device)}">นำออก</button></li>`).join('')||'<li>ยังไม่มี — เปิดเล่นบทไหนก็ได้ เครื่องนี้จะถูกบันทึก</li>'}</ul></div></div>`;
+    h+=`<h2 class="sect">บทเรียนของฉัน</h2>`+units(COURSES,active);
+  }else{
+    h+=planCard()+`<h2 class="sect">ทดลองเล่นฟรี</h2>`+units(COURSES,false)+`<h2 class="sect">ฟรี กับ สมาชิก ต่างกันอย่างไร</h2><div class="card">${CMP}</div>`+
+    `<h2 class="sect">เป็นสมาชิกแล้ว?</h2><div class="card"><p style="margin-top:0">เข้าสู่ระบบด้วยอีเมลที่ใช้สั่งซื้อ ระบบจะส่งรหัส 6 หลักให้ ไม่ต้องจำรหัสผ่าน</p><a class="btn" href="#login">เข้าสู่ระบบ</a></div>`}
+  $('#view').innerHTML=h+'</div></main>';
+  document.querySelectorAll('[data-forget]').forEach(b=>b.onclick=async()=>{if(!confirm('นำเครื่องนี้ออกจากบัญชี?'))return;b.disabled=true;await api({action:'forget',device:b.dataset.forget},true);home()});
+  hdr();}
+function hdr(){const b=$('#hdrAuth');b.hidden=false;if(sess()){b.textContent='ออกจากระบบ';b.onclick=()=>{LS.del(SK);location.hash='';home()}}else{b.textContent='เข้าสู่ระบบ';b.onclick=()=>{location.hash='#login'}}}
+
+function login(q){const next=q.next||'';
+  $('#view').innerHTML=`<section class="hero"><div class="in"><h1>เข้าสู่ระบบห้องเรียน</h1><p>กรอกอีเมลที่ใช้สั่งซื้อ (หรืออีเมลที่ต้องการใช้) ระบบจะส่งรหัส 6 หลักให้</p></div></section><main><div class="in"><div class="card">
+  <form class="f" id="fe"><input type="email" id="em" placeholder="อีเมล" autocomplete="email" required value="${esc(LS.get('mdth-lead',{}).e||'')}"><div class="err" id="er1"></div><button class="btn" id="b1">ส่งรหัสเข้าอีเมล</button></form>
+  <form class="f" id="fc" hidden><p style="margin:0">ส่งรหัสไปที่ <b id="emShow"></b> แล้ว (ถ้าไม่เห็น ดูในกล่องจดหมายขยะ/โปรโมชัน)</p><input class="code" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required><div class="err" id="er2"></div><button class="btn" id="b2">เข้าสู่ระบบ</button><button type="button" class="btn ghost" id="back">เปลี่ยนอีเมล / ขอรหัสใหม่</button></form>
+  </div></div></main>`;hdr();
+  $('#fe').onsubmit=async e=>{e.preventDefault();const em=$('#em').value.trim().toLowerCase();$('#b1').disabled=true;$('#er1').textContent='';
+    const r=await api({action:'send_code',email:em});$('#b1').disabled=false;
+    if(!r.ok){$('#er1').textContent=r.error==='too_many'?'ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่':r.error==='email'?'อีเมลไม่ถูกต้อง':'ส่งรหัสไม่สำเร็จ ลองใหม่อีกครั้ง';return}
+    LS.set('mdth-lead',{...LS.get('mdth-lead',{}),e:em});$('#emShow').textContent=em;$('#fe').hidden=true;$('#fc').hidden=false;$('#cd').focus()};
+  $('#back').onclick=()=>{$('#fc').hidden=true;$('#fe').hidden=false};
+  $('#fc').onsubmit=async e=>{e.preventDefault();const em=$('#em').value.trim().toLowerCase(),code=$('#cd').value.replace(/\D/g,'');$('#b2').disabled=true;$('#er2').textContent='';
+    let j=null;for(const type of ['email','magiclink']){const r=await fetch(SB+'/auth/v1/verify',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify({type,email:em,token:code})});j=await r.json().catch(()=>({}));if(r.ok&&j.access_token)break;j=null}
+    $('#b2').disabled=false;if(!j){$('#er2').textContent='รหัสไม่ถูกต้องหรือหมดอายุ';return}
+    j.expires_at=Math.floor(Date.now()/1000)+(j.expires_in||3600);LS.set(SK,j);
+    if(next&&/^[a-z0-9-]+$/.test(next))location.href=next+'.html';else{location.hash='';home()}};
+}
+async function buy(){await loadCourses();const s=sess(),lead=LS.get('mdth-lead',{});const em=(s&&s.user&&s.user.email)||lead.e||'';
+  $('#view').innerHTML=`<section class="hero"><div class="in"><h1>สมัครสมาชิกห้องเรียนออนไลน์</h1><p>จ่ายครั้งเดียว ใช้ได้ ${PLAN.days} วัน · ไม่ตัดเงินอัตโนมัติ</p></div></section><main><div class="in">${planCard().replace('<a class="btn sun" href="#buy">สมัครสมาชิก</a>','')}
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">ข้อมูลผู้สมัคร</h3><form class="f" id="bf"><input type="email" id="be" placeholder="อีเมล (ใช้เข้าสู่ระบบ)" autocomplete="email" required value="${esc(em)}"><input id="bn" placeholder="ชื่อ (ไม่บังคับ)" value="${esc(lead.n||'')}"><input class="hp" id="bw" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="err" id="ber"></div><button class="btn sun" id="bgo">ไปหน้าชำระเงิน ${Number(PLAN.price).toLocaleString()} บาท</button>
+  <p class="note">ชำระด้วยพร้อมเพย์หรือบัตร · ชำระสำเร็จแล้วระบบเปิดสิทธิ์ให้อีเมลนี้ทันที และส่งอีเมลยืนยัน · ใช้อีเมลเดียวกันนี้เข้าสู่ระบบ</p></form></div></div></main>`;hdr();
+  $('#bf').onsubmit=async e=>{e.preventDefault();const em=$('#be').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){$('#ber').textContent='กรุณากรอกอีเมลให้ถูกต้อง';return}
+    $('#bgo').disabled=true;LS.set('mdth-lead',{e:em,n:$('#bn').value.trim()});
+    const r=await (await fetch(SB+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create_order',email:em,name:$('#bn').value.trim(),items:[PLAN.id],website:$('#bw').value,ref:LS.get('mdth-ref','')||null})})).json().catch(()=>({ok:false}));
+    if(!r.ok){$('#bgo').disabled=false;$('#ber').textContent=r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลัง':'สร้างคำสั่งซื้อไม่สำเร็จ ลองใหม่อีกครั้ง';return}
+    const o=r.order,mine=LS.get('mdth-orders',[]);mine.unshift({code:o.code,k:o.secret,at:Date.now()});LS.set('mdth-orders',mine.slice(0,20));
+    location.href='/#/order/'+o.code+'?k='+o.secret};
+}
+function route(){const {p,q}=parse();if(p==='login')login(q);else if(p==='buy')buy();else home();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+})();
+</script>
+</body>
+</html>

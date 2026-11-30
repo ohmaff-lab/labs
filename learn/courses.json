@@ -1,0 +1,137 @@
+{
+ "plan": {
+  "id": "m3-year",
+  "price": 299,
+  "days": 365
+ },
+ "courses": [
+  {
+   "id": "m3-ecosystem",
+   "unit": 1,
+   "ic": "🌿",
+   "title": [
+    "ระบบนิเวศ",
+    "Ecosystems"
+   ],
+   "grade": "ม.3",
+   "topics": 6,
+   "q": 124,
+   "vocab": 100,
+   "sims": 1,
+   "ver": "214ff084f16f",
+   "page": "m3-ecosystem.html"
+  },
+  {
+   "id": "m3-heredity",
+   "unit": 2,
+   "ic": "🧬",
+   "title": [
+    "พันธุศาสตร์",
+    "Heredity"
+   ],
+   "grade": "ม.3",
+   "topics": 8,
+   "q": 137,
+   "vocab": 100,
+   "sims": 2,
+   "ver": "1b5a000ce3c4",
+   "page": "m3-heredity.html"
+  },
+  {
+   "id": "m3-materials",
+   "unit": 3,
+   "ic": "🧱",
+   "title": [
+    "วัสดุ: พอลิเมอร์ เซรามิก วัสดุผสม",
+    "Materials"
+   ],
+   "grade": "ม.3",
+   "topics": 6,
+   "q": 129,
+   "vocab": 100,
+   "sims": 0,
+   "ver": "4a6f8b5efc3b",
+   "page": "m3-materials.html"
+  },
+  {
+   "id": "m3-chem",
+   "unit": 4,
+   "ic": "⚗️",
+   "title": [
+    "ปฏิกิริยาเคมีและสมการเคมี",
+    "Chemical reactions"
+   ],
+   "grade": "ม.3",
+   "topics": 8,
+   "q": 200,
+   "vocab": 100,
+   "sims": 0,
+   "ver": "764025df0b0b",
+   "page": "m3-chem.html"
+  },
+  {
+   "id": "m3-electricity",
+   "unit": 5,
+   "ic": "⚡",
+   "title": [
+    "ไฟฟ้า",
+    "Electricity"
+   ],
+   "grade": "ม.3",
+   "topics": 9,
+   "q": 163,
+   "vocab": 100,
+   "sims": 1,
+   "ver": "8813c0ec3621",
+   "page": "m3-electricity.html"
+  },
+  {
+   "id": "m3-waves",
+   "unit": 6,
+   "ic": "🌊",
+   "title": [
+    "คลื่นและคลื่นแม่เหล็กไฟฟ้า",
+    "Waves"
+   ],
+   "grade": "ม.3",
+   "topics": 4,
+   "q": 68,
+   "vocab": 100,
+   "sims": 1,
+   "ver": "b99edbaf0608",
+   "page": "m3-waves.html"
+  },
+  {
+   "id": "m3-light",
+   "unit": 7,
+   "ic": "🔦",
+   "title": [
+    "แสง",
+    "Light"
+   ],
+   "grade": "ม.3",
+   "topics": 6,
+   "q": 96,
+   "vocab": 100,
+   "sims": 1,
+   "ver": "a4c1ba3a3a02",
+   "page": "m3-light.html"
+  },
+  {
+   "id": "m3-space",
+   "unit": 8,
+   "ic": "🌍",
+   "title": [
+    "ระบบสุริยะและเทคโนโลยีอวกาศ",
+    "Sun–Earth–Moon & space"
+   ],
+   "grade": "ม.3",
+   "topics": 5,
+   "q": 81,
+   "vocab": 100,
+   "sims": 1,
+   "ver": "0542393b1f9d",
+   "page": "m3-space.html"
+  }
+ ]
+}
