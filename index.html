@@ -354,9 +354,9 @@ function thumb(x,link){
   const href=link?` href="#/p/${encodeURIComponent(x.id)}"`:'';
   const tag=x.plan?'<span class="tag">ทดลองฟรี</span>':isFree(x)?'<span class="tag">ฟรี</span>':x.type==='bundle'?'<span class="tag b">ชุดรวม</span>':'';
   const cov=x.thumb||((x.type==='bundle'||x.type==='membership')?'img/'+x.id+'.jpg':'');
-  if(cov) return `<a class="thumb"${href}><img src="${esc(rel(cov))}" alt="ภาพตัวอย่าง ${esc(x.title)}" loading="lazy" onerror="this.remove()">${tag}</a>`;
+  if(cov) return `<a class="thumb"${href}><img src="${esc(rel(cov))}" alt="ภาพตัวอย่าง ${esc(x.title)}" loading="lazy" onerror="this.remove()"></a>`;
   if(x.thumbs) return `<a class="thumb col"${href}>${x.thumbs.slice(0,6).map(k=>`<img src="img/${esc(k)}.jpg" alt="" loading="lazy">`).join('')}${tag}</a>`;
-  return `<a class="thumb"${href}><img src="${esc(rel(x.thumb))}" alt="ภาพตัวอย่าง ${esc(x.title)}" loading="lazy">${tag}</a>`;
+  return `<a class="thumb"${href}><img src="${esc(rel(x.thumb))}" alt="ภาพตัวอย่าง ${esc(x.title)}" loading="lazy"></a>`;
 }
 function card(x){
   const t=typ(x.type), s=subj(x.subject);
