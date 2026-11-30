@@ -114,14 +114,24 @@ section.blk{margin:36px 0}
 .browse{display:grid;grid-template-columns:240px 1fr;gap:26px;align-items:start;margin-bottom:40px}
 .side{position:sticky;top:120px;display:flex;flex-direction:column;gap:18px}
 .side h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
-.opt{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:14.5px}
-.opt:hover{background:var(--soft)}
-.opt.on{background:var(--green-soft);font-weight:600;color:var(--green-ink)}
-.opt span{color:var(--muted);font-variant-numeric:tabular-nums}
-.gpills{display:flex;flex-wrap:wrap;gap:6px}
-.gpills a{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;cursor:pointer}
-.gpills a.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.gpills a.dim{opacity:.4}
+.side>div{background:#fff;border-radius:18px;padding:12px 12px 8px;box-shadow:0 8px 22px rgba(20,33,61,.09);border:1px solid #eef0f5}
+.side h4{display:flex;align-items:center;gap:8px;color:var(--ink)!important;font-size:14.5px!important;font-weight:700!important;margin:0 0 10px!important}
+.side h4::before{content:"";width:8px;height:20px;border-radius:6px;background:linear-gradient(180deg,#ffd60a,#f97316);box-shadow:0 2px 0 #c2410c}
+.opt{--c:#64748b;display:flex;align-items:center;gap:10px;padding:6px 8px;margin:0 0 7px;border-radius:13px;cursor:pointer;font-size:14.5px;font-weight:600;background:#fff;border:1px solid #edf0f5;box-shadow:0 3px 0 #e3e7ef;transition:transform .12s,box-shadow .12s}
+.opt:hover{transform:translateY(-2px);box-shadow:0 5px 0 #dde2ec}
+.opt:active{transform:translateY(1px);box-shadow:0 1px 0 #dde2ec}
+.opt .ic{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 45%,#fff),var(--c));box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.45),0 3px 8px color-mix(in srgb,var(--c) 45%,transparent)}
+.opt .lb{flex:1}
+.opt span.n{min-width:30px;text-align:center;padding:1px 8px;border-radius:999px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--c) 16%,#fff);color:color-mix(in srgb,var(--c) 75%,#000)}
+.opt.z{opacity:.5}.opt.z .ic{filter:saturate(.35)}
+.opt.on{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 72%,#000));color:#fff;border-color:transparent;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.opt.on .ic{background:rgba(255,255,255,.25);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.opt.on span.n{background:rgba(255,255,255,.25);color:#fff}
+.gpills{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:6px}
+.gpills a{--c:#3b82f6;padding:4px 11px;border-radius:12px;font-size:13.5px;font-weight:700;cursor:pointer;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c));box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000);transition:transform .12s}
+.gpills a:hover{transform:translateY(-2px)}
+.gpills a.on{outline:3px solid #ffd60a;outline-offset:1px}
+.gpills a.dim{filter:grayscale(1);opacity:.35;box-shadow:0 2px 0 #cbd2dc}
 .rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .rh h1{margin:0;font-size:24px}
 .rh .n{color:var(--muted);font-size:14px}
@@ -400,7 +410,8 @@ function browse(q){
   if(st.sort==='name')L.sort((a,b)=>a.title.localeCompare(b.title,'th'));
   if(st.sort==='lo')L.sort((a,b)=>(a.price??1e9)-(b.price??1e9));
   const link=(k,v)=>'#/browse?'+new URLSearchParams(Object.entries({...st,[k]:st[k]===v?'':v}).filter(([kk,vv])=>vv&&!(kk==='sort'&&vv==='rec'))).toString();
-  const opt=(k,v,l,n)=>`<a class="opt ${st[k]===v?'on':''}" href="${link(k,v)}">${l}<span>${n}</span></a>`;
+  const opt=(k,v,ic,l,n,c)=>`<a class="opt ${st[k]===v?'on':''} ${n?'':'z'}" style="--c:${c||'#64748b'}" href="${link(k,v)}"><b class="ic">${ic}</b><span class="lb">${l}</span><span class="n">${n}</span></a>`;
+  const TC={worksheet:'#f97316',exam:'#22c55e',sim:'#06b6d4',bundle:'#a855f7',membership:'#eab308'};
   const cnt=(k,f)=>D.items.filter(x=>m(x,k)&&f(x)).length;
   const title=st.q?`ผลการค้นหา “${esc(q.q)}”`:st.subject?esc(short(subj(st.subject))):st.type?esc(typ(st.type).name):st.price==='free'?'ของฟรี':st.grade?'สื่อการสอน '+esc(st.grade):'สินค้าทั้งหมด';
   const chips=[['subject',st.subject&&short(subj(st.subject))],['grade',st.grade],['type',st.type&&typ(st.type).name],['price',st.price&&(st.price==='free'?'ฟรี':'เสียเงิน')],['q',st.q&&'“'+q.q+'”']].filter(c=>c[1]);
@@ -409,10 +420,10 @@ function browse(q){
    <div class="crumbs"><a href="#">หน้าแรก</a> › ${title}</div>
    <div class="browse">
     <aside class="side" id="side">
-      <div><h4>ราคา</h4>${opt('price','free','🎁 ฟรี',cnt('price',isFree))}${opt('price','paid','เสียเงิน',cnt('price',x=>!isFree(x)))}</div>
-      <div><h4>ระดับชั้น</h4><div class="gpills">${D.grades.map(g=>{const n=cnt('grade',x=>(x.grades||[]).includes(g));return `<a href="${link('grade',g)}" class="${st.grade===g?'on':''} ${n?'':'dim'}">${g}</a>`}).join('')}</div></div>
-      <div><h4>ประเภท</h4>${D.types.map(t=>opt('type',t.id,t.icon+' '+esc(t.name),cnt('type',x=>x.type===t.id))).join('')}</div>
-      <div><h4>กลุ่มสาระ</h4>${D.subjects.map(s=>opt('subject',s.name,s.icon+' '+esc(short(s)),cnt('subject',x=>x.subject===s.name))).join('')}</div>
+      <div><h4>ราคา</h4>${opt('price','free','🎁','ฟรี',cnt('price',isFree),'#ef4444')}${opt('price','paid','💎','เสียเงิน',cnt('price',x=>!isFree(x)),'#3b82f6')}</div>
+      <div><h4>ระดับชั้น</h4><div class="gpills">${D.grades.map(g=>{const n=cnt('grade',x=>(x.grades||[]).includes(g));return `<a style="--c:hsl(${(D.grades.indexOf(g)*31)%360},78%,50%)" href="${link('grade',g)}" class="${st.grade===g?'on':''} ${n?'':'dim'}">${g}</a>`}).join('')}</div></div>
+      <div><h4>ประเภท</h4>${D.types.map(t=>opt('type',t.id,t.icon,esc(t.name),cnt('type',x=>x.type===t.id),TC[t.id])).join('')}</div>
+      <div><h4>กลุ่มสาระ</h4>${D.subjects.map(s=>opt('subject',s.name,s.icon,esc(short(s)),cnt('subject',x=>x.subject===s.name),s.color)).join('')}</div>
     </aside>
     <section>
       <div class="rh"><h1>${title}</h1><span class="n">${L.length} รายการ</span><button class="btn fbtn" id="fbtn" style="padding:6px 14px;font-size:14px">⚙ ตัวกรอง</button>
