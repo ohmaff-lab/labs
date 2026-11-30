@@ -223,7 +223,45 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
   .pinfo h1{font-size:23px}
   .join .btn{margin-left:0}
 }
-.logo i.lg{background:none;padding:0;overflow:hidden}.logo i.lg img{width:100%;height:100%;display:block;border-radius:inherit}</style>
+.logo i.lg{background:none;padding:0;overflow:hidden}.logo i.lg img{width:100%;height:100%;display:block;border-radius:inherit}
+/* ===== 3D สีสด ===== */
+header.top{background:linear-gradient(90deg,#14213d,#1e3a8a 60%,#4c1d95)}
+.hnav .hb{color:#fff!important;font-weight:700;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c))!important;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000);text-shadow:0 1px 0 rgba(0,0,0,.25);margin-left:4px;transition:transform .12s}
+.hnav .hb:hover{transform:translateY(-2px)}
+.cartb em{background:#fff!important;color:#b45309!important}
+.subnav{background:rgba(0,0,0,.18)}
+.subnav .in{gap:6px;padding:7px 0}
+.subnav a{--c:#94a3b8;border:0!important;border-radius:999px;padding:4px 12px;background:rgba(255,255,255,.08);color:#e6ecff;transition:background .12s,transform .12s}
+.subnav a:hover{background:color-mix(in srgb,var(--c) 45%,transparent);transform:translateY(-1px)}
+.subnav a.on{background:var(--c);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#1e3a8a 0%,#4c1d95 55%,#be185d 100%)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.hero::before{width:420px;height:420px;left:-140px;top:-180px;background:rgba(34,211,238,.18)}
+.hero::after{width:260px;height:260px;right:30%;bottom:-150px;background:rgba(255,214,10,.18)}
+.hero .in{position:relative;z-index:1}
+.btn.sun{background:linear-gradient(180deg,#ffe066,#ffc107);border-color:transparent;color:#3b2a00;box-shadow:0 4px 0 #b45309;font-weight:700}
+.btn.sun:hover{transform:translateY(-2px)}
+.btn.pri{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:transparent;color:#fff;box-shadow:0 4px 0 #166534;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.btn.ghost{background:rgba(255,255,255,.12)}
+.subj{--c:#64748b;border:1px solid #edf0f5;border-radius:18px;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 30%,#e3e7ef),0 10px 22px rgba(20,33,61,.07)}
+.subj:hover{transform:translateY(-3px);box-shadow:0 6px 0 color-mix(in srgb,var(--c) 40%,#e3e7ef),0 14px 26px rgba(20,33,61,.1)}
+.subj i{border-radius:14px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 45%,#fff),var(--c));box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.45),0 4px 10px color-mix(in srgb,var(--c) 45%,transparent)}
+.subj small{color:color-mix(in srgb,var(--c) 70%,#000);font-weight:600}
+.grades{gap:9px}
+.grades a{--c:#3b82f6;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c));box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000);text-shadow:0 1px 0 rgba(0,0,0,.25);border-radius:14px;font-weight:700;transition:transform .12s}
+.grades a:hover,.grades a.on{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c));transform:translateY(-2px)}
+.grades span{font-weight:700;color:var(--ink)}
+.type{--c:#6366f1;position:relative;overflow:hidden;color:#fff;border-radius:18px;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 75%,#000));box-shadow:0 5px 0 color-mix(in srgb,var(--c) 50%,#000),0 12px 24px color-mix(in srgb,var(--c) 30%,transparent);transition:transform .12s}
+.type:hover{background:linear-gradient(140deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 75%,#000));transform:translateY(-3px)}
+.type::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:-40px;top:-50px;background:rgba(255,255,255,.18)}
+.type b{text-shadow:0 1px 0 rgba(0,0,0,.2)}.type small{color:rgba(255,255,255,.9)!important;font-weight:600}
+.type span{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.25);box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.why div{--c:#64748b;background:color-mix(in srgb,var(--c) 10%,#fff)!important;border:1px solid color-mix(in srgb,var(--c) 22%,#fff);border-radius:18px!important;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 25%,#fff)}
+.why span{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 45%,#fff),var(--c));box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.45)}
+.join{background:linear-gradient(120deg,#ef4444,#f97316 50%,#eab308)!important;box-shadow:0 6px 0 #9a3412}.join p{color:#fff7ed!important}
+@media(max-width:700px){.hnav{gap:2px}.hnav .hb{padding:7px 9px!important;margin-left:3px}.bar{gap:8px;padding:10px 14px!important}}
+.fbtn{background:linear-gradient(180deg,#a78bfa,#7c3aed)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 0 #4c1d95;font-weight:700}
+</style>
 </head>
 <body>
 <div class="promo" id="promo" hidden><span id="promoT"></span><button id="promoX" aria-label="ปิดประกาศ">×</button></div>
@@ -234,9 +272,9 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
     <form class="sbox" id="sf" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="search" id="q" placeholder="ค้นหา เช่น ใบงานเศษส่วน ป.4, วงจรไฟฟ้า" aria-label="ค้นหาสื่อการสอน"></form>
     <nav class="hnav">
-      <a href="/learn/">🎓 <span class="lbl">ห้องเรียนออนไลน์</span></a>
-      <a href="#/browse?price=free">🎁 <span class="lbl">ของฟรี</span></a>
-      <button class="cartb" id="cartB" type="button" aria-label="ตะกร้า">🛒 <span class="lbl">ตะกร้า</span><em id="cartN" hidden>0</em></button>
+      <a class="hb" style="--c:#8b5cf6" href="/learn/">🎓 <span class="lbl">ห้องเรียนออนไลน์</span></a>
+      <a class="hb" style="--c:#ef4444" href="#/browse?price=free">🎁 <span class="lbl">ของฟรี</span></a>
+      <button class="cartb hb" style="--c:#f59e0b" id="cartB" type="button" aria-label="ตะกร้า">🛒 <span class="lbl">ตะกร้า</span><em id="cartN" hidden>0</em></button>
     </nav>
   </div>
   <nav class="subnav"><div class="in" id="subnav"></div></nav>
@@ -376,19 +414,19 @@ function home(){
   </div><div class="collage">${thumbs.map(x=>`<img src="${esc(rel(x.thumb))}" alt="">`).join('')}</div></div></div>
   <div class="in">
     <section class="blk"><div class="bh"><h2>เลือกตามกลุ่มสาระ</h2></div>
-      <div class="subjects">${D.subjects.map(s=>`<a class="subj" href="#/browse?subject=${encodeURIComponent(s.name)}"><i style="background:${esc(s.color)}1f">${s.icon}</i><div><b>${esc(short(s))}</b><small>${cnt(s.name)?cnt(s.name)+' รายการ':'เร็ว ๆ นี้'}</small></div></a>`).join('')}</div></section>
+      <div class="subjects">${D.subjects.map(s=>`<a class="subj" style="--c:${esc(s.color)}" href="#/browse?subject=${encodeURIComponent(s.name)}"><i>${s.icon}</i><div><b>${esc(short(s))}</b><small>${cnt(s.name)?cnt(s.name)+' รายการ':'เร็ว ๆ นี้'}</small></div></a>`).join('')}</div></section>
     <section class="blk"><div class="bh"><h2>เลือกตามระดับชั้น</h2></div>
-      <div class="grades"><span>ประถม</span>${D.grades.slice(0,6).map(g=>`<a href="#/browse?grade=${encodeURIComponent(g)}">${g}</a>`).join('')}<span>มัธยม</span>${D.grades.slice(6).map(g=>`<a href="#/browse?grade=${encodeURIComponent(g)}">${g}</a>`).join('')}</div></section>
+      <div class="grades"><span>ประถม</span>${D.grades.slice(0,6).map((g,i)=>`<a style="--c:hsl(${(i*31)%360},78%,50%)" href="#/browse?grade=${encodeURIComponent(g)}">${g}</a>`).join('')}<span>มัธยม</span>${D.grades.slice(6).map((g,i)=>`<a style="--c:hsl(${((i+6)*31)%360},78%,50%)" href="#/browse?grade=${encodeURIComponent(g)}">${g}</a>`).join('')}</div></section>
     <section class="blk"><div class="bh"><h2>🎁 ของฟรี ใช้ได้ทันที</h2><a href="#/browse?price=free">ดูทั้งหมด ›</a></div>
       <div class="cards">${free.slice(0,8).map(card).join('')}</div></section>
     ${bund.length?`<section class="blk"><div class="bh"><h2>📦 ชุดรวมคุ้มค่า</h2><a href="#/browse?type=bundle">ดูทั้งหมด ›</a></div><div class="cards">${bund.slice(0,4).map(card).join('')}</div></section>`:''}
     <section class="blk"><div class="bh"><h2>ประเภทสื่อ</h2></div>
-      <div class="types">${D.types.map(t=>{const n=it.filter(x=>x.type===t.id).length;return `<a class="type" href="#/browse?type=${t.id}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${n?n+' รายการ':'เร็ว ๆ นี้'}</small></a>`}).join('')}</div></section>
+      <div class="types">${D.types.map(t=>{const n=it.filter(x=>x.type===t.id).length;return `<a class="type" style="--c:${({worksheet:'#f97316',exam:'#22c55e',sim:'#06b6d4',bundle:'#a855f7'})[t.id]||'#6366f1'}" href="#/browse?type=${t.id}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${n?n+' รายการ':'เร็ว ๆ นี้'}</small></a>`}).join('')}</div></section>
     <section class="blk"><div class="bh"><h2>ทำไมครูเลือก ManiDigitalTH</h2></div>
-      <div class="why"><div><span>🎯</span><b>ตรงตัวชี้วัด</b><p>อ้างอิงหลักสูตรแกนกลาง ใส่แผนการสอนได้เลย</p></div>
-      <div><span>✅</span><b>พร้อมเฉลย</b><p>ใบงานและข้อสอบมีเฉลยและคำอธิบายทุกข้อ</p></div>
-      <div><span>📱</span><b>ใช้ได้ทุกจอ</b><p>คอม แท็บเล็ต มือถือ ฉายจอ หรือพิมพ์แจก</p></div>
-      <div><span>⏱️</span><b>ประหยัดเวลา</b><p>ดาวน์โหลดแล้วใช้ทันที ไม่ต้องทำเองทั้งหมด</p></div></div></section>
+      <div class="why"><div style="--c:#ef4444"><span>🎯</span><b>ตรงตัวชี้วัด</b><p>อ้างอิงหลักสูตรแกนกลาง ใส่แผนการสอนได้เลย</p></div>
+      <div style="--c:#22c55e"><span>✅</span><b>พร้อมเฉลย</b><p>ใบงานและข้อสอบมีเฉลยและคำอธิบายทุกข้อ</p></div>
+      <div style="--c:#3b82f6"><span>📱</span><b>ใช้ได้ทุกจอ</b><p>คอม แท็บเล็ต มือถือ ฉายจอ หรือพิมพ์แจก</p></div>
+      <div style="--c:#f59e0b"><span>⏱️</span><b>ประหยัดเวลา</b><p>ดาวน์โหลดแล้วใช้ทันที ไม่ต้องทำเองทั้งหมด</p></div></div></section>
     <div class="join"><div><h2>รับของฟรีใหม่ทุกสัปดาห์</h2><p>ดาวน์โหลดของฟรีชิ้นใดก็ได้ แล้วติ๊กยินยอมรับข่าว เราจะแจ้งสื่อใหม่และโปรโมชันทางอีเมล</p></div><a class="btn sun" href="#/browse?price=free">เลือกของฟรี</a></div>
   </div>`;
 }
@@ -641,7 +679,7 @@ async function load(){
 }
 load().then(d=>{
   D=Object.assign(D,d); FORM=(D.site||{}).form||'';
-  $('subnav').innerHTML=`<a href="#/browse" data-s="">ทั้งหมด</a>`+D.subjects.map(s=>`<a href="#/browse?subject=${encodeURIComponent(s.name)}" data-s="${esc(s.name)}">${s.icon} ${esc(short(s))}</a>`).join('');
+  $('subnav').innerHTML=`<a href="#/browse" data-s="" style="--c:#ffc94d">ทั้งหมด</a>`+D.subjects.map(s=>`<a style="--c:${esc(s.color)}" href="#/browse?subject=${encodeURIComponent(s.name)}" data-s="${esc(s.name)}">${s.icon} ${esc(short(s))}</a>`).join('');
   promo(); drawCart(); route(); track('view','home');
   addEventListener('hashchange',route);
 }).catch(()=>{$('view').innerHTML='<div class="in"><p style="padding:40px 0">โหลดรายการไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p></div>';});
