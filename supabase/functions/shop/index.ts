@@ -116,8 +116,10 @@ Deno.serve(async (req) => {
     const email = String(b.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return json({ ok: false, error: "email" }, 400);
     const ids = [...new Set((Array.isArray(b.items) ? b.items : []).map(String))].slice(0, 30);
-    const { data: its } = await db.from("items").select("id,title,price,status").in("id", ids);
-    const items = (its || []).filter((x) => x.status === "published" && Number(x.price) > 0).map((x) => ({ id: x.id, title: x.title, price: Number(x.price) }));
+    const { data: its } = await db.from("items").select("id,title,price,status,plan").in("id", ids);
+    // บัตรสมาชิก: 1 แผนต่อคำสั่งซื้อ (สินค้าฉบับเต็มทุกบทผูกแผนเดียวกัน) → เปลี่ยนเป็นสินค้าแผนหลัก
+    const seenPlan = new Set<string>();
+    const items = (its || []).filter((x) => x.status === "published" && Number(x.price) > 0 && (!x.plan || (!seenPlan.has(x.plan) && seenPlan.add(x.plan)))).map((x) => ({ id: x.id, title: x.title, price: Number(x.price) }));
     if (!items.length) return json({ ok: false, error: "items" }, 400);
     const pay = await settings();
     if (!/^\d{10,13}$/.test(String(pay.promptpay || "").replace(/\D/g, ""))) return json({ ok: false, error: "payment_not_ready" }, 503);

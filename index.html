@@ -280,7 +280,7 @@ footer .fine{border-top:1px solid #23304d;margin-top:22px;padding-top:14px;font-
 (()=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const rel=u=>/^(sim|img|kits)\/[\w./?=&%-]+$/.test(u||'')?u:'#';
+const rel=u=>/^(sim|img|kits|learn)\/[\w./?=&%-]+$/.test(u||'')?u:'#';
 const baht=n=>'฿'+Number(n).toLocaleString('th-TH');
 let D={site:{},subjects:[],types:[],grades:[],items:[]},FORM='';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
@@ -301,17 +301,18 @@ const isFree=x=>x.price===0;
 const priced=x=>typeof x.price==='number'&&x.price>0;
 function gradeLabel(g){ if(!g||!g.length)return ''; const G=D.grades; const ix=g.map(x=>G.indexOf(x)).filter(i=>i>=0).sort((a,b)=>a-b);
   if(ix.length>1&&ix[ix.length-1]-ix[0]===ix.length-1) return G[ix[0]]+'–'+G[ix[ix.length-1]]; return g.join(', '); }
-function priceHtml(x){ if(isFree(x))return '<span class="pr free">ฟรี</span>'; if(priced(x))return `<span class="pr">${baht(x.price)}</span>`; return '<span class="pr" style="font-size:14px;color:var(--muted)">เร็ว ๆ นี้</span>'; }
+function priceHtml(x){ if(x.plan)return `<span class="pr">${baht(x.price)}<small style="font-size:12px;color:var(--muted);font-weight:500">/ปี ทุกบท</small></span>`; if(isFree(x))return '<span class="pr free">ฟรี</span>'; if(priced(x))return `<span class="pr">${baht(x.price)}</span>`; return '<span class="pr" style="font-size:14px;color:var(--muted)">เร็ว ๆ นี้</span>'; }
 function thumb(x,link){
   const href=link?` href="#/p/${encodeURIComponent(x.id)}"`:'';
-  const tag=isFree(x)?'<span class="tag">ฟรี</span>':x.type==='bundle'?'<span class="tag b">ชุดรวม</span>':'';
+  const tag=x.plan?'<span class="tag">ทดลองฟรี</span>':isFree(x)?'<span class="tag">ฟรี</span>':x.type==='bundle'?'<span class="tag b">ชุดรวม</span>':'';
   if(x.thumbs) return `<a class="thumb col"${href}>${x.thumbs.slice(0,6).map(k=>`<img src="img/${esc(k)}.jpg" alt="" loading="lazy">`).join('')}${tag}</a>`;
   return `<a class="thumb"${href}><img src="${esc(rel(x.thumb))}" alt="ภาพตัวอย่าง ${esc(x.title)}" loading="lazy">${tag}</a>`;
 }
 function card(x){
   const t=typ(x.type), s=subj(x.subject);
   let act='';
-  if(x.play) act=`<a class="btn pri" href="${esc(rel(x.play))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">▶ เล่น</a>`;
+  if(x.plan&&x.play) act=`<a class="btn pri" href="${esc(rel(x.play))}" data-play="${esc(x.id)}">▶ ทดลองเล่น</a>`;
+  else if(x.play) act=`<a class="btn pri" href="${esc(rel(x.play))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">▶ เล่น</a>`;
   else if(priced(x)) act=`<button class="btn sun" data-add="${esc(x.id)}">ใส่ตะกร้า</button>`;
   else act=`<a class="btn" href="#/p/${encodeURIComponent(x.id)}">ดูรายละเอียด</a>`;
   return `<article class="card">${thumb(x,true)}<div class="cbody">
@@ -424,12 +425,17 @@ function browse(q){
 
 /* product */
 function product(id){
-  if(id==='m3-year'||(D.items.find(x=>x.id===id)||{}).type==='membership'){location.href='/learn/#buy';return;} // บัตรสมาชิก → หน้าห้องเรียน
+  if(id==='m3-year'){location.href='/learn/#buy';return;} // บัตรสมาชิก → หน้าห้องเรียน
   const x=D.items.find(i=>i.id===id); if(!x){$('view').innerHTML='<div class="in"><div class="empty" style="margin:40px 0"><b>ไม่พบสินค้านี้</b><a class="btn" href="#">กลับหน้าแรก</a></div></div>';return;}
   const s=subj(x.subject), t=typ(x.type);
   document.title=x.title+' · ManiDigitalTH';
   let buy='';
-  if(isFree(x)){
+  if(x.plan){ // ฉบับเต็มในห้องเรียนออนไลน์ (สมาชิกรายปี) — ทดลองเล่นฟรีบางหัวข้อ
+    buy=`<div class="pr">${baht(x.price)} <small style="font-size:15px;color:var(--muted);font-weight:500">/ ปี · ปลดล็อกทุกบท ม.3</small></div>
+      ${x.play?`<a class="btn pri" href="${esc(rel(x.play))}" data-play="${esc(x.id)}">▶ ทดลองเล่นฟรี (บางหัวข้อ)</a>`:''}
+      <a class="btn sun" href="/learn/#buy">สมัครสมาชิก · เล่นครบทุกข้อ ทุกบท</a>
+      <p class="note">เล่นบนเว็บได้ทันที ไม่ต้องดาวน์โหลด · ทดลองฟรี: บทติวหัวข้อแรก + ฝึกหัวข้อละบางข้อ · สมาชิก ${baht(x.price)}/ปี เล่นครบทุกบทของ ม.3 สูงสุด 3 เครื่อง · <a href="/learn/">ดูห้องเรียนออนไลน์</a></p>`;
+  } else if(isFree(x)){
     buy=`<div class="pr free">ฟรี</div>
       ${x.play?`<a class="btn pri" href="${esc(rel(x.play))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">▶ เล่นออนไลน์ทันที</a>`:''}
       ${x.file?`<button class="btn" data-dl="${esc(x.id)}">⬇ ดาวน์โหลด (ใช้ออฟไลน์ได้)</button>`:''}
@@ -467,7 +473,7 @@ function drawCart(){
   $('checkout').disabled=!items.length;
   $('cartL').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{cart=cart.filter(i=>i!==b.dataset.rm);LS.set('mdth-cart',cart);drawCart();});
 }
-function addCart(id){ if(!cart.includes(id)){cart.push(id);LS.set('mdth-cart',cart);} drawCart(); toast('ใส่ตะกร้าแล้ว'); }
+function addCart(id){ const it=D.items.find(x=>x.id===id); if(id==='m3-year'||(it&&it.plan)){location.href='/learn/#buy';return;} if(!cart.includes(id)){cart.push(id);LS.set('mdth-cart',cart);} drawCart(); toast('ใส่ตะกร้าแล้ว'); }
 $('cartB').onclick=()=>{drawCart();$('payNote').hidden=true;$('cartO').classList.add('on');};
 $('cartX').onclick=()=>$('cartO').classList.remove('on');
 $('cartO').onclick=e=>{if(e.target.id==='cartO')$('cartO').classList.remove('on');};
