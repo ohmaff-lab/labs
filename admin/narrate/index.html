@@ -1,0 +1,43 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>เสียงบรรยายแล็บ · หลังบ้าน</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="../../config.js"></script>
+<style>body{font-family:system-ui,"IBM Plex Sans Thai",sans-serif;max-width:900px;margin:24px auto;padding:0 16px;background:#f8fafc;color:#0f172a}
+textarea{width:100%;height:220px;font:12px Consolas,monospace}button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;margin:6px 6px 6px 0}
+button.pri{background:#2563eb;color:#fff;border-color:#2563eb}#st{margin:8px 0;font-weight:600}.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e2e8f0;padding:6px 0;font-size:13px}.row b{min-width:80px}.row span{flex:1}audio{height:30px}</style></head><body>
+<h2>🔊 เสียงบรรยายแล็บ</h2>
+<p>วางบทพูด (JSON: lab, voice, style, lines) แล้วกด "สร้างเสียง" · เสียงที่เคยสร้างด้วยค่าเดียวกันดึงจากคลังเสียง ไม่เรียกซ้ำ · ได้ไฟล์รวม MP3 (base64) สำหรับฝังในแล็บ</p>
+<textarea id="src" placeholder='{"lab":"resp","voice":"Sulafat","style":"...","lines":{"j0":"..."}}'></textarea>
+<div><button class="pri" id="go">สร้างเสียง</button><button id="dl" disabled>ดาวน์โหลดไฟล์รวม</button><label><input type="checkbox" id="cache" checked> ใช้คลังเสียง</label></div>
+<div id="st"></div><div id="list"></div>
+<script>
+const $=id=>document.getElementById(id);let SB=null,OUT=null,LAB='lab';const MD=window.MDTH||{};
+(async()=>{try{SB=supabase.createClient(MD.url,MD.anon,{auth:{persistSession:true}});const {data:{session}}=await SB.auth.getSession();
+ if(!session){document.body.innerHTML='<h2 style="text-align:center;margin:90px">ต้องเข้าสู่ระบบหลังบ้านก่อน · <a href="../">เข้าสู่ระบบ</a></h2>';return;}
+ const {data:ok}=await SB.rpc('is_admin');if(!ok)document.body.innerHTML='<p style="text-align:center;margin:90px">บัญชีนี้ไม่มีสิทธิ์</p>';}catch(e){console.warn(e);}})();
+const st=(t,e)=>{$('st').textContent=t;$('st').style.color=e?'#dc2626':'#0f172a';};
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function tts(text,voice,style){const {data:{session}}=await SB.auth.getSession();const r=await fetch(MD.url+'/functions/v1/tts',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({text,voice,provider:'gemini',style})});
+ if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.message||j.error||m;}catch(e){}throw new Error(m);}return r.arrayBuffer();}
+async function line(lab,text,P,useCache){const key=await sha(['gemini',P.voice,'narr',P.style,text].join('|'));
+ if(useCache){try{const {data:row}=await SB.from('voice_lines').select('path').eq('key',key).maybeSingle();if(row){const {data:blob,error}=await SB.storage.from('voices').download(row.path);if(!error&&blob)return [await blob.arrayBuffer(),true];}}catch(e){console.warn(e);}}
+ let ab=null,err=null;for(let t=0;t<3&&!ab;t++){try{ab=await tts(text,P.voice,P.style);}catch(e){err=e;await new Promise(r=>setTimeout(r,2500*(t+1)));}}if(!ab)throw err;
+ try{const path='narr/'+lab+'/'+key+'.wav';await SB.storage.from('voices').upload(path,new Blob([ab],{type:'audio/wav'}),{upsert:true,contentType:'audio/wav'});let dur=null;try{dur=(await new OfflineAudioContext(1,1,24000).decodeAudioData(ab.slice(0))).duration;}catch(e){}
+  await SB.from('voice_lines').upsert({key,text,provider:'gemini',voice:P.voice,speed:'narr',style:P.style,sim:'narr-'+lab,path,mime:'audio/wav',duration:dur},{onConflict:'key'});}catch(e){console.warn('save',e);}
+ return [ab,false];}
+async function toMp3(ab){const ac=new OfflineAudioContext(1,1,24000);const buf=await ac.decodeAudioData(ab.slice(0));const sr=24000;let d=buf.getChannelData(0);
+ if(buf.sampleRate!==sr){const oc=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr);const s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();d=(await oc.startRendering()).getChannelData(0);}
+ let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));const g=pk>0?Math.min(3,0.95/pk):1;
+ const pcm=new Int16Array(d.length);for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]*g));pcm[i]=x<0?x*0x8000:x*0x7fff;}
+ const enc=new lamejs.Mp3Encoder(1,sr,48);const parts=[];for(let i=0;i<pcm.length;i+=1152){const b=enc.encodeBuffer(pcm.subarray(i,i+1152));if(b.length)parts.push(b);}const e=enc.flush();if(e.length)parts.push(e);
+ const blob=new Blob(parts,{type:'audio/mpeg'});const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob);});return {b64,dur:buf.duration,blob};}
+$('go').onclick=async()=>{let J;try{J=JSON.parse($('src').value);}catch(e){st('JSON ไม่ถูกต้อง',1);return;}LAB=J.lab||'lab';const P={voice:J.voice||'Sulafat',style:J.style||''};const keys=Object.keys(J.lines||{});
+ $('go').disabled=true;$('dl').disabled=true;$('list').innerHTML='';OUT={lab:LAB,voice:P.voice,lines:{}};let hit=0,gen=0;
+ try{for(let i=0;i<keys.length;i++){const k=keys[i];st('กำลังสร้าง '+(i+1)+'/'+keys.length+' ('+k+')…');const [ab,h]=await line(LAB,J.lines[k],P,$('cache').checked);h?hit++:gen++;const m=await toMp3(ab);OUT.lines[k]={d:+m.dur.toFixed(2),a:m.b64};
+   const r=document.createElement('div');r.className='row';r.innerHTML='<b></b><span></span>';r.querySelector('b').textContent=k+' · '+m.dur.toFixed(1)+' s';r.querySelector('span').textContent=J.lines[k];const au=new Audio(URL.createObjectURL(m.blob));au.controls=true;r.appendChild(au);$('list').appendChild(r);}
+  const txt=JSON.stringify(OUT);try{await SB.storage.from('voices').upload('narr/'+LAB+'/pack.json',new Blob([txt],{type:'application/json'}),{upsert:true,contentType:'application/json'});}catch(e){console.warn(e);}
+  window.__narrDone={lab:LAB,n:keys.length,hit,gen,bytes:txt.length};st('เสร็จ '+keys.length+' ประโยค (จากคลัง '+hit+' · สร้างใหม่ '+gen+') · ขนาดไฟล์รวม '+(txt.length/1048576).toFixed(2)+' MB');$('dl').disabled=false;}
+ catch(e){st('ไม่สำเร็จ: '+e.message,1);window.__narrDone={error:e.message};}$('go').disabled=false;};
+$('dl').onclick=()=>{if(!OUT)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(OUT)],{type:'application/json'}));a.download='narr_'+LAB+'.json';document.body.appendChild(a);a.click();a.remove();};
+</script></body></html>
