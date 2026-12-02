@@ -670,15 +670,40 @@ function wavBlob(buf){const ch=1,sr=buf.sampleRate,d=buf.getChannelData(0),n=d.l
 $('btnAiVoice').addEventListener('click',async()=>{const it=cur();if(!it)return;const lines=($('lines').value||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length){setStatus('ใส่ซับก่อน (1 บรรทัด = 1 ช่วง)','err');return;}
   it.lines=lines;const b=$('btnAiVoice');b.disabled=true;setStatus('กำลังสร้างเสียงพากย์ '+lines.length+' ช่วง…');
   try{const ac=new (window.AudioContext||window.webkitAudioContext)();const bufs=[];let hit=0,gen=0;const P={prov:$('aiProv').value,voice:$('aiVoice').value,speed:$('aiSpeed').value,style:$('aiProv').value==='gemini'?$('aiStyle').value:''};
-    for(let i=0;i<lines.length;i++){setStatus('กำลังเตรียมเสียงพากย์ '+(i+1)+'/'+lines.length+'…');const ab=await voiceLine(it,lines[i],P,$('aiCache').checked,x=>x?hit++:gen++);bufs.push(await ac.decodeAudioData(ab));}
+    let req=0;const pre=P.prov==='gemini'?await batchVoices(it,lines,P,ac,$('aiCache').checked,x=>x?hit++:gen++,()=>req++):[];
+    for(let i=0;i<lines.length;i++){if(pre[i]){bufs.push(pre[i]);continue;}setStatus('กำลังเตรียมเสียงพากย์ '+(i+1)+'/'+lines.length+'…');const ab=await voiceLine(it,lines[i],P,$('aiCache').checked,x=>{x?hit++:gen++;if(!x)req++;});bufs.push(await ac.decodeAudioData(ab));}
     const sp=SPD();let t=0.4;const marks=[];bufs.forEach(bf=>{marks.push(+t.toFixed(2));t+=bf.duration+sp.gap;});
     const minDur=$('endcard').checked?2.5:0;let dur=Math.min(90,Math.ceil(t+0.3+minDur));
     if(dur!==it.dur){it.dur=dur;try{$('dur').max=Math.max(+$('dur').max,dur);$('dur').value=dur;$('dur').dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
     const sr=48000,oc=new OfflineAudioContext(1,Math.ceil(sr*dur),sr);bufs.forEach((bf,i)=>{const s=oc.createBufferSource();s.buffer=bf;s.connect(oc.destination);s.start(marks[i]);});
     it.marks=marks;const out=await oc.startRendering();it.voice=wavBlob(out);it.voiceName='เสียง AI ('+$('aiVoice').selectedOptions[0].textContent+') '+lines.length+' ช่วง';
-    $('voiceInfo').textContent='เสียงพากย์: '+it.voiceName+' · คลิปยาว '+dur+' วิ · ใช้จากคลัง '+hit+' · เจนใหม่ '+gen;$('btnAiPlay').disabled=false;renderQueue();setStatus('สร้างเสียงพากย์เสร็จ กด "ลองเล่น" หรือ "อัดคลิป" ได้เลย','ok');}
+    $('voiceInfo').textContent='เสียงพากย์: '+it.voiceName+' · คลิปยาว '+dur+' วิ · ใช้จากคลัง '+hit+' · เจนใหม่ '+gen+' (เรียก API '+req+' ครั้ง)';$('btnAiPlay').disabled=false;renderQueue();setStatus('สร้างเสียงพากย์เสร็จ กด "ลองเล่น" หรือ "อัดคลิป" ได้เลย','ok');}
   catch(e){setStatus('สร้างเสียงไม่สำเร็จ: '+e.message,'err');}b.disabled=false;});
 
+/* ===== รวมหลายบรรทัดเป็นคำขอเดียว (Gemini) แล้วแบ่งเสียงตามช่วงเงียบ: ประหยัดโควตาวันละ 100 ครั้ง ===== */
+function splitBySilence(ac,buf,texts){const n=texts.length;if(n<2)return [buf];const sr=buf.sampleRate,d=buf.getChannelData(0),F=Math.round(sr*0.02),nf=Math.floor(d.length/F);const rms=new Float32Array(nf);
+  for(let f=0;f<nf;f++){let s=0;for(let i=f*F;i<(f+1)*F;i++)s+=d[i]*d[i];rms[f]=Math.sqrt(s/F);}const sorted=[...rms].sort((a,b)=>a-b);const thr=Math.max(0.006,sorted[Math.floor(nf*0.95)]*0.06);
+  let a=0;while(a<nf&&rms[a]<thr)a++;let z=nf-1;while(z>a&&rms[z]<thr)z--;const gaps=[];let st=-1;
+  for(let f=a;f<=z;f++){if(rms[f]<thr){if(st<0)st=f;}else if(st>=0){if(f-st>=8)gaps.push({c:(st+f)/2,len:f-st});st=-1;}}
+  if(gaps.length<n-1)return null;const cut=gaps.sort((x,y)=>y.len-x.len).slice(0,n-1).sort((x,y)=>x.c-y.c).map(g=>Math.round(g.c));
+  const edges=[a].concat(cut,[z+1]);const parts=[];
+  for(let k=0;k<n;k++){let s0=edges[k],e0=edges[k+1];while(s0<e0&&rms[s0]<thr)s0++;while(e0>s0&&rms[e0-1]<thr)e0--;const i0=Math.max(0,s0*F-Math.round(sr*0.05)),i1=Math.min(d.length,e0*F+Math.round(sr*0.08));
+    if(i1-i0<sr*0.3)return null;const b=ac.createBuffer(1,i1-i0,sr);b.getChannelData(0).set(d.subarray(i0,i1));parts.push(b);}
+  const len=texts.map(t=>Math.max(4,t.replace(/\s/g,'').length)),tot=len.reduce((x,y)=>x+y,0),dur=parts.reduce((x,b)=>x+b.duration,0);
+  for(let k=0;k<n;k++){const r=(parts[k].duration/dur)/(len[k]/tot);if(r<0.45||r>2.2)return null;}return parts;}
+async function batchVoices(it,lines,P,ac,useCache,count,onReq){const out=new Array(lines.length).fill(null);const sp=SPD();const spokenOf=l=>l.replace(/manidigitalth\.com/gi,'มณีดิจิทัล ทีเอช ดอทคอม');
+  const need=[];for(let i=0;i<lines.length;i++){const key=await sha([P.prov,P.voice,P.speed,P.style,spokenOf(lines[i])].join('|'));let got=false;
+    if(useCache){try{const {data:row}=await SB.from('voice_lines').select('path').eq('key',key).maybeSingle();if(row){const {data:blob,error}=await SB.storage.from('voices').download(row.path);if(!error&&blob){out[i]=await ac.decodeAudioData(await blob.arrayBuffer());count(true);got=true;}}}catch(e){}}
+    if(!got)need.push({i,key,t:spokenOf(lines[i])});}
+  const groups=[];let g=[],len=0;for(const x of need){if(g.length&&(len+x.t.length+2>740||g.length>=12)){groups.push(g);g=[];len=0;}g.push(x);len+=x.t.length+2;}if(g.length)groups.push(g);
+  for(const grp of groups){if(grp.length<2)continue;setStatus('กำลังสร้างเสียงรวม '+grp.length+' บรรทัดในคำขอเดียว…');
+    try{const ab=await tts(grp.map(x=>x.t).join('\n\n'),P.voice,sp.rate,P.prov,(P.style?P.style+'; ':'')+sp.style+'; pause clearly for about one second between paragraphs');onReq();
+      const parts=splitBySilence(ac,await ac.decodeAudioData(ab),grp.map(x=>x.t));if(!parts){console.warn('แบ่งเสียงไม่ลงตัว ใช้ทีละบรรทัดแทน');continue;}
+      for(let k=0;k<grp.length;k++){const x=grp[k];out[x.i]=parts[k];count(false);
+        try{const blob=wavBlob(parts[k]);const path=(it.f||'misc').replace(/\.html$/,'')+'/'+x.key+'.wav';await SB.storage.from('voices').upload(path,blob,{upsert:true,contentType:'audio/wav'});
+          await SB.from('voice_lines').upsert({key:x.key,text:lines[x.i],provider:P.prov,voice:P.voice,speed:P.speed,style:P.style,sim:it.f,path,mime:'audio/wav',duration:parts[k].duration},{onConflict:'key'});}catch(e){console.warn('save voice',e);}}}
+    catch(e){if(/429|quota/i.test(String(e.message)))throw e;console.warn('batch',e);}}
+  return out;}
 function SPD(){const v=+($('aiSpeed').value||1);return {v,rate:{0.9:'-8%',1:'+0%',1.15:'+12%',1.3:'+25%'}[v]||'+0%',gap:{0.9:.55,1:.38,1.15:.22,1.3:.12}[v]??.3,style:{0.9:'slightly slow, relaxed pace',1:'moderate pace',1.15:'brisk, upbeat pace with short pauses',1.3:'fast, energetic pace with very short pauses'}[v]||'moderate pace'};}
 (()=>{const f=()=>{$('capHint').hidden=!$('fullUI').checked;};$('fullUI').addEventListener('change',f);f();})();
 $('aiSpeed').addEventListener('change',()=>{try{localStorage.setItem('ai_speed',$('aiSpeed').value)}catch(e){}});try{const v=localStorage.getItem('ai_speed');if(v)$('aiSpeed').value=v;}catch(e){}
