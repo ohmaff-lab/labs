@@ -22,7 +22,8 @@ async function tts(text,voice,style){const {data:{session}}=await SB.auth.getSes
  if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.message||j.error||m;}catch(e){}throw new Error(m);}return r.arrayBuffer();}
 async function line(lab,text,P,useCache){const key=await sha(['gemini',P.voice,'narr',P.style,text].join('|'));
  if(useCache){try{const {data:row}=await SB.from('voice_lines').select('path').eq('key',key).maybeSingle();if(row){const {data:blob,error}=await SB.storage.from('voices').download(row.path);if(!error&&blob)return [await blob.arrayBuffer(),true];}}catch(e){console.warn(e);}}
- let ab=null,err=null;for(let t=0;t<3&&!ab;t++){try{ab=await tts(text,P.voice,P.style);}catch(e){err=e;await new Promise(r=>setTimeout(r,2500*(t+1)));}}if(!ab)throw err;
+ let ab=null,err=null;for(let t=0;t<3&&!ab;t++){try{ab=await tts(text,P.voice,P.style);}catch(e){err=e;if(/429|quota|exceeded/i.test(String(e&&e.message||e)))break;await new Promise(r=>setTimeout(r,2500*(t+1)));}}if(!ab)throw err;
+ await new Promise(r=>setTimeout(r,7000)); /* เว้น 7 วินาที ไม่เกิน 10 ครั้ง/นาที */
  try{const path='narr/'+lab+'/'+key+'.wav';await SB.storage.from('voices').upload(path,new Blob([ab],{type:'audio/wav'}),{upsert:true,contentType:'audio/wav'});let dur=null;try{dur=(await new OfflineAudioContext(1,1,24000).decodeAudioData(ab.slice(0))).duration;}catch(e){}
   await SB.from('voice_lines').upsert({key,text,provider:'gemini',voice:P.voice,speed:'narr',style:P.style,sim:'narr-'+lab,path,mime:'audio/wav',duration:dur},{onConflict:'key'});}catch(e){console.warn('save',e);}
  return [ab,false];}
