@@ -164,7 +164,7 @@ function render(hot){
     return '<a class="item'+(h?' hot':'')+(it.tier==='pro'?' pro':'')+'" target="_blank" rel="sponsored noopener" data-a="'+esc(it.k)+'" href="'+esc(safe(sub(x.u,'panel')))+'"><div class="th">'+th+'</div><div class="tx">'+(it.promo?'<span class="badge">'+esc(it.promo)+'</span>':'')+'<b>'+esc(x.n)+'</b><span>'+esc(x.s)+'</span><span class="st '+esc(x.store)+'">'+esc(x.store)+'</span></div></a>';}).join('');
   if(ROW)$('list').insertAdjacentHTML('beforeend',O.map(o=>'<a class="ocard2" data-n="'+esc(o.id||'')+'" target="_blank" rel="noopener" href="'+esc(safe(o.u))+'"><span class="badge">'+esc(o.b)+'</span><b>'+esc(o.t)+'</b><span>'+esc(o.d)+'</span></a>').join(''));
 }
-$('h3').textContent=q.get('from')==='quiz'?(LANG==='th'?'🛒 ของแนะนำสำหรับบทเรียนนี้':'🛒 Picks for this lesson'):T.h3;$('sub').textContent=ROW?'':T.sub;$('more').textContent=T.more;$('disc').textContent=T.disc;
+$('h3').textContent=q.get('from')==='quiz'?(LANG==='th'?'🛒 ของแนะนำสำหรับบทเรียนนี้':'🛒 Picks for this lesson'):T.h3;$('sub').textContent=ROW?'':T.sub;$('more').textContent=T.more;$('disc').textContent=T.disc;if(q.get('disc')==='0')$('disc').style.display='none';
 $('more').href='../kits/?sim='+SIM+'&lang='+LANG;
 loadDB().catch(()=>null).then(db=>db&&db.items.length?db:fetch('../data/'+SIM+'.json',{cache:'no-cache'}).then(r=>r.json())).then(d=>{DATA=d;render(false);
   try{parent.postMessage({mdth:'ready'},'*')}catch(e){}
