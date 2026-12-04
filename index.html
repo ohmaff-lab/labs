@@ -540,10 +540,10 @@ function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8
 function ppPayload(id,amount){ const t=(k,v)=>k+String(v.length).padStart(2,'0')+v; id=String(id).replace(/\D/g,'');
   const acc=id.length>=13?t('02',id):t('01','0066'+id.replace(/^0/,'')); // 13 หลัก = เลขภาษี/บัตร, 10 หลัก = มือถือ
   let p=t('00','01')+t('01','12')+t('29',t('00','A000000677010111')+acc)+t('58','TH')+t('53','764')+t('54',Number(amount).toFixed(2))+'6304'; return p+crc16(p); }
-/* QR ร้านค้า K SHOP (Thai QR แบบ bill payment) → ใส่ยอดของออร์เดอร์ (01=12, เพิ่ม 54) แล้วคำนวณ CRC ใหม่ */
+/* QR ร้านค้า K SHOP (Thai QR แบบ bill payment) → ใส่ยอดของออร์เดอร์ (เพิ่ม 54, คง 01=11) แล้วคำนวณ CRC ใหม่ */
 function tlv(s){const o=[];let i=0;while(i+4<=s.length){const t=s.substr(i,2),n=parseInt(s.substr(i+2,2),10);if(isNaN(n))break;o.push([t,s.substr(i+4,n)]);i+=4+n;}return o;}
 function kshopPayload(tpl,amount){ const t=(k,v)=>k+String(v.length).padStart(2,'0')+v; let p='';
-  for(const [k,v] of tlv(String(tpl).trim())){ if(k==='63'||k==='54')continue; p+=t(k,k==='01'?'12':v); if(k==='53')p+=t('54',Number(amount).toFixed(2)); }
+  for(const [k,v] of tlv(String(tpl).trim())){ if(k==='63'||k==='54')continue; p+=t(k,k==='01'?'11':v); /* คง 01=11 ตาม QR ร้าน: K PLUS ไม่รับ K SHOP QR ที่เปลี่ยนเป็น 12 (ทดสอบ 4 ธ.ค.) */ if(k==='53')p+=t('54',Number(amount).toFixed(2)); }
   p+='6304'; return p+crc16(p); }
 function payQr(pay,amount){ return (pay.mode!=='promptpay'&&pay.kshop)?kshopPayload(pay.kshop,amount):ppPayload(pay.promptpay,amount); }
 const ORDER_TTL=24*3600e3; // ออร์เดอร์ที่ยังไม่จ่ายหมดอายุใน 24 ชม. (ซ่อน QR)
