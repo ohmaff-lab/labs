@@ -49,6 +49,25 @@ async function isAdmin(req: Request, perm = "") {
 const kshopOk = (t: unknown) => { const v = String(t || ""); return /^000201/.test(v) && /A00000067701011[23]/.test(v) && /5303764/.test(v); };
 const useKshop = (pay: Record<string, string>) => pay.mode !== "promptpay" && kshopOk(pay.kshop);
 const payOut = (pay: Record<string, string>) => ({ promptpay: useKshop(pay) ? "" : pay.promptpay, kshop: useKshop(pay) ? pay.kshop : "", mode: useKshop(pay) ? "kshop" : "promptpay", account_name: pay.account_name || "", note: pay.note || "" });
+// คูปอง: คืนส่วนลด (บาท) หรือข้อความเหตุผลที่ใช้ไม่ได้ · นับการใช้เฉพาะออร์เดอร์ที่จ่ายแล้ว
+async function couponFor(codeIn: unknown, subtotal: number, email: string): Promise<{ ok: boolean; code?: string; discount?: number; label?: string; reason?: string }> {
+  const code = String(codeIn || "").trim().toUpperCase();
+  if (!code) return { ok: false, reason: "กรอกโค้ดคูปอง" };
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return { ok: false, reason: "ไม่พบคูปองนี้" };
+  const { data: c } = await db.from("coupons").select("*").eq("code", code).maybeSingle();
+  if (!c || !c.active) return { ok: false, reason: "ไม่พบคูปองนี้ หรือปิดใช้งานแล้ว" };
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // เวลาไทย
+  if (c.starts_at && today < c.starts_at) return { ok: false, reason: "คูปองนี้ยังไม่เริ่มใช้" };
+  if (c.expires_at && today > c.expires_at) return { ok: false, reason: "คูปองนี้หมดอายุแล้ว" };
+  if (subtotal < Number(c.min_total || 0)) return { ok: false, reason: `ใช้ได้เมื่อซื้อครบ ${baht(Number(c.min_total))}` };
+  if (c.max_uses != null) { const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("coupon", code).eq("status", "paid"); if ((count || 0) >= c.max_uses) return { ok: false, reason: "คูปองนี้ถูกใช้ครบจำนวนแล้ว" }; }
+  if (c.per_email != null && email) { const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("coupon", code).eq("status", "paid").eq("email", email); if ((count || 0) >= c.per_email) return { ok: false, reason: "อีเมลนี้ใช้คูปองนี้ครบแล้ว" }; }
+  let d = c.kind === "percent" ? subtotal * Number(c.value) / 100 : Number(c.value);
+  if (c.kind === "percent" && c.max_off != null) d = Math.min(d, Number(c.max_off));
+  d = Math.round(Math.min(d, Math.max(0, subtotal - 1)) * 100) / 100; // เหลือจ่ายอย่างน้อย 1 บาท
+  if (d <= 0) return { ok: false, reason: "คูปองนี้ใช้กับยอดนี้ไม่ได้" };
+  return { ok: true, code, discount: d, label: c.kind === "percent" ? `ลด ${Number(c.value)}%` : `ลด ${baht(Number(c.value))}` };
+}
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
 async function markPaid(o: any, how: string, ref?: string, paid?: number) {
@@ -130,7 +149,10 @@ Deno.serve(async (req) => {
     if (!items.length) return json({ ok: false, error: "items" }, 400);
     const pay = await settings();
     if (!useKshop(pay) && !/^\d{10,13}$/.test(String(pay.promptpay || "").replace(/\D/g, ""))) return json({ ok: false, error: "payment_not_ready" }, 503);
-    const total = Math.round(items.reduce((s, x) => s + x.price, 0) * 100) / 100;
+    const subtotal = Math.round(items.reduce((s, x) => s + x.price, 0) * 100) / 100;
+    let coupon: string | null = null, discount = 0;
+    if (String(b.coupon || "").trim()) { const cp = await couponFor(b.coupon, subtotal, email); if (!cp.ok) return json({ ok: false, error: "coupon", message: cp.reason }, 400); coupon = cp.code!; discount = cp.discount!; }
+    const total = Math.round((subtotal - discount) * 100) / 100;
     // ลดเศษสตางค์ (0.01–5.00 บาท) ให้ยอดไม่ซ้ำกับออร์เดอร์ค้างใน 24 ชม. เพื่อจับคู่ยอดโอน · ลูกค้าจ่ายน้อยกว่าราคาเสมอ
     const since = new Date(Date.now() - 24 * 3600e3).toISOString();
     const { data: open } = await db.from("orders").select("amount").in("status", ["pending", "review"]).gte("created_at", since);
@@ -138,14 +160,23 @@ Deno.serve(async (req) => {
     let amount = total;
     for (let i = 0; i < 200; i++) { const c = Math.round((total - (1 + Math.floor(Math.random() * 500)) / 100) * 100) / 100; if (c <= 0) break; if (!taken.has(c.toFixed(2))) { amount = c; break; } }
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
-    const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,items,created_at").single();
+    const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, subtotal, coupon, discount, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,subtotal,coupon,discount,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
     return json({ ok: true, order: o, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
   }
 
+  if (a === "check_coupon") {
+    const ids = [...new Set((Array.isArray(b.items) ? b.items : []).map(String))].slice(0, 30);
+    const { data: its } = await db.from("items").select("id,price,status").in("id", ids);
+    const subtotal = Math.round((its || []).filter((x) => x.status === "published" && Number(x.price) > 0).reduce((s, x) => s + Number(x.price), 0) * 100) / 100;
+    const email = String(b.email || "").trim().toLowerCase();
+    const cp = await couponFor(b.coupon, subtotal, email);
+    return json(cp.ok ? { ok: true, code: cp.code, discount: cp.discount, label: cp.label, subtotal, total: Math.round((subtotal - cp.discount!) * 100) / 100 } : { ok: false, message: cp.reason });
+  }
+
   if (a === "order_status") {
     if (!isUuid(b.secret)) return json({ ok: false }, 400);
-    const { data: o } = await db.from("orders").select("code,status,amount,total,items,created_at,dl_token,note").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
+    const { data: o } = await db.from("orders").select("code,status,amount,total,subtotal,coupon,discount,items,created_at,dl_token,note").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
     if (!o) return json({ ok: false, error: "not_found" }, 404);
     const pay = await settings();
     return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });

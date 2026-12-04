@@ -556,7 +556,10 @@ function checkout(){
   const v=LS.get('mdth-lead',{});
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › ชำระเงิน</div><h1>ชำระเงิน</h1>
    <div class="pbuy" style="margin-bottom:16px">${items.map(x=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(x.title)}</span><b>${baht(x.price)}</b></div>`).join('')}
-     <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;font-size:18px"><b>รวม</b><b>${baht(items.reduce((a,x)=>a+x.price,0))}</b></div></div>
+     <div id="cdisc" style="display:none;justify-content:space-between;color:#15803d"><span id="cdl">คูปอง</span><b id="cdv"></b></div>
+     <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;font-size:18px"><b>รวม</b><b id="ctot">${baht(items.reduce((a,x)=>a+x.price,0))}</b></div>
+     <div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="cc" maxlength="30" placeholder="โค้ดคูปองส่วนลด (ถ้ามี)" autocomplete="off" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 12px;text-transform:uppercase"><button type="button" class="btn" id="ccgo">ใช้คูปอง</button></div>
+     <div id="ccmsg" style="font-size:14px"></div></div>
    <form id="cf" class="pbuy" novalidate>
      <label style="font-weight:600">อีเมลสำหรับรับไฟล์<input type="email" id="ce" required maxlength="120" value="${esc(v.e||'')}" placeholder="you@example.com" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
      <label style="font-weight:600">ชื่อ (ไม่บังคับ)<input type="text" id="cn" maxlength="80" value="${esc(v.n||'')}" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
@@ -564,11 +567,18 @@ function checkout(){
      <div class="err" id="cerr" style="color:#b91c1c;font-size:14px"></div>
      <button class="btn pri" id="cgo">สร้าง QR พร้อมเพย์สำหรับชำระเงิน</button>
      <p class="note">จ่ายด้วยแอปธนาคารใดก็ได้ · แนบสลิปหลังโอน · ระบบตรวจแล้วส่งลิงก์ดาวน์โหลดทางอีเมล</p></form></div>`;
+  let CP=null; const sub=items.reduce((a,x)=>a+x.price,0);
+  const showCp=()=>{ $('cdisc').style.display=CP?'flex':'none'; if(CP){$('cdl').textContent='คูปอง '+CP.code+' ('+CP.label+')';$('cdv').textContent='−'+baht(CP.discount);} $('ctot').textContent=baht(CP?CP.total:sub); };
+  $('ccgo').onclick=async()=>{ const c=$('cc').value.trim().toUpperCase(); $('ccmsg').textContent=''; if(!c){CP=null;showCp();return;}
+    $('ccgo').disabled=true; const r=await shopApi({action:'check_coupon',coupon:c,items:items.map(x=>x.id),email:$('ce').value.trim()}); $('ccgo').disabled=false;
+    if(r.ok){CP=r;$('ccmsg').style.color='#15803d';$('ccmsg').textContent='ใช้คูปองแล้ว ✓';} else {CP=null;$('ccmsg').style.color='#b91c1c';$('ccmsg').textContent=r.message||'ใช้คูปองไม่ได้';} showCp(); };
+  $('cc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ccgo').click();}};
+  $('cc').oninput=()=>{ if(CP&&$('cc').value.trim().toUpperCase()!==CP.code){CP=null;$('ccmsg').textContent='';showCp();} };
   $('cf').onsubmit=async e=>{e.preventDefault();const em=$('ce').value.trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){$('cerr').textContent='กรุณากรอกอีเมลให้ถูกต้อง';return;}
     $('cgo').disabled=true;$('cgo').textContent='กำลังสร้างคำสั่งซื้อ…';LS.set('mdth-lead',{e:em,n:$('cn').value.trim()});
-    const r=await shopApi({action:'create_order',email:em,name:$('cn').value.trim(),items:items.map(x=>x.id),website:$('cw').value,ref:REF});
-    if(!r.ok){$('cgo').disabled=false;$('cgo').textContent='สร้าง QR พร้อมเพย์สำหรับชำระเงิน';$('cerr').textContent=r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลังครับ':'สร้างคำสั่งซื้อไม่สำเร็จ ลองอีกครั้ง';return;}
+    const r=await shopApi({action:'create_order',email:em,name:$('cn').value.trim(),items:items.map(x=>x.id),coupon:CP?CP.code:'',website:$('cw').value,ref:REF});
+    if(!r.ok){$('cgo').disabled=false;$('cgo').textContent='สร้าง QR พร้อมเพย์สำหรับชำระเงิน';$('cerr').textContent=r.error==='coupon'?('คูปอง: '+(r.message||'ใช้ไม่ได้')):r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลังครับ':'สร้างคำสั่งซื้อไม่สำเร็จ ลองอีกครั้ง';return;}
     const o=r.order; const mine=LS.get('mdth-orders',[]); mine.unshift({code:o.code,k:o.secret,at:Date.now()}); LS.set('mdth-orders',mine.slice(0,20));
     cart=[];LS.set('mdth-cart',cart);drawCart(); track('cart',o.code); go('order/'+o.code,{k:o.secret}); };
 }
@@ -606,7 +616,7 @@ async function orderPage(code,k){
       <p class="note">${r.auto?'ระบบตรวจสลิปกับธนาคารอัตโนมัติ ผ่านแล้วส่งลิงก์ดาวน์โหลดทันที':'ทีมงานตรวจสลิปแล้วส่งลิงก์ดาวน์โหลดทางอีเมล'} · ${esc(pay.note||'')}</p></div>`;
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › คำสั่งซื้อ ${esc(o.code)}</div>
     <h1 style="margin-bottom:6px">คำสั่งซื้อ ${esc(o.code)}</h1><p class="note" style="margin:0 0 14px">บุ๊กมาร์กหน้านี้ไว้กลับมาดูสถานะได้</p>
-    ${body}<div class="pbuy" style="margin-top:14px">${list}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
+    ${body}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
   if(st==='pending'){
     if($('qr')){ const payload=payQr(pay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
     try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){} }

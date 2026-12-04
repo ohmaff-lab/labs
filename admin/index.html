@@ -661,8 +661,33 @@ function settings(){
       <input type="hidden" name="kshop" value="${esc((S.settings.payment||{}).kshop||'')}"></div>
     <label class="full">ข้อความใต้ช่องแนบสลิป<input name="note" maxlength="200" value="${esc((S.settings.payment||{}).note)}"></label>
     <p class="muted full" style="grid-column:1/-1;margin:0">ตรวจสลิปอัตโนมัติ: ${'<span id="slipst">กำลังเช็ก…</span>'}</p>
-    <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">บันทึก</button></div></form></div>`;
+    <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">บันทึก</button></div></form></div>
+    <h2 style="margin-top:24px">คูปองส่วนลด</h2><div class="card"><form class="form" id="cpf">
+    <label>โค้ด <small>A–Z 0–9 _ - (3–30 ตัว)</small><input name="code" maxlength="30" required style="text-transform:uppercase" placeholder="NEWYEAR50"></label>
+    <label>ประเภท<select name="kind"><option value="amount">ลดเป็นบาท</option><option value="percent">ลดเป็น %</option></select></label>
+    <label>มูลค่า <small>บาท หรือ %</small><input name="value" type="number" step="0.01" min="0.01" required></label>
+    <label>เพดานส่วนลด (บาท) <small>ใช้กับแบบ % · เว้นว่าง = ไม่จำกัด</small><input name="max_off" type="number" step="0.01" min="0"></label>
+    <label>ยอดขั้นต่ำ (บาท)<input name="min_total" type="number" step="0.01" min="0" value="0"></label>
+    <label>ใช้ได้ทั้งหมด (ครั้ง) <small>นับเฉพาะที่จ่ายแล้ว · เว้นว่าง = ไม่จำกัด</small><input name="max_uses" type="number" min="1"></label>
+    <label>ต่ออีเมล (ครั้ง) <small>เว้นว่าง = ไม่จำกัด</small><input name="per_email" type="number" min="1" value="1"></label>
+    <label>เริ่ม<input name="starts_at" type="date"></label>
+    <label>หมดอายุ<input name="expires_at" type="date"></label>
+    <label class="full">หมายเหตุ (เห็นเฉพาะหลังบ้าน)<input name="note" maxlength="120"></label>
+    <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">เพิ่ม/แก้คูปอง</button></div></form>
+    <div id="cplist" class="muted" style="margin-top:10px">กำลังโหลด…</div></div>`;
   (async()=>{const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'ping'})}).then(r=>r.json()).catch(()=>({}));$('slipst').textContent=r.auto?'เปิดอยู่ ✓ (EasySlip)':'ยังไม่เปิด — สลิปทุกใบรอคุณกดอนุมัติในแท็บคำสั่งซื้อ';})();
+  const cpLoad=async()=>{ const [{data:cs,error},{data:used}]=await Promise.all([sb.from('coupons').select('*').order('created_at',{ascending:false}),sb.from('orders').select('coupon').eq('status','paid').not('coupon','is',null)]);
+    if(error){$('cplist').textContent='โหลดคูปองไม่ได้: '+error.message+' (รัน supabase/coupons.sql แล้วหรือยัง)';return;}
+    const n={}; (used||[]).forEach(o=>n[o.coupon]=(n[o.coupon]||0)+1);
+    $('cplist').innerHTML=!cs.length?'ยังไม่มีคูปอง':`<table class="tbl" style="width:100%"><tr><th>โค้ด</th><th>ส่วนลด</th><th>ขั้นต่ำ</th><th>ใช้แล้ว</th><th>ช่วงวัน</th><th>สถานะ</th><th></th></tr>${cs.map(c=>`<tr><td><b>${esc(c.code)}</b>${c.note?`<br><small>${esc(c.note)}</small>`:''}</td><td>${c.kind==='percent'?esc(c.value)+'%'+(c.max_off?' (สูงสุด ฿'+esc(c.max_off)+')':''):'฿'+esc(c.value)}</td><td>${Number(c.min_total)?'฿'+esc(c.min_total):'-'}</td><td>${n[c.code]||0}${c.max_uses?' / '+c.max_uses:''}</td><td>${esc(c.starts_at||'')}${c.expires_at?' → '+esc(c.expires_at):''}</td><td>${c.active?'เปิด':'ปิด'}</td><td style="white-space:nowrap"><button class="btn" data-cpe="${esc(c.code)}">แก้</button> <button class="btn" data-cpt="${esc(c.code)}">${c.active?'ปิด':'เปิด'}</button></td></tr>`).join('')}</table>`;
+    $('cplist').querySelectorAll('[data-cpt]').forEach(b=>b.onclick=async()=>{const c=cs.find(x=>x.code===b.dataset.cpt);const {error}=await sb.from('coupons').update({active:!c.active}).eq('code',c.code);if(error)return toast('ไม่สำเร็จ: '+error.message);cpLoad();});
+    $('cplist').querySelectorAll('[data-cpe]').forEach(b=>b.onclick=()=>{const c=cs.find(x=>x.code===b.dataset.cpe);const f=$('cpf');['code','kind','value','max_off','min_total','max_uses','per_email','starts_at','expires_at','note'].forEach(k=>f[k].value=c[k]??'');f.scrollIntoView({behavior:'smooth'});}); };
+  cpLoad();
+  $('cpf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('cpf'));const num=k=>{const v=String(f.get(k)||'').trim();return v===''?null:Number(v);};
+    const code=String(f.get('code')).trim().toUpperCase(); if(!/^[A-Z0-9_-]{3,30}$/.test(code))return toast('โค้ดใช้ได้เฉพาะ A–Z 0–9 _ - ยาว 3–30 ตัว');
+    const v={code,kind:f.get('kind'),value:num('value'),max_off:num('max_off'),min_total:num('min_total')||0,max_uses:num('max_uses'),per_email:num('per_email'),starts_at:f.get('starts_at')||null,expires_at:f.get('expires_at')||null,note:String(f.get('note')||'').trim()||null};
+    if(!(v.value>0))return toast('ใส่มูลค่าส่วนลด'); if(v.kind==='percent'&&v.value>100)return toast('ส่วนลด % ต้องไม่เกิน 100');
+    const {error}=await sb.from('coupons').upsert(v); if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); toast('บันทึกคูปอง '+code+' แล้ว ✓'); $('cpf').reset(); cpLoad(); };
   $('kqr').onchange=async()=>{const f=$('kqr').files[0];if(!f)return;$('kqrst').textContent='กำลังอ่าน QR…';
     try{ if(!window.jsQR) await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
       const img=await createImageBitmap(f); const c=document.createElement('canvas'); const k=Math.min(1,1600/Math.max(img.width,img.height)); c.width=img.width*k; c.height=img.height*k; const g=c.getContext('2d'); g.drawImage(img,0,0,c.width,c.height);
