@@ -592,7 +592,9 @@ async function orderPage(code,k){
   const o=r.order,pay=r.pay,st=o.status;
   const list=o.items.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.title)}</span><span>${baht(i.price)}</span></div>`).join('');
   let body='';
-  if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">ชำระเงินเรียบร้อย</h2><p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn pri" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a></div>`;
+  if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">ชำระเงินเรียบร้อย</h2>
+    ${o.member?`<p class="note">เปิดสิทธิ์สมาชิกให้อีเมลที่ใช้สั่งซื้อแล้ว · เข้าห้องเรียนด้วยอีเมลนี้ ระบบจะส่งรหัสเข้าสู่ระบบไปที่อีเมล</p><a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>`:''}
+    ${o.files!==false?`<p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn ${o.member?'':'pri'}" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a>`:''}</div>`;
   else if(st==='review') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:0">ได้รับสลิปแล้ว กำลังตรวจสอบ</h2><p class="note">เมื่อตรวจเสร็จ ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลของคุณ · หน้านี้อัปเดตเองอัตโนมัติ</p></div>`;
   else if(st==='rejected') body=`<div class="pbuy"><h2 style="margin:0">ตรวจสอบการชำระเงินไม่ผ่าน</h2><p class="note">${esc(o.note||'')} · ถ้าโอนแล้ว ตอบกลับอีเมลของเราพร้อมสลิป</p></div>`;
   else if(Date.now()-new Date(o.created_at).getTime()>ORDER_TTL) body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⌛</div><h2 style="margin:0">คำสั่งซื้อนี้หมดอายุแล้ว</h2><p class="note">QR ใช้ได้ภายใน 24 ชั่วโมงหลังสั่งซื้อ กรุณาสั่งซื้อใหม่เพื่อรับ QR ใหม่ · ถ้าโอนเงินไปแล้ว แนบสลิปด้านล่างได้เลย</p><a class="btn pri" href="#">กลับไปเลือกสินค้า</a></div>
@@ -651,7 +653,7 @@ async function dlPage(t){
   const r=await shopApi({action:'download',t});
   if(!r.ok){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ลิงก์ดาวน์โหลดไม่ถูกต้อง หรือยังไม่ได้ชำระเงิน</b>ตรวจสอบลิงก์ในอีเมลอีกครั้ง</div></div>'; return; }
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › ดาวน์โหลด</div><h1>ดาวน์โหลดไฟล์</h1><p class="note">คำสั่งซื้อ ${esc(r.code)} · ลิงก์แต่ละไฟล์ใช้ได้ 1 ชั่วโมง กลับมาหน้านี้เพื่อสร้างลิงก์ใหม่ได้เสมอ</p>
-    <div class="pbuy">${r.files.map(f=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>${esc(f.title)}</span>${f.url?`<a class="btn pri" href="${esc(f.url)}">⬇ ดาวน์โหลด</a>`:'<span class="note">กำลังเตรียมไฟล์ ทีมงานจะส่งให้ทางอีเมล</span>'}</div>`).join('')}</div></div>`;
+    <div class="pbuy">${r.files.map(f=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>${esc(f.title)}</span>${f.member?'<a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>':f.url?`<a class="btn pri" href="${esc(f.url)}">⬇ ดาวน์โหลด</a>`:'<span class="note">กำลังเตรียมไฟล์ ทีมงานจะส่งให้ทางอีเมล</span>'}</div>`).join('')}</div></div>`;
 }
 
 /* download with email */

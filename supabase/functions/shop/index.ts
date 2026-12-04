@@ -180,7 +180,9 @@ Deno.serve(async (req) => {
     const { data: o } = await db.from("orders").select("code,status,amount,total,subtotal,coupon,discount,items,created_at,dl_token,note").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
     if (!o) return json({ ok: false, error: "not_found" }, 404);
     const pay = await settings();
-    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
+    let member = false, files = true;
+    if (o.status === "paid") { const { data: its } = await db.from("items").select("id,plan").in("id", (o.items as any[]).map((i) => i.id)); member = (its || []).some((x) => x.plan); files = (its || []).some((x) => !x.plan); }
+    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined, member, files }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
   }
 
   if (a === "upload_slip") {
@@ -253,9 +255,10 @@ Deno.serve(async (req) => {
     const { data: o } = await db.from("orders").select("code,status,items").eq("dl_token", b.t).maybeSingle();
     if (!o || o.status !== "paid") return json({ ok: false, error: "not_paid" }, 404);
     const ids = (o.items as any[]).map((i) => i.id);
-    const { data: its } = await db.from("items").select("id,title,paid_file").in("id", ids);
+    const { data: its } = await db.from("items").select("id,title,paid_file,plan").in("id", ids);
     const files = [];
     for (const it of its || []) {
+      if (it.plan) { files.push({ title: it.title, url: null, member: true }); continue; } // บัตรสมาชิก: เข้าห้องเรียน ไม่มีไฟล์
       if (!it.paid_file) { files.push({ title: it.title, url: null }); continue; }
       const s = await db.storage.from("products").createSignedUrl(it.paid_file, 3600, { download: it.paid_file.split("/").pop() });
       files.push({ title: it.title, url: s.data?.signedUrl || null });
