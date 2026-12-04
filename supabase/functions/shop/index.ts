@@ -46,6 +46,9 @@ async function isAdmin(req: Request, perm = "") {
   const { data: a } = await db.from("admins").select("role,perms").eq("user_id", uid).maybeSingle();
   return !!a && (!perm || a.role === "owner" || (a.perms || []).includes(perm));
 }
+const kshopOk = (t: unknown) => { const v = String(t || ""); return /^000201/.test(v) && /A00000067701011[23]/.test(v) && /5303764/.test(v); };
+const useKshop = (pay: Record<string, string>) => pay.mode !== "promptpay" && kshopOk(pay.kshop);
+const payOut = (pay: Record<string, string>) => ({ promptpay: useKshop(pay) ? "" : pay.promptpay, kshop: useKshop(pay) ? pay.kshop : "", mode: useKshop(pay) ? "kshop" : "promptpay", account_name: pay.account_name || "", note: pay.note || "" });
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
 async function markPaid(o: any, how: string, ref?: string, paid?: number) {
@@ -98,8 +101,12 @@ async function verifySlip(image: string, o: any, pay: Record<string, string>): P
   const nameTh = String(acc.name?.th || "") + " " + String(acc.name?.en || "");
   const want = String(pay.receiver_match || pay.account_name || "").trim();
   const proxyOk = pp && proxy && proxy.length >= 4 && pp.endsWith(proxy.slice(-4)) && (!proxy.includes("x") || true);
-  const nameOk = want && want.split(/\s+/).filter((w) => w.length > 2).some((w) => nameTh.toLowerCase().includes(w.toLowerCase()));
-  if (!proxyOk && !nameOk) return { ok: false, reason: "บัญชีผู้รับในสลิปไม่ตรงกับบัญชีร้าน", ref };
+  const GENERIC = /^(บจก\.?|บริษัท|จำกัด|หจก\.?|co\.?,?|ltd\.?|company|limited)$/i;
+  const nameOk = want && want.split(/\s+/).filter((w) => w.length > 2 && !GENERIC.test(w)).some((w) => nameTh.toLowerCase().includes(w.toLowerCase()));
+  // K SHOP: ผู้รับในสลิปเป็น Biller ID / รหัสร้านค้าเดียวกับใน QR ร้าน
+  let kshopRecvOk = false;
+  if (useKshop(pay)) { const ids = (String(pay.kshop).match(/\d{15}|KB\d{12}/g) || []); const rj = JSON.stringify(d.receiver || {}) + JSON.stringify(d.ref1 || "") + JSON.stringify(d.ref2 || ""); kshopRecvOk = ids.some((x) => rj.includes(x)); }
+  if (!proxyOk && !nameOk && !kshopRecvOk) return { ok: false, reason: "บัญชีผู้รับในสลิปไม่ตรงกับบัญชีร้าน", ref };
   return { ok: true, reason: "ตรวจสลิปอัตโนมัติผ่าน (EasySlip)", ref };
 }
 
@@ -122,7 +129,7 @@ Deno.serve(async (req) => {
     const items = (its || []).filter((x) => x.status === "published" && Number(x.price) > 0 && (!x.plan || (!seenPlan.has(x.plan) && seenPlan.add(x.plan)))).map((x) => ({ id: x.id, title: x.title, price: Number(x.price) }));
     if (!items.length) return json({ ok: false, error: "items" }, 400);
     const pay = await settings();
-    if (!/^\d{10,13}$/.test(String(pay.promptpay || "").replace(/\D/g, ""))) return json({ ok: false, error: "payment_not_ready" }, 503);
+    if (!useKshop(pay) && !/^\d{10,13}$/.test(String(pay.promptpay || "").replace(/\D/g, ""))) return json({ ok: false, error: "payment_not_ready" }, 503);
     const total = Math.round(items.reduce((s, x) => s + x.price, 0) * 100) / 100;
     // เติมเศษสตางค์ที่ไม่ซ้ำกับออร์เดอร์ค้างใน 24 ชม. เพื่อจับคู่ยอดโอน
     const since = new Date(Date.now() - 24 * 3600e3).toISOString();
@@ -133,7 +140,7 @@ Deno.serve(async (req) => {
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
-    return json({ ok: true, order: o, pay: { promptpay: pay.promptpay, account_name: pay.account_name || "", note: pay.note || "" }, auto: !!SLIPKEY, opn: !!OPN });
+    return json({ ok: true, order: o, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
   }
 
   if (a === "order_status") {
@@ -141,7 +148,7 @@ Deno.serve(async (req) => {
     const { data: o } = await db.from("orders").select("code,status,amount,total,items,created_at,dl_token,note").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
     if (!o) return json({ ok: false, error: "not_found" }, 404);
     const pay = await settings();
-    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined }, pay: { promptpay: pay.promptpay, account_name: pay.account_name || "", note: pay.note || "" }, auto: !!SLIPKEY, opn: !!OPN });
+    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
   }
 
   if (a === "upload_slip") {

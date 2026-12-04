@@ -654,13 +654,26 @@ function settings(){
     <h2 style="margin-top:24px">การรับชำระเงิน (QR พร้อมเพย์)</h2><div class="card"><form class="form" id="payf">
     <label>เลขพร้อมเพย์ของบริษัท <small>เลขผู้เสียภาษี 13 หลัก ที่ผูกพร้อมเพย์กับบัญชีบริษัท</small><input name="promptpay" inputmode="numeric" maxlength="17" value="${esc((S.settings.payment||{}).promptpay)}" placeholder="0-0000-00000-00-0"></label>
     <label>ชื่อบัญชีที่ลูกค้าเห็น <small>เช่น บจก. ... (แสดงใต้ QR และใช้ตรวจชื่อผู้รับในสลิป)</small><input name="account_name" maxlength="80" value="${esc((S.settings.payment||{}).account_name)}"></label>
+    <label class="full">QR ที่ลูกค้าเห็น<select name="mode"><option value="kshop" ${((S.settings.payment||{}).mode||'kshop')!=='promptpay'?'selected':''}>QR ร้านค้า K SHOP (ใส่ยอดของแต่ละออร์เดอร์ให้อัตโนมัติ)</option><option value="promptpay" ${(S.settings.payment||{}).mode==='promptpay'?'selected':''}>พร้อมเพย์จากเลขด้านบน</option></select></label>
+    <div class="full" style="grid-column:1/-1;border:1px dashed var(--line);border-radius:10px;padding:10px">
+      <b>QR ร้านค้า K SHOP</b> <small class="muted">อัปโหลดรูป QR จากแอป K SHOP (QR รับเงินแบบไม่ระบุยอด) ระบบอ่านแล้วเก็บไว้ใช้สร้าง QR พร้อมยอดให้ลูกค้า</small>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><input type="file" id="kqr" accept="image/*"><span id="kqrst" class="muted">${(S.settings.payment||{}).kshop?'มี QR K SHOP แล้ว ✓ (อัปโหลดใหม่เพื่อเปลี่ยน)':'ยังไม่มี'}</span></div>
+      <input type="hidden" name="kshop" value="${esc((S.settings.payment||{}).kshop||'')}"></div>
     <label class="full">ข้อความใต้ช่องแนบสลิป<input name="note" maxlength="200" value="${esc((S.settings.payment||{}).note)}"></label>
     <p class="muted full" style="grid-column:1/-1;margin:0">ตรวจสลิปอัตโนมัติ: ${'<span id="slipst">กำลังเช็ก…</span>'}</p>
     <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">บันทึก</button></div></form></div>`;
   (async()=>{const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'ping'})}).then(r=>r.json()).catch(()=>({}));$('slipst').textContent=r.auto?'เปิดอยู่ ✓ (EasySlip)':'ยังไม่เปิด — สลิปทุกใบรอคุณกดอนุมัติในแท็บคำสั่งซื้อ';})();
+  $('kqr').onchange=async()=>{const f=$('kqr').files[0];if(!f)return;$('kqrst').textContent='กำลังอ่าน QR…';
+    try{ if(!window.jsQR) await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+      const img=await createImageBitmap(f); const c=document.createElement('canvas'); const k=Math.min(1,1600/Math.max(img.width,img.height)); c.width=img.width*k; c.height=img.height*k; const g=c.getContext('2d'); g.drawImage(img,0,0,c.width,c.height);
+      const d=g.getImageData(0,0,c.width,c.height); const q=jsQR(d.data,c.width,c.height); const t=q&&q.data||'';
+      if(!/^000201/.test(t)||!/A000000677010112|A000000677010113/.test(t)||!/5303764/.test(t)) { $('kqrst').textContent='อ่านไม่ได้ หรือไม่ใช่ QR รับเงินของ K SHOP ลองรูปที่ชัดกว่านี้'; return; }
+      $('payf').kshop.value=t; $('payf').mode.value='kshop'; $('kqrst').textContent='อ่าน QR สำเร็จ ✓ กด บันทึก เพื่อใช้งาน'; }
+    catch(e){ $('kqrst').textContent='อ่าน QR ไม่สำเร็จ: '+e; } };
   $('payf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('payf'));const pp=f.get('promptpay').replace(/\D/g,'');
     if(pp&&!/^(\d{13}|0\d{9})$/.test(pp))return toast('เลขพร้อมเพย์ต้องเป็นเลข 13 หลัก หรือเบอร์มือถือ 10 หลัก');
-    const v={...(S.settings.payment||{}),promptpay:pp,account_name:f.get('account_name').trim(),note:f.get('note').trim()};
+    const v={...(S.settings.payment||{}),promptpay:pp,account_name:f.get('account_name').trim(),note:f.get('note').trim(),mode:f.get('mode'),kshop:f.get('kshop')||''};
+    if(v.mode==='kshop'&&!v.kshop)return toast('อัปโหลดรูป QR K SHOP ก่อน หรือเลือกใช้พร้อมเพย์');
     const {error}=await sb.from('settings').upsert({key:'payment',value:v,updated_at:new Date().toISOString()});
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); S.settings.payment=v; toast('บันทึกแล้ว ✓ หน้าชำระเงินใช้ค่าใหม่ทันที');};
   $('sf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('sf'));

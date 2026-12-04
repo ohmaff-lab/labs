@@ -540,6 +540,13 @@ function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8
 function ppPayload(id,amount){ const t=(k,v)=>k+String(v.length).padStart(2,'0')+v; id=String(id).replace(/\D/g,'');
   const acc=id.length>=13?t('02',id):t('01','0066'+id.replace(/^0/,'')); // 13 หลัก = เลขภาษี/บัตร, 10 หลัก = มือถือ
   let p=t('00','01')+t('01','12')+t('29',t('00','A000000677010111')+acc)+t('58','TH')+t('53','764')+t('54',Number(amount).toFixed(2))+'6304'; return p+crc16(p); }
+/* QR ร้านค้า K SHOP (Thai QR แบบ bill payment) → ใส่ยอดของออร์เดอร์ (01=12, เพิ่ม 54) แล้วคำนวณ CRC ใหม่ */
+function tlv(s){const o=[];let i=0;while(i+4<=s.length){const t=s.substr(i,2),n=parseInt(s.substr(i+2,2),10);if(isNaN(n))break;o.push([t,s.substr(i+4,n)]);i+=4+n;}return o;}
+function kshopPayload(tpl,amount){ const t=(k,v)=>k+String(v.length).padStart(2,'0')+v; let p='';
+  for(const [k,v] of tlv(String(tpl).trim())){ if(k==='63'||k==='54')continue; p+=t(k,k==='01'?'12':v); if(k==='53')p+=t('54',Number(amount).toFixed(2)); }
+  p+='6304'; return p+crc16(p); }
+function payQr(pay,amount){ return (pay.mode!=='promptpay'&&pay.kshop)?kshopPayload(pay.kshop,amount):ppPayload(pay.promptpay,amount); }
+const ORDER_TTL=24*3600e3; // ออร์เดอร์ที่ยังไม่จ่ายหมดอายุใน 24 ชม. (ซ่อน QR)
 function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); }
 const bahtc=n=>'฿'+Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function checkout(){
@@ -578,11 +585,13 @@ async function orderPage(code,k){
   if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">ชำระเงินเรียบร้อย</h2><p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn pri" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a></div>`;
   else if(st==='review') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:0">ได้รับสลิปแล้ว กำลังตรวจสอบ</h2><p class="note">เมื่อตรวจเสร็จ ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลของคุณ · หน้านี้อัปเดตเองอัตโนมัติ</p></div>`;
   else if(st==='rejected') body=`<div class="pbuy"><h2 style="margin:0">ตรวจสอบการชำระเงินไม่ผ่าน</h2><p class="note">${esc(o.note||'')} · ถ้าโอนแล้ว ตอบกลับอีเมลของเราพร้อมสลิป</p></div>`;
+  else if(Date.now()-new Date(o.created_at).getTime()>ORDER_TTL) body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⌛</div><h2 style="margin:0">คำสั่งซื้อนี้หมดอายุแล้ว</h2><p class="note">QR ใช้ได้ภายใน 24 ชั่วโมงหลังสั่งซื้อ กรุณาสั่งซื้อใหม่เพื่อรับ QR ใหม่ · ถ้าโอนเงินไปแล้ว แนบสลิปด้านล่างได้เลย</p><a class="btn pri" href="#">กลับไปเลือกสินค้า</a></div>
+    <div class="pbuy" style="margin-top:14px"><h3 style="margin:0">โอนแล้ว? แนบสลิป</h3><input type="file" id="slip" accept="image/*" style="font-size:15px"><div class="err" id="serr" style="color:#b91c1c;font-size:14px"></div><button class="btn pri" id="sgo" disabled>ส่งสลิป</button></div>`;
   else body=`<div class="pbuy" style="text-align:center;gap:6px">
       <div style="font-size:14px;color:var(--muted)">ยอดที่ต้องโอน (รวมเศษสตางค์เพื่อจับคู่คำสั่งซื้ออัตโนมัติ)</div>
       <div class="pr" style="font-size:36px;margin:0 auto">${bahtc(o.amount)}</div>
       <div id="qr" style="width:240px;max-width:80vw;margin:8px auto;background:#fff;padding:8px;border-radius:12px;border:1px solid var(--line)"></div>
-      <div style="font-weight:600">พร้อมเพย์ · ${esc(pay.account_name||'')}</div>
+      <div style="font-weight:600">${pay.mode!=='promptpay'&&pay.kshop?'Thai QR (K SHOP)':'พร้อมเพย์'} · ${esc(pay.account_name||'')}</div>
       <p class="note">สแกนด้วยแอปธนาคารใดก็ได้ ยอดเงินกรอกให้แล้ว · <b>กรุณาโอนยอดนี้ตรงทุกสตางค์</b></p>
       <a class="btn" id="qrsave" download="ManiDigitalTH-${esc(o.code)}.png">บันทึกรูป QR</a></div>
     ${r.opn?`<div class="pbuy" style="margin-top:14px"><h3 style="margin:0">หรือจ่ายแบบอื่น <small class="note">ยืนยันอัตโนมัติทันที</small></h3>
@@ -598,9 +607,9 @@ async function orderPage(code,k){
     <h1 style="margin-bottom:6px">คำสั่งซื้อ ${esc(o.code)}</h1><p class="note" style="margin:0 0 14px">บุ๊กมาร์กหน้านี้ไว้กลับมาดูสถานะได้</p>
     ${body}<div class="pbuy" style="margin-top:14px">${list}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
   if(st==='pending'){
-    const payload=ppPayload(pay.promptpay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
-    try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){}
-    if(r.opn){
+    if($('qr')){ const payload=payQr(pay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
+    try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){} }
+    if(r.opn&&$('opcard')){
       const err=m=>{$('operr').textContent=m||'';};
       $('opcard').onclick=()=>{err();const go=()=>{OmiseCard.configure({publicKey:CFG.opn});OmiseCard.open({amount:Math.round(o.total*100),currency:'THB',frameLabel:'ManiDigitalTH',submitLabel:'ชำระเงิน',locale:'th',defaultPaymentMethod:'credit_card',
         onCreateTokenSuccess:async tok=>{$('opbox').innerHTML='<p class="note">กำลังตัดบัตร…</p>';const x=await shopApi({action:'opn_card',code:o.code,secret:k,token:tok});
