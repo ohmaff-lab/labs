@@ -23,3 +23,7 @@ alter table public.orders add column if not exists subtotal numeric(10,2);   -- 
 alter table public.orders add column if not exists coupon text;
 alter table public.orders add column if not exists discount numeric(10,2) not null default 0;
 create index if not exists orders_coupon_idx on public.orders(coupon) where coupon is not null;
+
+-- ยอดเงินที่รับจริงตอนยืนยันชำระ (QR = ยอดโอน, Opn = ยอดตัดบัตร) ใช้ทำรายงานยอดขาย
+alter table public.orders add column if not exists paid_amount numeric(10,2);
+update public.orders set paid_amount = amount where status = 'paid' and paid_amount is null;

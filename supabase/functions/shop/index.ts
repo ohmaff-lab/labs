@@ -71,7 +71,7 @@ async function couponFor(codeIn: unknown, subtotal: number, email: string): Prom
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
 async function markPaid(o: any, how: string, ref?: string, paid?: number) {
-  const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null }).eq("id", o.id).neq("status", "paid");
+  const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null, paid_amount: paid ?? o.amount }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
   const list = (o.items as any[]).map((i) => `<li>${esc(i.title)} — ${baht(i.price)}</li>`).join("");
   // บัตรสมาชิกห้องเรียน: เปิดสิทธิ์/ต่ออายุตามแผน (นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด)
@@ -158,7 +158,8 @@ Deno.serve(async (req) => {
     const { data: open } = await db.from("orders").select("amount").in("status", ["pending", "review"]).gte("created_at", since);
     const taken = new Set((open || []).map((x) => Number(x.amount).toFixed(2)));
     let amount = total;
-    for (let i = 0; i < 200; i++) { const c = Math.round((total - (1 + Math.floor(Math.random() * 500)) / 100) * 100) / 100; if (c <= 0) break; if (!taken.has(c.toFixed(2))) { amount = c; break; } }
+    const maxS = Math.min(500, Math.round((total - 1) * 100)); // เหลือจ่ายอย่างน้อย 1 บาท
+    for (let i = 0; i < 200 && maxS >= 1; i++) { const c = Math.round((total - (1 + Math.floor(Math.random() * maxS)) / 100) * 100) / 100; if (!taken.has(c.toFixed(2))) { amount = c; break; } }
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, subtotal, coupon, discount, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,subtotal,coupon,discount,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);

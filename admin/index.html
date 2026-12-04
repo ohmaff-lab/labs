@@ -519,17 +519,19 @@ async function orders(){
   const {data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false}).limit(1000);
   if(error){$('ot').innerHTML=`<tr><td class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</td></tr>`;return;}
   const L0=data||[]; const td=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
-  const paid=L0.filter(o=>o.status==='paid'); const sum=a=>a.reduce((s,o)=>s+Number(o.total),0);
-  const pToday=paid.filter(o=>new Date(o.paid_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'})===td);
+  const paid=L0.filter(o=>o.status==='paid'); const rcv=o=>Number(o.paid_amount??o.amount); const sum=a=>Math.round(a.reduce((s,o)=>s+rcv(o),0)*100)/100;
+  const bkk=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const pToday=paid.filter(o=>bkk(o.paid_at)===td), pMonth=paid.filter(o=>bkk(o.paid_at).slice(0,7)===td.slice(0,7));
   const p30=paid.filter(o=>Date.now()-new Date(o.paid_at)<30*864e5);
-  $('ok').innerHTML=[['ยอดขายวันนี้','฿'+fmt(sum(pToday)),pToday.length+' คำสั่งซื้อ'],['ยอดขาย 30 วัน','฿'+fmt(sum(p30)),p30.length+' คำสั่งซื้อ'],['รอตรวจสลิป',L0.filter(o=>o.status==='review').length,'กดดูสลิปแล้วอนุมัติ'],['รอชำระ',L0.filter(o=>o.status==='pending').length,'สร้าง QR แล้วยังไม่แนบสลิป']]
+  const cpMonth=Math.round(pMonth.reduce((s,o)=>s+Number(o.discount||0),0)*100)/100;
+  $('ok').innerHTML=[['ยอดขายวันนี้ (รับจริง)','฿'+fmt(sum(pToday)),pToday.length+' คำสั่งซื้อ'],['ยอดขายเดือนนี้','฿'+fmt(sum(pMonth)),pMonth.length+' คำสั่งซื้อ'+(cpMonth?' · คูปอง −฿'+fmt(cpMonth):'')],['ยอดขาย 30 วัน','฿'+fmt(sum(p30)),p30.length+' คำสั่งซื้อ'],['รอตรวจสลิป',L0.filter(o=>o.status==='review').length,'กดดูสลิปแล้วอนุมัติ'],['รอชำระ',L0.filter(o=>o.status==='pending').length,'สร้าง QR แล้วยังไม่แนบสลิป']]
     .map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${typeof v==='number'?fmt(v):v}</b><em>${e}</em></div>`).join('');
   const draw=()=>{const st=$('ost').value,q=$('oq').value.trim().toLowerCase();
     const L=L0.filter(o=>(!st||o.status===st)&&(!q||(o.code+' '+o.email).toLowerCase().includes(q)));
-    $('ot').innerHTML=`<tr><th>เวลา</th><th>คำสั่งซื้อ</th><th>ลูกค้า</th><th>สินค้า</th><th class="n">ยอดโอน</th><th>สถานะ</th><th></th></tr>`+(L.length?L.map(o=>`<tr>
+    $('ot').innerHTML=`<tr><th>เวลา</th><th>คำสั่งซื้อ</th><th>ลูกค้า</th><th>สินค้า</th><th class="n">ราคา</th><th>คูปอง</th><th class="n">ยอดโอน</th><th>สถานะ</th><th></th></tr>`+(L.length?L.map(o=>`<tr>
       <td><small>${new Date(o.created_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></td><td><b>${esc(o.code)}</b></td>
       <td>${esc(o.email)}${o.name?`<br><small class="muted">${esc(o.name)}</small>`:''}</td>
-      <td><small>${o.items.map(i=>esc(i.title)).join('<br>')}</small></td><td class="n"><b>${Number(o.amount).toLocaleString('th-TH',{minimumFractionDigits:2})}</b></td>
+      <td><small>${o.items.map(i=>esc(i.title)).join('<br>')}</small></td><td class="n"><small>${Number(o.subtotal??o.total).toLocaleString('th-TH',{minimumFractionDigits:2})}</small></td><td>${o.coupon?`<small><b>${esc(o.coupon)}</b><br>−${Number(o.discount).toLocaleString('th-TH',{minimumFractionDigits:2})}</small>`:''}</td><td class="n"><b>${rcv(o).toLocaleString('th-TH',{minimumFractionDigits:2})}</b></td>
       <td><span class="pill ${OST[o.status][1]}">${OST[o.status][0]}</span>${o.note?`<br><small class="muted">${esc(o.note)}</small>`:''}</td>
       <td style="white-space:nowrap">${o.slip_path?`<button class="btn" data-slip="${o.id}">ดูสลิป</button> `:''}${o.status==='review'||o.status==='pending'||o.status==='rejected'?`<button class="btn pri" data-ok="${o.id}">อนุมัติ</button> `:''}${o.status==='review'?`<button class="btn del" data-no="${o.id}">ไม่ผ่าน</button>`:''}${o.status==='paid'?`<button class="btn" data-re="${o.id}">ส่งอีเมลซ้ำ</button>`:''}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีคำสั่งซื้อ</td></tr>');
     $('ot').querySelectorAll('[data-slip]').forEach(b=>b.onclick=async()=>{const r=await shopAdmin('slip_url',{id:b.dataset.slip});if(!r.ok)return toast('เปิดสลิปไม่ได้');
@@ -538,7 +540,7 @@ async function orders(){
     $('ot').querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const o=L0.find(x=>x.id===b.dataset.ok);if(!confirm(`อนุมัติ ${o.code} ยอด ฿${o.amount}?\nตรวจแล้วว่าเงินเข้าบัญชีจริง ระบบจะส่งลิงก์ดาวน์โหลดให้ลูกค้าทันที`))return;b.disabled=true;const x=await shopAdmin('approve',{id:o.id});toast(x.ok?'อนุมัติแล้ว ✓':'ไม่สำเร็จ: '+x.error);orders();});
     $('ot').querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const n=prompt('เหตุผลที่ไม่ผ่าน (ส่งให้ลูกค้าทางอีเมล)','ยอดเงินยังไม่เข้าบัญชี');if(n===null)return;const x=await shopAdmin('reject',{id:b.dataset.no,note:n});toast(x.ok?'บันทึกแล้ว':'ไม่สำเร็จ');orders();});
     $('ot').querySelectorAll('[data-re]').forEach(b=>b.onclick=async()=>{b.disabled=true;const x=await shopAdmin('resend',{id:b.dataset.re});toast(x.ok?'ส่งอีเมลซ้ำแล้ว ✓':'ไม่สำเร็จ');});
-    $('ocsv').onclick=()=>{const rows=[['เวลา','คำสั่งซื้อ','อีเมล','ชื่อ','สินค้า','ยอดสินค้า','ยอดโอน','สถานะ','ชำระเมื่อ']].concat(L.map(o=>[o.created_at,o.code,o.email,o.name||'',o.items.map(i=>i.title).join(' / '),o.total,o.amount,OST[o.status][0],o.paid_at||'']));
+    $('ocsv').onclick=()=>{const rows=[['เวลาสั่ง','คำสั่งซื้อ','อีเมล','ชื่อ','สินค้า','ราคาสินค้า','คูปอง','ส่วนลดคูปอง','ยอดหลังคูปอง','ส่วนลดเศษสตางค์','ยอดรับจริง','สถานะ','ชำระเมื่อ','วิธีชำระ','เลขอ้างอิงสลิป']].concat(L.map(o=>[o.created_at,o.code,o.email,o.name||'',o.items.map(i=>i.title).join(' / '),o.subtotal??o.total,o.coupon||'',o.discount||0,o.total,Math.round((o.total-o.amount)*100)/100,o.status==='paid'?rcv(o):'',OST[o.status][0],o.paid_at||'',o.note||'',o.slip_ref||'']));
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();};
   };
   ['ost','oq'].forEach(id=>$(id).oninput=draw); draw(); ordBadge();
