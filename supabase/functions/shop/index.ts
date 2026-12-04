@@ -131,12 +131,12 @@ Deno.serve(async (req) => {
     const pay = await settings();
     if (!useKshop(pay) && !/^\d{10,13}$/.test(String(pay.promptpay || "").replace(/\D/g, ""))) return json({ ok: false, error: "payment_not_ready" }, 503);
     const total = Math.round(items.reduce((s, x) => s + x.price, 0) * 100) / 100;
-    // เติมเศษสตางค์ที่ไม่ซ้ำกับออร์เดอร์ค้างใน 24 ชม. เพื่อจับคู่ยอดโอน
+    // ลดเศษสตางค์ (1–99 สตางค์) ให้ยอดไม่ซ้ำกับออร์เดอร์ค้างใน 24 ชม. เพื่อจับคู่ยอดโอน · ลูกค้าจ่ายน้อยกว่าราคาเสมอ
     const since = new Date(Date.now() - 24 * 3600e3).toISOString();
     const { data: open } = await db.from("orders").select("amount").in("status", ["pending", "review"]).gte("created_at", since);
     const taken = new Set((open || []).map((x) => Number(x.amount).toFixed(2)));
     let amount = total;
-    for (let i = 0; i < 200; i++) { const c = Math.round((total + (1 + Math.floor(Math.random() * 99)) / 100) * 100) / 100; if (!taken.has(c.toFixed(2))) { amount = c; break; } }
+    for (let i = 0; i < 200; i++) { const c = Math.round((total - (1 + Math.floor(Math.random() * 99)) / 100) * 100) / 100; if (c <= 0) break; if (!taken.has(c.toFixed(2))) { amount = c; break; } }
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
