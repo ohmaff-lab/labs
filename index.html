@@ -640,7 +640,10 @@ async function orderPage(code,k){
       if(!x.ok){$('sgo').disabled=false;$('sgo').textContent='ส่งสลิป';$('serr').textContent=x.error==='too_large'?'รูปใหญ่เกินไป':'ส่งสลิปไม่สำเร็จ ลองอีกครั้ง';return;}
       orderPage(code,k);};
   }
-  if(st==='review'||st==='pending') POLL=setTimeout(()=>{const p=parse();if(p.path==='order/'+code)orderPage(code,k);},st==='review'?15000:60000);
+  // เช็กสถานะเงียบ ๆ แล้ววาดใหม่เฉพาะตอนสถานะเปลี่ยน (ไม่ให้หน้ากระพริบ)
+  const tick=async()=>{ if(parse().path!=='order/'+code)return; const x=await shopApi({action:'order_status',code,secret:k});
+    if(x.ok&&x.order.status!==st) return orderPage(code,k); POLL=setTimeout(tick,st==='review'?15000:60000); };
+  if(st==='review'||st==='pending') POLL=setTimeout(tick,st==='review'?15000:60000);
 }
 async function dlPage(t){
   document.title='ดาวน์โหลด · ManiDigitalTH';
