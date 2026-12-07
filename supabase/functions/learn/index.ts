@@ -50,13 +50,16 @@ async function fullText(unit: string) {
 }
 // ตัดข้อมูลเต็มให้เหลือชุดทดลองฟรีตามค่าที่ตั้ง
 function trimFree(js: string, f: any, price: number) {
-  const m = /^window\.BOOK=(.*?);(\nwindow\.MEDIA=(.*);)?$/s.exec(js);
-  if (!m) throw new Error("format");
-  const B = JSON.parse(m[1]); const MEDIA = m[3] ? JSON.parse(m[3]) : null;
+  // รูปแบบไฟล์: window.BOOK=<json>; แล้วตามด้วยบรรทัด \nwindow.IMGS= / \nwindow.MEDIA= / \nwindow.SIMS= (ถ้ามี)
+  const parts = js.split("\nwindow.");
+  const m0 = /^window\.BOOK=([\s\S]*);$/.exec(parts[0]);
+  if (!m0) throw new Error("format");
+  const B = JSON.parse(m0[1]); const ASSET: Record<string, any> = {};
+  for (const p of parts.slice(1)) { const k = p.slice(0, p.indexOf("=")); if (k === "IMGS" || k === "MEDIA") ASSET[k] = JSON.parse(p.slice(k.length + 1).replace(/;\s*$/, "")); }
   const total = B.topics.reduce((a: number, t: any) => a + t.q.length, 0);
   const lock = [
-    `<div class="mlock"><b>🔒 บทติวหัวข้อนี้สำหรับสมาชิก</b><br>สมาชิกรายปีปลดล็อกทุกหัวข้อ ทุกบท ม.3<br><a class="btn" href="./#buy">สมัครสมาชิก ${price} บาท/ปี</a> <a class="btn ghost" href="./#login">เข้าสู่ระบบ</a></div>`,
-    `<div class="mlock"><b>🔒 Members only</b><br>A yearly membership unlocks every topic and every Grade 9 unit<br><a class="btn" href="./#buy">Join — ${price} THB / year</a> <a class="btn ghost" href="./#login">Log in</a></div>`];
+    `<div class="mlock"><b>🔒 บทติวหัวข้อนี้สำหรับสมาชิก</b><br>สมาชิกรายปีปลดล็อกทุกหัวข้อ ทุกบท ม.1–ม.3<br><a class="btn" href="./#buy">สมัครสมาชิก ${price} บาท/ปี</a> <a class="btn ghost" href="./#login">เข้าสู่ระบบ</a></div>`,
+    `<div class="mlock"><b>🔒 Members only</b><br>A yearly membership unlocks every topic and every unit for Grades 7–9<br><a class="btn" href="./#buy">Join — ${price} THB / year</a> <a class="btn ghost" href="./#login">Log in</a></div>`];
   B.free = { q: f.q, total, topics: B.topics.map((t: any) => t.q.length) };
   B.topics.forEach((t: any, i: number) => {
     if (f.q >= 0) t.q = t.q.slice(0, Math.max(1, f.q));
@@ -67,7 +70,12 @@ function trimFree(js: string, f: any, price: number) {
   if (B.simTasks) B.simTasks = B.simTasks.slice(0, f.tasks);
   if (B.balance) B.balance = B.balance.slice(0, Math.max(1, f.bal));
   let out = "window.BOOK=" + JSON.stringify(B) + ";";
-  if (MEDIA) { const s = JSON.stringify(B); const fm: Record<string, string> = {}; for (const k in MEDIA) { if (s.includes('"' + k.replace(/\.\w+$/, "") + '"')) fm[k] = MEDIA[k]; } out += "window.MEDIA=" + JSON.stringify(fm) + ";"; }
+  const s = JSON.stringify(B);
+  for (const k of ["IMGS", "MEDIA"]) {
+    const A = ASSET[k]; if (!A) continue; const fm: Record<string, any> = {};
+    for (const n in A) { if (s.includes('"' + n + '"') || s.includes('"' + n.replace(/\.\w+$/, "") + '"')) fm[n] = A[n]; }
+    out += "\nwindow." + k + "=" + JSON.stringify(fm) + ";";
+  }
   return out;
 }
 const freeCache = new Map<string, { at: number; js: string; key: string }>();
@@ -147,6 +155,8 @@ Deno.serve(async (req) => {
       await db.from("member_devices").upsert({ email, device: dev, ua: (req.headers.get("user-agent") || "").slice(0, 160), last_seen: new Date().toISOString() });
     }
     if (b.ver && b.ver === c.ver) return json({ ok: true, same: true, until: m.expires_at });
+    // ไฟล์ใหญ่ (มีแล็บ ภาพ เสียง) → ส่งลิงก์ดาวน์โหลดชั่วคราวแทนการส่งข้อมูลผ่านฟังก์ชัน
+    if (b.url) { const { data: su, error: se } = await db.storage.from("courses").createSignedUrl(unit + ".js", 600); if (se || !su?.signedUrl) return json({ ok: false, error: "no_file" }, 404); return json({ ok: true, url: su.signedUrl, ver: c.ver, until: m.expires_at }); }
     try { return json({ ok: true, js: await fullText(unit), ver: c.ver, until: m.expires_at }); } catch (_) { return json({ ok: false, error: "no_file" }, 404); }
   }
 

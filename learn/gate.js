@@ -27,10 +27,11 @@
     if (c && c.email !== em) { c = null; await cdel(UNIT) }
     try {
       var t = await token(); if (!t) return { st: 'guest' };
-      var r = await fetch(SB + '/functions/v1/learn', { method: 'POST', headers: { apikey: AK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'data', unit: UNIT, device: dev(), ver: c && c.ver }) });
+      var r = await fetch(SB + '/functions/v1/learn', { method: 'POST', headers: { apikey: AK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'data', unit: UNIT, device: dev(), ver: c && c.ver, url: 1 }) });
       var j = await r.json().catch(function () { return {} });
       if (!r.ok) { if (r.status === 403 || r.status === 409) await cdel(UNIT); return { st: j.error || 'error', email: em, until: j.until, devices: j.devices } }
       if (j.same && c) { c.exp = Date.now() + CACHE_DAYS * 864e5; c.until = j.until; await cput(UNIT, c); return { st: 'member', js: c.js, until: j.until, email: em } }
+      if (!j.js && j.url) { var m = $('#sMenu'); if (m) m.innerHTML = '<p style="text-align:center;opacity:.7;padding:40px 0">กำลังโหลดชุดเต็ม (ครั้งแรกอาจใช้เวลาสักครู่)…</p>'; var fr2 = await fetch(j.url); if (!fr2.ok) throw new Error('file ' + fr2.status); j.js = await fr2.text() }
       var v = { js: j.js, ver: j.ver, email: em, until: j.until, exp: Date.now() + CACHE_DAYS * 864e5 }; await cput(UNIT, v);
       return { st: 'member', js: j.js, until: j.until, email: em };
     } catch (e) {
@@ -86,7 +87,7 @@
   }
   function paywall(what) {
     var o = $('#mpay'); if (!o) { o = document.createElement('div'); o.id = 'mpay'; document.body.appendChild(o) }
-    o.innerHTML = '<div class="box"><div class="ic">🔒</div><h3>' + esc(what) + ' สำหรับสมาชิก</h3><p>สมาชิกรายปีปลดล็อก<b>ทุกข้อ ทุกบอส ทุกภารกิจซิม และคำศัพท์ครบ</b> ทุกบทของ ม.3 (' + PRICE + ' บาท ใช้ได้ 365 วัน · บทใหม่ที่เพิ่มก็ได้ด้วย)</p><div class="row"><a class="btn" href="./#buy">สมัครสมาชิก ' + PRICE + ' บาท/ปี</a><a class="btn ghost" href="./#login?next=' + encodeURIComponent(UNIT) + '">เป็นสมาชิกแล้ว? เข้าสู่ระบบ</a></div><button class="x" aria-label="ปิด">✕</button></div>';
+    o.innerHTML = '<div class="box"><div class="ic">🔒</div><h3>' + esc(what) + ' สำหรับสมาชิก</h3><p>สมาชิกรายปีปลดล็อก<b>ทุกข้อ ทุกบอส ทุกภารกิจซิม และคำศัพท์ครบ</b> ทุกบท ม.1–ม.3 (' + PRICE + ' บาท ใช้ได้ 365 วัน · บทใหม่ที่เพิ่มก็ได้ด้วย)</p><div class="row"><a class="btn" href="./#buy">สมัครสมาชิก ' + PRICE + ' บาท/ปี</a><a class="btn ghost" href="./#login?next=' + encodeURIComponent(UNIT) + '">เป็นสมาชิกแล้ว? เข้าสู่ระบบ</a></div><button class="x" aria-label="ปิด">✕</button></div>';
     o.classList.add('on'); o.onclick = function (e) { if (e.target === o || e.target.classList.contains('x')) o.classList.remove('on') };
   }
 
