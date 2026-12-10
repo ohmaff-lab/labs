@@ -11,8 +11,11 @@ create table if not exists public.redeem_codes (
   redeemed_at timestamptz,
   email text,
   order_code text,
-  note text
+  note text,
+  mp_order text                          -- เลขคำสั่งซื้อจาก Shopee / Lazada / TikTok (เก็บแค่เลขนี้ ไม่เก็บชื่อ/ที่อยู่ลูกค้า)
 );
+alter table public.redeem_codes add column if not exists mp_order text;
+create unique index if not exists redeem_codes_mp_order on public.redeem_codes (channel, mp_order) where mp_order is not null;  -- 1 ออร์เดอร์ = 1 โค้ด
 create index if not exists redeem_codes_batch on public.redeem_codes (batch);
 alter table public.redeem_codes enable row level security;
 drop policy if exists "redeem admin all" on public.redeem_codes;
