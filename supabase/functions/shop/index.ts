@@ -1,7 +1,8 @@
 // ManiDigitalTH — ระบบสั่งซื้อ (Supabase Edge Function "shop")
 // จ่ายด้วย QR พร้อมเพย์ของบริษัท → ลูกค้าแนบสลิป → ตรวจสลิปอัตโนมัติ (EasySlip) → ส่งลิงก์ดาวน์โหลดทางอีเมล
 // ตรวจไม่ผ่าน/ยังไม่มีคีย์ → สถานะ "รอตรวจ" ให้ผู้ดูแลกดอนุมัติในหลังบ้าน
-// Secrets: BREVO_API_KEY (หรือ manidigitalth), EASYSLIP_API_KEY (ถ้ามี) · ปิด Verify JWT
+// Secrets: BREVO_API_KEY (หรือ manidigitalth), EASYSLIP_API_KEY (ถ้ามี), LINE_CHANNEL_ACCESS_TOKEN (ถ้ามี) · ปิด Verify JWT
+// LINE: ลูกค้าที่ผูก LINE กับคำสั่งซื้อ (orders.line_uid ผ่านฟังก์ชัน line) ได้ลิงก์ทาง LINE ด้วย · ผู้ดูแลใน line_admins ได้แจ้งเตือนสลิป/ชำระสำเร็จ
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const SITE = "https://manidigitalth.com";
@@ -11,6 +12,20 @@ const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_
 const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || "";
 const SLIPKEY = Deno.env.get("EASYSLIP_API_KEY") || "";
 const OPN = Deno.env.get("OPN_SECRET_KEY") || "";
+const LINE_TOKEN = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") || "";
+// LINE push (นับโควตาข้อความของ OA: ฟรี 300/เดือน) · พลาดไม่เป็นไร ลูกค้ายังมีอีเมลและหน้าเว็บ
+async function linePush(to: string | string[], text: string) {
+  const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
+  if (!LINE_TOKEN || !list.length) return;
+  const body = list.length === 1 ? { to: list[0], messages: [{ type: "text", text: text.slice(0, 4900) }] } : { to: list.slice(0, 500), messages: [{ type: "text", text: text.slice(0, 4900) }] };
+  await fetch("https://api.line.me/v2/bot/message/" + (list.length === 1 ? "push" : "multicast"), { method: "POST", headers: { Authorization: "Bearer " + LINE_TOKEN, "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+}
+async function lineAdmins(text: string) {
+  if (!LINE_TOKEN) return;
+  try { const { data } = await db.from("line_admins").select("uid"); await linePush((data || []).map((x) => x.uid), text); } catch (_) { /* ยังไม่ได้รัน line.sql */ }
+}
+const maskMail = (e: string) => String(e || "").replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + "*".repeat(Math.min(6, b.length)) + c);
+async function lineOa() { const { data } = await db.from("settings").select("value").eq("key", "line").maybeSingle(); return String((data?.value as any)?.oa || ""); }
 async function opn(path: string, body?: Record<string, unknown>) {
   const r = await fetch("https://api.omise.co" + path, { method: body ? "POST" : "GET", headers: { Authorization: "Basic " + btoa(OPN + ":"), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const j: any = await r.json().catch(() => ({}));
@@ -70,7 +85,7 @@ async function couponFor(codeIn: unknown, subtotal: number, email: string): Prom
 }
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
-async function markPaid(o: any, how: string, ref?: string, paid?: number) {
+async function markPaid(o: any, how: string, ref?: string, paid?: number, notify = true) {
   const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null, paid_amount: paid ?? o.amount }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
   const list = (o.items as any[]).map((i) => `<li>${esc(i.title)} — ${baht(i.price)}</li>`).join("");
@@ -98,6 +113,12 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number) {
        ${memberHtml}${fileOnly || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
        <p style="font-size:13px;color:#555">ลิงก์นี้ใช้ดาวน์โหลดซ้ำได้ เก็บอีเมลนี้ไว้ · ใบเสร็จ/ใบกำกับภาษี ตอบกลับอีเมลนี้พร้อมชื่อ-ที่อยู่-เลขผู้เสียภาษี</p>`);
   } catch (_) { /* ลูกค้ายังดาวน์โหลดจากหน้าเว็บได้ */ }
+  // LINE: ลูกค้าที่ผูกไว้ได้ลิงก์ · ผู้ดูแลได้แจ้งเตือน
+  const lines = (o.items as any[]).map((i) => "• " + i.title).join("\n");
+  if (o.line_uid) await linePush(o.line_uid, `✅ ชำระเงินสำเร็จ คำสั่งซื้อ ${o.code} (${baht(paid ?? o.amount)})\n${lines}` +
+    (fileOnly || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/#/dl/${o.dl_token}` : "") +
+    (memberHtml ? `\n\n🎓 เข้าห้องเรียน:\n${SITE}/learn/\nเข้าสู่ระบบด้วยอีเมล ${maskMail(o.email)} ระบบจะส่งรหัส 6 หลักไปที่อีเมล` : "") + "\n\nขอบคุณครับ 🙏");
+  if (notify) await lineAdmins(`💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
 }
 
 // ตรวจสลิปกับธนาคารผ่าน EasySlip
@@ -182,7 +203,8 @@ Deno.serve(async (req) => {
     const pay = await settings();
     let member = false, files = true;
     if (o.status === "paid") { const { data: its } = await db.from("items").select("id,plan").in("id", (o.items as any[]).map((i) => i.id)); member = (its || []).some((x) => x.plan); files = (its || []).some((x) => !x.plan); }
-    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined, member, files }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
+    const { data: lk } = await db.from("orders").select("line_uid").eq("code", o.code).maybeSingle(); // แยก query: ถ้ายังไม่ได้รัน line.sql หน้าเว็บยังทำงาน
+    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined, member, files, line_linked: !!(lk as any)?.line_uid }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN, line: LINE_TOKEN ? await lineOa() : "" });
   }
 
   if (a === "upload_slip") {
@@ -201,6 +223,8 @@ Deno.serve(async (req) => {
     const v = await verifySlip(b.image, o, pay).catch((e) => ({ ok: false, reason: "ตรวจสลิปผิดพลาด: " + String(e).slice(0, 80) } as { ok: boolean; reason: string; ref?: string }));
     if (v.ok) { await markPaid(o, v.reason, v.ref); return json({ ok: true, status: "paid", dl_token: o.dl_token }); }
     await db.from("orders").update({ note: v.reason, slip_ref: v.ref || null }).eq("id", o.id);
+    await lineAdmins(`🧾 สลิปรอตรวจ ${o.code} · ${baht(o.amount)}\n${o.email}\nเหตุผล: ${v.reason}\n${SITE}/admin/#orders`);
+    if (o.line_uid) await linePush(o.line_uid, `⏳ ได้รับสลิปของคำสั่งซื้อ ${o.code} แล้ว กำลังตรวจสอบ ตรวจเสร็จจะแจ้งลิงก์ที่นี่ครับ`);
     try { for (const ad of await adminEmails()) await mail(ad, `มีสลิปรอตรวจ: ${o.code} (${baht(o.amount)})`, `<p>คำสั่งซื้อ <b>${o.code}</b> ยอด <b>${baht(o.amount)}</b> จาก ${esc(o.email)}</p><p>เหตุผลที่ยังไม่อนุมัติอัตโนมัติ: ${esc(v.reason)}</p><p><a href="${SITE}/admin/#orders">เปิดหลังบ้าน → คำสั่งซื้อ</a></p>`); } catch (_) {}
     return json({ ok: true, status: "review" });
   }
@@ -268,16 +292,17 @@ Deno.serve(async (req) => {
 
   // ---------- ผู้ดูแล ----------
   if (!(await isAdmin(req, a === "ping" ? "" : "orders"))) return json({ ok: false, error: "forbidden" }, 403);
-  if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO, opn: !!OPN });
+  if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO, opn: !!OPN, line: !!LINE_TOKEN });
   const { data: o } = await db.from("orders").select("*").eq("id", String(b.id || "")).maybeSingle();
   if (!o) return json({ ok: false, error: "not_found" }, 404);
   if (a === "approve") { await markPaid(o, "ผู้ดูแลอนุมัติ"); return json({ ok: true }); }
   if (a === "reject") {
     await db.from("orders").update({ status: "rejected", note: String(b.note || "ตรวจสอบการชำระเงินไม่ผ่าน").slice(0, 200) }).eq("id", o.id);
+    if (o.line_uid) await linePush(o.line_uid, `คำสั่งซื้อ ${o.code} ตรวจสอบการชำระเงินไม่ผ่าน: ${String(b.note || "")}\nถ้าโอนแล้ว ส่งรูปสลิปในแชตนี้ ทีมงานจะตรวจให้ครับ`);
     try { await mail(o.email, `คำสั่งซื้อ ${o.code}: ตรวจสอบการชำระเงินไม่ผ่าน`, `<p>คำสั่งซื้อ <b>${o.code}</b> ยังตรวจสอบการชำระเงินไม่ผ่าน: ${esc(String(b.note || ""))}</p><p>ถ้าโอนแล้ว ตอบกลับอีเมลนี้พร้อมสลิป เราจะตรวจสอบให้ครับ</p>`); } catch (_) {}
     return json({ ok: true });
   }
-  if (a === "resend") { if (o.status !== "paid") return json({ ok: false, error: "not_paid" }, 400); await db.from("orders").update({ status: "review" }).eq("id", o.id); await markPaid({ ...o }, o.note || "ส่งอีเมลซ้ำ", o.slip_ref); return json({ ok: true }); }
+  if (a === "resend") { if (o.status !== "paid") return json({ ok: false, error: "not_paid" }, 400); await db.from("orders").update({ status: "review" }).eq("id", o.id); await markPaid({ ...o }, o.note || "ส่งอีเมลซ้ำ", o.slip_ref, undefined, false); return json({ ok: true }); }
   if (a === "slip_url") { if (!o.slip_path) return json({ ok: false, error: "no_slip" }, 404); const s = await db.storage.from("slips").createSignedUrl(o.slip_path, 600); return json({ ok: true, url: s.data?.signedUrl }); }
   return json({ ok: false, error: "action" }, 400);
 });

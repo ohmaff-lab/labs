@@ -664,6 +664,7 @@ function settings(){
     <label class="full">ข้อความใต้ช่องแนบสลิป<input name="note" maxlength="200" value="${esc((S.settings.payment||{}).note)}"></label>
     <p class="muted full" style="grid-column:1/-1;margin:0">ตรวจสลิปอัตโนมัติ: ${'<span id="slipst">กำลังเช็ก…</span>'}</p>
     <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">บันทึก</button></div></form></div>
+    <h2 style="margin-top:24px">LINE Official Account</h2><div class="card" id="lnc"><p class="muted">กำลังเช็ก LINE…</p></div>
     <h2 style="margin-top:24px">คูปองส่วนลด</h2><div class="card"><form class="form" id="cpf">
     <label>โค้ด <small>A–Z 0–9 _ - (3–30 ตัว)</small><input name="code" maxlength="30" required style="text-transform:uppercase" placeholder="NEWYEAR50"></label>
     <label>ประเภท<select name="kind"><option value="amount">ลดเป็นบาท</option><option value="percent">ลดเป็น %</option></select></label>
@@ -678,6 +679,29 @@ function settings(){
     <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">เพิ่ม/แก้คูปอง</button></div></form>
     <div id="cplist" class="muted" style="margin-top:10px">กำลังโหลด…</div></div>`;
   (async()=>{const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'ping'})}).then(r=>r.json()).catch(()=>({}));$('slipst').textContent=r.auto?'เปิดอยู่ ✓ (EasySlip)':'ยังไม่เปิด — สลิปทุกใบรอคุณกดอนุมัติในแท็บคำสั่งซื้อ';})();
+  // ---- LINE OA: สถานะ · Webhook URL · ผูก LINE ผู้ดูแล ----
+  const lineApi=async(action)=>{const {data:{session}}=await sb.auth.getSession();return fetch(C.url+'/functions/v1/line',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action})}).then(r=>r.json()).catch(()=>({ok:false,error:'ยังไม่ได้ deploy ฟังก์ชัน line'}));};
+  const lnLoad=async()=>{ const r=await lineApi('status'); const box=$('lnc'); if(!box)return;
+    if(!r.ok){box.innerHTML=`<p class="muted">เช็กไม่ได้: ${esc(r.error||'')} — ต้อง deploy Edge Function <b>line</b> และรัน <code>supabase/line.sql</code> ก่อน</p>`;return;}
+    const ok=v=>v?'✅':'⬜';
+    box.innerHTML=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${r.bot&&r.bot.picture?`<img src="${esc(r.bot.picture)}" alt="" style="width:44px;height:44px;border-radius:50%">`:''}
+      <div><b>${r.bot?esc(r.bot.name)+' · '+esc(r.bot.basicId):'ยังไม่ได้เชื่อม LINE OA'}</b><br><small class="muted">${r.quota?`โควตาข้อความเดือนนี้: ใช้ ${r.quota.used??'?'} / ${r.quota.limit??'ไม่จำกัด'} (ข้อความตอบกลับอัตโนมัติไม่นับ)`:''}</small></div></div>
+      <ol style="margin:12px 0 0;padding-left:20px;line-height:1.9">
+        <li>${ok(r.secret)} Secret <code>LINE_CHANNEL_SECRET</code> · ${ok(r.token&&r.tokenOk)} Secret <code>LINE_CHANNEL_ACCESS_TOKEN</code>${r.token&&!r.tokenOk?' <b style="color:#b91c1c">(token ใช้ไม่ได้)</b>':''} <small class="muted">ใส่ใน Supabase → Edge Functions → Secrets</small></li>
+        <li>Webhook URL (ใส่ใน LINE Developers → Messaging API → Webhook settings แล้วเปิด Use webhook):<br><code id="lnwh" style="user-select:all;word-break:break-all">${esc(r.webhook)}</code> <button class="btn" type="button" id="lnwc">คัดลอก</button></li>
+        <li>LINE ผู้ดูแลที่รับแจ้งเตือนสลิป/ชำระสำเร็จ: ${r.admins.length?r.admins.map(a=>'<b>'+esc(a.name||'ไม่มีชื่อ')+'</b>').join(', '):'<span class="muted">ยังไม่มี</span>'}</li></ol>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" type="button" id="lnac" ${r.tokenOk?'':'disabled'}>เชื่อม LINE ของฉันเพื่อรับแจ้งเตือน</button>
+        <button class="btn" type="button" id="lnts" ${r.admins.length?'':'disabled'}>ส่งข้อความทดสอบ</button>
+        <button class="btn" type="button" id="lnrm" ${r.admins.length?'':'disabled'}>ยกเลิก LINE ผู้ดูแลทั้งหมด</button></div><div id="lnmsg" style="margin-top:8px"></div>`;
+    $('lnwc').onclick=()=>{navigator.clipboard.writeText(r.webhook).then(()=>toast('คัดลอก Webhook URL แล้ว ✓'));};
+    $('lnac').onclick=async()=>{const x=await lineApi('admin_code');if(!x.ok)return toast('สร้างรหัสไม่สำเร็จ');const msg='admin '+x.code;
+      $('lnmsg').innerHTML=`<div style="border:1px dashed #06c755;border-radius:10px;padding:10px">ส่งข้อความนี้ไปที่ LINE ร้าน ${esc(x.oa)} ภายใน 15 นาที: <b style="font-size:20px;letter-spacing:1px">${esc(msg)}</b><br>
+        <a class="btn" style="margin-top:6px;background:#06c755;border-color:#06c755;color:#fff" target="_blank" rel="noopener" href="https://line.me/R/oaMessage/${encodeURIComponent(x.oa)}/?${encodeURIComponent(msg)}">เปิด LINE แล้วส่ง (บนมือถือ)</a> <button class="btn" type="button" id="lnrf">ส่งแล้ว รีเฟรชรายชื่อ</button></div>`;
+      $('lnrf').onclick=lnLoad;};
+    $('lnts').onclick=async()=>{const x=await lineApi('test');toast(x.ok?'ส่งข้อความทดสอบแล้ว ✓':'ส่งไม่สำเร็จ: '+(x.error||''));};
+    $('lnrm').onclick=async()=>{if(!confirm('ยกเลิกการแจ้งเตือนทาง LINE ของผู้ดูแลทุกคน?'))return;await lineApi('admin_clear');toast('ยกเลิกแล้ว');lnLoad();};
+  };
+  lnLoad();
   const cpLoad=async()=>{ const [{data:cs,error},{data:used}]=await Promise.all([sb.from('coupons').select('*').order('created_at',{ascending:false}),sb.from('orders').select('coupon').eq('status','paid').not('coupon','is',null)]);
     if(error){$('cplist').textContent='โหลดคูปองไม่ได้: '+error.message+' (รัน supabase/coupons.sql แล้วหรือยัง)';return;}
     const n={}; (used||[]).forEach(o=>n[o.coupon]=(n[o.coupon]||0)+1);

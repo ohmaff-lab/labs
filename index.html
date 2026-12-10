@@ -566,7 +566,7 @@ function checkout(){
      <input class="hp" type="text" id="cw" tabindex="-1" autocomplete="off" aria-hidden="true">
      <div class="err" id="cerr" style="color:#b91c1c;font-size:14px"></div>
      <button class="btn pri" id="cgo">สร้าง QR พร้อมเพย์สำหรับชำระเงิน</button>
-     <p class="note">จ่ายด้วยแอปธนาคารใดก็ได้ · แนบสลิปหลังโอน · ระบบตรวจแล้วส่งลิงก์ดาวน์โหลดทางอีเมล</p></form></div>`;
+     <p class="note">จ่ายด้วยแอปธนาคารใดก็ได้ · แนบสลิปหลังโอน · ระบบตรวจแล้วส่งลิงก์ดาวน์โหลดทางอีเมล (รับทาง LINE ได้ด้วย กดเชื่อมในหน้าถัดไป)</p></form></div>`;
   let CP=null; const sub=items.reduce((a,x)=>a+x.price,0);
   const showCp=()=>{ $('cdisc').style.display=CP?'flex':'none'; if(CP){$('cdl').textContent='คูปอง '+CP.code+' ('+CP.label+')';$('cdv').textContent='−'+baht(CP.discount);} $('ctot').textContent=baht(CP?CP.total:sub); };
   $('ccgo').onclick=async()=>{ const c=$('cc').value.trim().toUpperCase(); $('ccmsg').textContent=''; if(!c){CP=null;showCp();return;}
@@ -590,12 +590,20 @@ async function orderPage(code,k){
   if(!r.ok){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ไม่พบคำสั่งซื้อ</b>ตรวจสอบลิงก์อีกครั้ง</div></div>'; return; }
   if(r.opn&&r.order.status==='pending'&&!orderPage.checked){orderPage.checked=code;const c=await shopApi({action:'opn_check',code,secret:k});if(c.ok&&c.status==='paid')return orderPage(code,k);}
   const o=r.order,pay=r.pay,st=o.status;
+  // LINE OA: ลูกค้ากดส่งรหัสคำสั่งซื้อ (พร้อมรหัสยืนยัน 8 ตัวแรกของลิงก์) ไปที่ LINE ของร้าน → ระบบผูกแล้วส่งลิงก์/แจ้งเตือนทาง LINE
+  const lineOa=r.line||'', lineMsg='รับลิงก์ '+o.code+' #'+String(k||'').slice(0,8);
+  const lineCard=!lineOa||st==='rejected'?'':`<div class="pbuy" style="margin-top:14px;border-color:#06c755;background:#f2fbf5">
+    <h3 style="margin:0;display:flex;align-items:center;gap:8px"><span style="background:#06c755;color:#fff;border-radius:8px;padding:2px 8px;font-size:14px">LINE</span>${o.line_linked?'เชื่อม LINE กับคำสั่งซื้อนี้แล้ว ✓':'รับลิงก์และแจ้งเตือนทาง LINE'}</h3>
+    <p class="note" style="margin:0">${o.line_linked?(st==='paid'?'กดปุ่มด้านล่างเพื่อขอลิงก์ดาวน์โหลดใน LINE อีกครั้งได้':'เมื่อชำระสำเร็จ ระบบจะส่งลิงก์ดาวน์โหลดให้ทาง LINE อัตโนมัติ (และทางอีเมลเหมือนเดิม)'):(st==='paid'?'เก็บลิงก์ดาวน์โหลดไว้ในแชต LINE ของคุณ เปิดหาง่ายกว่าอีเมล':'ไม่ต้องรอเช็กอีเมล — ชำระสำเร็จเมื่อไร ระบบส่งลิงก์ดาวน์โหลดให้ทาง LINE ทันที')}</p>
+    <ol class="note" style="margin:0;padding-left:20px">${o.line_linked?'':`<li><a href="https://line.me/R/ti/p/${encodeURIComponent(lineOa)}" target="_blank" rel="noopener" style="color:#06a047;font-weight:600">เพิ่มเพื่อน LINE ร้าน ${esc(lineOa)}</a></li>`}<li>กดปุ่มด้านล่าง แอป LINE จะพิมพ์ข้อความ <code>${esc(lineMsg)}</code> ให้ แล้วกดส่ง</li></ol>
+    <a class="btn" style="background:#06c755;border-color:#06c755;color:#fff" href="https://line.me/R/oaMessage/${encodeURIComponent(lineOa)}/?${encodeURIComponent(lineMsg)}" target="_blank" rel="noopener">💬 ${st==='paid'?'ส่งลิงก์ดาวน์โหลดเข้า LINE':'รับลิงก์ทาง LINE'}</a>
+    <p class="note" style="margin:0;font-size:12px">เปิดบนคอมพิวเตอร์? สแกน QR เพิ่มเพื่อนในหน้า LINE แล้วพิมพ์ข้อความด้านบนส่งในแชตร้านได้เหมือนกัน</p></div>`;
   const list=o.items.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.title)}</span><span>${baht(i.price)}</span></div>`).join('');
   let body='';
   if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">ชำระเงินเรียบร้อย</h2>
     ${o.member?`<p class="note">เปิดสิทธิ์สมาชิกให้อีเมลที่ใช้สั่งซื้อแล้ว · เข้าห้องเรียนด้วยอีเมลนี้ ระบบจะส่งรหัสเข้าสู่ระบบไปที่อีเมล</p><a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>`:''}
     ${o.files!==false?`<p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn ${o.member?'':'pri'}" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a>`:''}</div>`;
-  else if(st==='review') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:0">ได้รับสลิปแล้ว กำลังตรวจสอบ</h2><p class="note">เมื่อตรวจเสร็จ ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลของคุณ · หน้านี้อัปเดตเองอัตโนมัติ</p></div>`;
+  else if(st==='review') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:0">ได้รับสลิปแล้ว กำลังตรวจสอบ</h2><p class="note">เมื่อตรวจเสร็จ ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลของคุณ${r.line?' (และ LINE ถ้าเชื่อมไว้)':''} · หน้านี้อัปเดตเองอัตโนมัติ</p></div>`;
   else if(st==='rejected') body=`<div class="pbuy"><h2 style="margin:0">ตรวจสอบการชำระเงินไม่ผ่าน</h2><p class="note">${esc(o.note||'')} · ถ้าโอนแล้ว ตอบกลับอีเมลของเราพร้อมสลิป</p></div>`;
   else if(Date.now()-new Date(o.created_at).getTime()>ORDER_TTL) body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⌛</div><h2 style="margin:0">คำสั่งซื้อนี้หมดอายุแล้ว</h2><p class="note">QR ใช้ได้ภายใน 24 ชั่วโมงหลังสั่งซื้อ กรุณาสั่งซื้อใหม่เพื่อรับ QR ใหม่ · ถ้าโอนเงินไปแล้ว แนบสลิปด้านล่างได้เลย</p><a class="btn pri" href="#">กลับไปเลือกสินค้า</a></div>
     <div class="pbuy" style="margin-top:14px"><h3 style="margin:0">โอนแล้ว? แนบสลิป</h3><input type="file" id="slip" accept="image/*" style="font-size:15px"><div class="err" id="serr" style="color:#b91c1c;font-size:14px"></div><button class="btn pri" id="sgo" disabled>ส่งสลิป</button></div>`;
@@ -618,7 +626,7 @@ async function orderPage(code,k){
       <p class="note">${r.auto?'ระบบตรวจสลิปกับธนาคารอัตโนมัติ ผ่านแล้วส่งลิงก์ดาวน์โหลดทันที':'ทีมงานตรวจสลิปแล้วส่งลิงก์ดาวน์โหลดทางอีเมล'} · ${esc(pay.note||'')}</p></div>`;
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › คำสั่งซื้อ ${esc(o.code)}</div>
     <h1 style="margin-bottom:6px">คำสั่งซื้อ ${esc(o.code)}</h1><p class="note" style="margin:0 0 14px">บุ๊กมาร์กหน้านี้ไว้กลับมาดูสถานะได้</p>
-    ${body}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
+    ${body}${lineCard}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
   if(st==='pending'){
     if($('qr')){ const payload=payQr(pay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
     try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){} }
@@ -644,7 +652,7 @@ async function orderPage(code,k){
   }
   // เช็กสถานะเงียบ ๆ แล้ววาดใหม่เฉพาะตอนสถานะเปลี่ยน (ไม่ให้หน้ากระพริบ)
   const tick=async()=>{ if(parse().path!=='order/'+code)return; const x=await shopApi({action:'order_status',code,secret:k});
-    if(x.ok&&x.order.status!==st) return orderPage(code,k); POLL=setTimeout(tick,st==='review'?15000:60000); };
+    if(x.ok&&(x.order.status!==st||!!x.order.line_linked!==!!o.line_linked)) return orderPage(code,k); POLL=setTimeout(tick,st==='review'?15000:60000); };
   if(st==='review'||st==='pending') POLL=setTimeout(tick,st==='review'?15000:60000);
 }
 async function dlPage(t){
