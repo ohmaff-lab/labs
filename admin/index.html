@@ -655,6 +655,11 @@ async function codes(){
       <label>สินค้าที่ได้<select name="item" id="oi" required><option value="">กำลังโหลด…</option></select></label>
       <label class="full">เลขคำสั่งซื้อ<textarea name="orders" rows="3" required placeholder="2412100ABCDEF&#10;2412100GHIJKL" style="font-family:ui-monospace,Menlo,monospace"></textarea></label>
       <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">ออกโค้ด</button></div></form><div id="oout"></div></div>
+    <div class="card" style="margin-top:14px;border-color:#f1b5b5"><h2 style="margin:0 0 6px">ยกเลิกโค้ด (ลูกค้ายกเลิก / คืนเงิน)</h2><p class="muted" style="margin:0 0 8px">ปิดโค้ดของคำสั่งซื้อนั้น · ถ้าลูกค้าแลกไปแล้ว ระบบจะปิดลิงก์ดาวน์โหลดและหักวันสมาชิกที่ได้จากโค้ดนี้คืน</p>
+      <form class="form" id="xf"><label>ช่องทาง<select name="channel">${Object.entries(CHN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>เหตุผล<select name="reason"><option>ลูกค้ายกเลิกคำสั่งซื้อ</option><option>คืนเงิน/คืนสินค้า</option><option>พัสดุสูญหาย ส่งโค้ดใหม่</option><option>อื่น ๆ</option></select></label>
+      <label class="full">เลขคำสั่งซื้อ (บรรทัดละ 1 เลข)<textarea name="orders" rows="2" required style="font-family:ui-monospace,Menlo,monospace"></textarea></label>
+      <div class="foot full" style="grid-column:1/-1"><button class="btn right" style="border-color:#b91c1c;color:#b91c1c">ยกเลิกโค้ด</button></div></form><div id="xout"></div></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">สร้างโค้ดล่วงหน้าเป็นชุด (ไม่ผูกเลขคำสั่งซื้อ)</summary>
     <div class="card" style="margin-top:8px"><form class="form" id="gf">
       <label class="full">สินค้าที่ได้เมื่อแลกโค้ด<select name="item" id="gi" required><option value="">กำลังโหลด…</option></select></label>
@@ -690,7 +695,7 @@ async function codes(){
     const nos=[...new Set(String(f.get('orders')||'').split(/[\s,]+/).map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z0-9_-]{4,40}$/.test(x)))].slice(0,200);
     if(!item)return toast('เลือกสินค้าก่อน'); if(!nos.length)return toast('วางเลขคำสั่งซื้ออย่างน้อย 1 เลข (ตัวอักษร/ตัวเลข)');
     const btn=$('of').querySelector('button');btn.disabled=true;
-    const {data:had}=await sb.from('redeem_codes').select('code,mp_order,item_id,channel,batch,active,redeemed_at').eq('channel',ch).in('mp_order',nos);
+    const {data:had}=await sb.from('redeem_codes').select('code,mp_order,item_id,channel,batch,active,redeemed_at').eq('channel',ch).eq('active',true).in('mp_order',nos);
     const old=new Map((had||[]).map(c=>[c.mp_order,c]));
     const d=new Date(Date.now()+7*3600e3).toISOString(); const batch=`${ch}-orders-${d.slice(0,10)}`;
     const fresh=nos.filter(n=>!old.has(n)).map(n=>({code:newCode(),item_id:item,channel:ch,batch,mp_order:n}));
@@ -703,8 +708,16 @@ async function codes(){
     $('ocp').onclick=()=>navigator.clipboard.writeText(out.map(c=>c.mp_order+'\t'+c.code).join('\n')).then(()=>toast('คัดลอกแล้ว ✓'));
     $('opr').onclick=()=>printCards(out.filter(c=>!c.redeemed_at),iname);
     toast(fresh.length?`ออกโค้ดใหม่ ${fresh.length} รายการ ✓`:'ทุกเลขเคยแจกโค้ดแล้ว แสดงโค้ดเดิม'); $('of').orders.value=''; load(); };
+  const revoke=async(args)=>{const x=await shopAdmin('revoke_code',args);return x;};
+  $('xf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('xf'));const ch=f.get('channel'),reason=f.get('reason');
+    const nos=[...new Set(String(f.get('orders')||'').split(/[\s,]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))].slice(0,100);if(!nos.length)return;
+    if(!confirm(`ยกเลิกโค้ดของ ${nos.length} คำสั่งซื้อ (${CHN[ch]})?\nลูกค้าที่แลกแล้วจะเข้าห้องเรียน/ดาวน์โหลดไม่ได้`))return;
+    const btn=$('xf').querySelector('button');btn.disabled=true;const res=[];
+    for(const n of nos){const x=await revoke({channel:ch,mp_order:n,reason});res.push(x.ok?x.codes.map(c=>`✅ ${esc(n)} · ${esc(c.code)} ปิดแล้ว${c.redeemed?` · ลูกค้าแลกแล้ว (${esc(c.email||'')}) → ${esc(c.revoked||'')}`:' · ยังไม่ถูกแลก'}`).join('<br>'):`⚠️ ${esc(n)}: ${x.error==='not_found'?'ไม่พบโค้ดของเลขนี้':esc(x.error||'ไม่สำเร็จ')}`);}
+    btn.disabled=false;$('xout').innerHTML='<div style="margin-top:8px;line-height:1.8">'+res.join('<br>')+'</div>';$('xf').orders.value='';load();};
   const find=()=>{const q=$('cq').value.trim().toUpperCase();if(!q)return;const L=ALL.filter(c=>c.code===q||c.code.replace(/-/g,'')===q.replace(/[^A-Z0-9]/g,'')||(c.email||'').toUpperCase()===q||(c.mp_order||'').toUpperCase()===q).slice(0,20);
-    $('cqr').innerHTML=!L.length?'<p class="muted">ไม่พบ</p>':L.map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="font-family:monospace">${esc(c.code)}</b>${c.mp_order?` · ออร์เดอร์ ${esc(c.mp_order)}`:''} · ${esc(iname(c.item_id))} · ${esc(CHN[c.channel]||c.channel)} · ชุด ${esc(c.batch)} · ${c.redeemed_at?`แลกแล้ว ${new Date(c.redeemed_at).toLocaleString('th-TH')} โดย ${esc(c.email)} (${esc(c.order_code||'')})`:c.active?'ยังไม่ใช้':'ปิดอยู่'} ${c.redeemed_at?'':`<button class="btn" data-tg="${esc(c.code)}">${c.active?'ปิดโค้ดนี้':'เปิดโค้ดนี้'}</button>`}</div>`).join('');
+    $('cqr').innerHTML=!L.length?'<p class="muted">ไม่พบ</p>':L.map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="font-family:monospace">${esc(c.code)}</b>${c.mp_order?` · ออร์เดอร์ ${esc(c.mp_order)}`:''} · ${esc(iname(c.item_id))} · ${esc(CHN[c.channel]||c.channel)} · ชุด ${esc(c.batch)} · ${c.redeemed_at?`แลกแล้ว ${new Date(c.redeemed_at).toLocaleString('th-TH')} โดย ${esc(c.email)} (${esc(c.order_code||'')})`:c.active?'ยังไม่ใช้':'ปิดอยู่'} ${c.redeemed_at?(c.active?`<button class="btn" data-rv="${esc(c.code)}" style="color:#b91c1c">ยกเลิก (คืนเงิน)</button>`:''):`<button class="btn" data-tg="${esc(c.code)}">${c.active?'ปิดโค้ดนี้':'เปิดโค้ดนี้'}</button>`}</div>`).join('');
+    $('cqr').querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{if(!confirm('ยกเลิกโค้ด '+b.dataset.rv+'? ลูกค้าจะเข้าห้องเรียน/ดาวน์โหลดไม่ได้'))return;const x=await revoke({code:b.dataset.rv,reason:'คืนเงิน/ยกเลิก'});toast(x.ok?'ยกเลิกแล้ว · '+(x.codes[0].revoked||''):'ไม่สำเร็จ: '+(x.error||''));await load();find();});
     $('cqr').querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{const c=ALL.find(x=>x.code===b.dataset.tg);const {error}=await sb.from('redeem_codes').update({active:!c.active}).eq('code',c.code);if(error)return toast('ไม่สำเร็จ: '+error.message);c.active=!c.active;find();load();});};
   $('cqb').onclick=find;$('cq').onkeydown=e=>{if(e.key==='Enter')find();};
 }

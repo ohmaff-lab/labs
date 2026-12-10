@@ -322,6 +322,35 @@ Deno.serve(async (req) => {
   // ---------- ผู้ดูแล ----------
   if (!(await isAdmin(req, a === "ping" ? "" : "orders"))) return json({ ok: false, error: "forbidden" }, 403);
   if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO, opn: !!OPN, line: !!LINE_TOKEN });
+  // ยกเลิกโค้ด (ลูกค้ายกเลิก/คืนเงินในตลาด): ปิดโค้ด · ถ้าแลกแล้ว → ปิดคำสั่งซื้อ 0 บาท (ลิงก์ดาวน์โหลดใช้ไม่ได้) และหักวันสมาชิกที่ได้จากโค้ดนี้
+  if (a === "revoke_code") {
+    const reason = String(b.reason || "ลูกค้ายกเลิก/คืนเงิน").slice(0, 120);
+    let q = db.from("redeem_codes").select("*");
+    if (b.code) q = q.eq("code", String(b.code).toUpperCase()); else if (b.mp_order && b.channel) q = q.eq("channel", String(b.channel)).eq("mp_order", String(b.mp_order).toUpperCase()); else return json({ ok: false, error: "args" }, 400);
+    const { data: rcs } = await q;
+    if (!rcs?.length) return json({ ok: false, error: "not_found" }, 404);
+    const out = [];
+    for (const rc of rcs) {
+      await db.from("redeem_codes").update({ active: false, note: "ยกเลิก: " + reason + " · " + new Date().toISOString().slice(0, 10) }).eq("code", rc.code);
+      let revoked = "";
+      if (rc.order_code) {
+        const { data: ro } = await db.from("orders").select("*").eq("code", rc.order_code).maybeSingle();
+        if (ro && ro.status === "paid") {
+          await db.from("orders").update({ status: "rejected", note: "ยกเลิกโค้ด " + rc.code + ": " + reason }).eq("id", ro.id);
+          const { data: its } = await db.from("items").select("id,plan").in("id", (ro.items as any[]).map((i) => i.id));
+          for (const it of its || []) {
+            if (!it.plan) continue;
+            const { data: pl } = await db.from("plans").select("days").eq("id", it.plan).maybeSingle();
+            const { data: m } = await db.from("memberships").select("id,expires_at").eq("email", String(ro.email).toLowerCase()).eq("plan", it.plan).maybeSingle();
+            if (m && pl) { const left = Math.max(Date.now(), new Date(m.expires_at).getTime() - Number(pl.days) * 864e5); await db.from("memberships").update({ expires_at: new Date(left).toISOString(), note: "หักสิทธิ์: ยกเลิกโค้ด " + rc.code, updated_at: new Date().toISOString() }).eq("id", m.id); revoked = "หักวันสมาชิกแล้ว"; }
+          }
+          revoked = revoked || "ปิดลิงก์ดาวน์โหลดแล้ว";
+        }
+      }
+      out.push({ code: rc.code, mp_order: rc.mp_order, redeemed: !!rc.redeemed_at, email: rc.email, revoked });
+    }
+    return json({ ok: true, codes: out });
+  }
   const { data: o } = await db.from("orders").select("*").eq("id", String(b.id || "")).maybeSingle();
   if (!o) return json({ ok: false, error: "not_found" }, 404);
   if (a === "approve") { await markPaid(o, "ผู้ดูแลอนุมัติ"); return json({ ok: true }); }
