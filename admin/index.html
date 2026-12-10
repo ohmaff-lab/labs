@@ -650,6 +650,9 @@ function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandom
 async function codes(){
   $('app').innerHTML=`<h1>โค้ดแลกสิทธิ์</h1><p class="muted" style="margin-top:-6px">ขายบน Shopee · Lazada · TikTok Shop แล้วส่งการ์ดโค้ดไปในพัสดุ · ลูกค้าแลกที่ <b>manidigitalth.com/r</b> (หรือสแกน QR บนการ์ด) · 1 โค้ดแลกได้ครั้งเดียว ผูกกับอีเมลลูกค้า · ห้องเรียนเข้าได้ 3 เครื่อง</p>
     <div class="card" style="border:2px solid #ffc94d"><h2 style="margin:0 0 6px">แจกโค้ดให้คำสั่งซื้อใหม่</h2><p class="muted" style="margin:0 0 8px">มีออร์เดอร์เข้าใน Shopee / Lazada / TikTok → วางเลขคำสั่งซื้อ (บรรทัดละ 1 เลข) → ระบบออกโค้ดให้ออร์เดอร์ละ 1 โค้ด เก็บแค่ <b>เลขคำสั่งซื้อ + โค้ด</b> ไม่เก็บชื่อ/ที่อยู่ลูกค้า · เลขที่เคยแจกแล้วจะแสดงโค้ดเดิม ไม่ออกซ้ำ</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff8e1;border-radius:10px;padding:10px;margin-bottom:10px"><b>พิมพ์ทีละออร์เดอร์:</b>
+        <input id="q1" placeholder="พิมพ์เลขคำสั่งซื้อ แล้วกด Enter" autocomplete="off" style="flex:1;min-width:220px;font-family:ui-monospace,Menlo,monospace;text-transform:uppercase"><button class="btn pri" type="button" id="q1b">ออกโค้ด</button>
+        <small class="muted" style="flex-basis:100%">ใช้ช่องทางและสินค้าที่เลือกด้านล่าง · ได้โค้ดตัวใหญ่ให้คัดลอกหรือเขียนลงการ์ดด้วยมือ (ไม่มีตัว 0 O 1 I ที่อ่านสับสน)</small></div>
       <form class="form" id="of">
       <label>ช่องทาง<select name="channel">${Object.entries(CHN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       <label>สินค้าที่ได้<select name="item" id="oi" required><option value="">กำลังโหลด…</option></select></label>
@@ -701,6 +704,8 @@ async function codes(){
     return [...new Set(lines.slice(start).map(l=>(sep?l.split(sep)[col]:l.split(/[\s,]+/)[0])||'').map(x=>x.replace(/^"|"$/g,'').replace(/^'/,'').trim().toUpperCase()).filter(x=>/^[A-Z0-9_-]{4,40}$/.test(x)))];};
   const readTo=(inp,ta,st)=>{$(inp).onchange=async()=>{const f=$(inp).files[0];if(!f)return;const t=await f.text();const L=parseOrders(t);ta.value=L.join('\n');if(st)$(st).textContent=`อ่านได้ ${L.length} เลขจาก ${f.name}`+(L.length>1000?' (เกิน 1,000 — จะออกให้ 1,000 เลขแรก)':'');};};
   readTo('ofile',$('of').orders,'ofst'); readTo('xfile',$('xf').orders,null);
+  $('q1b').onclick=()=>{const v=$('q1').value.trim();if(!v)return $('q1').focus();$('of').orders.value=v;$('of').requestSubmit();$('q1').value='';$('q1').focus();};
+  $('q1').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('q1b').click();}};
   $('of').onsubmit=async e=>{e.preventDefault();const f=new FormData($('of'));const ch=f.get('channel'),item=f.get('item');
     const nos=parseOrders(f.get('orders')).slice(0,1000);
     if(!item)return toast('เลือกสินค้าก่อน'); if(!nos.length)return toast('วางเลขคำสั่งซื้ออย่างน้อย 1 เลข (ตัวอักษร/ตัวเลข)');
@@ -712,7 +717,7 @@ async function codes(){
     for(let i=0;i<fresh.length;i+=200){const {error}=await sb.from('redeem_codes').insert(fresh.slice(i,i+200));if(error){btn.disabled=false;toast('ออกโค้ดไม่สำเร็จ: '+error.message);fresh.length=i;break;}}
     btn.disabled=false;
     const out=nos.map(n=>old.get(n)?{...old.get(n),dup:true}:fresh.find(x=>x.mp_order===n)).filter(Boolean);
-    $('oout').innerHTML=`<table class="tbl" style="width:100%;margin-top:10px"><tr><th>เลขคำสั่งซื้อ</th><th>โค้ด</th><th></th></tr>${out.map(c=>`<tr><td>${esc(c.mp_order)}</td><td><b style="font-family:ui-monospace,monospace;font-size:16px">${esc(c.code)}</b>${c.dup?` <small class="muted">(แจกไปแล้ว${c.redeemed_at?' · ลูกค้าแลกแล้ว':''})</small>`:''}</td><td><button class="btn" type="button" data-cp="${esc(c.code)}">คัดลอก</button></td></tr>`).join('')}</table>
+    $('oout').innerHTML=(out.length===1?`<div style="margin-top:10px;text-align:center;border:2px dashed #ffc94d;border-radius:12px;padding:12px"><div class="muted">ออร์เดอร์ ${esc(out[0].mp_order)} · ${esc(CHN[ch])}${out[0].dup?' · แจกไปแล้ว (โค้ดเดิม)':''}</div><div style="font:700 34px ui-monospace,Menlo,monospace;letter-spacing:3px;margin:6px 0">${esc(out[0].code)}</div></div>`:'')+`<table class="tbl" style="width:100%;margin-top:10px"><tr><th>เลขคำสั่งซื้อ</th><th>โค้ด</th><th></th></tr>${out.map(c=>`<tr><td>${esc(c.mp_order)}</td><td><b style="font-family:ui-monospace,monospace;font-size:16px">${esc(c.code)}</b>${c.dup?` <small class="muted">(แจกไปแล้ว${c.redeemed_at?' · ลูกค้าแลกแล้ว':''})</small>`:''}</td><td><button class="btn" type="button" data-cp="${esc(c.code)}">คัดลอก</button></td></tr>`).join('')}</table>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" type="button" id="opr">🖨 พิมพ์การ์ด ${out.length} ใบ</button><button class="btn" type="button" id="ocp">คัดลอกทั้งหมด</button><button class="btn" type="button" id="ocsv">⬇ ไฟล์ เลขคำสั่งซื้อ + โค้ด (CSV)</button></div>`;
     $('ocsv').onclick=()=>{const rows=[['order_no','code','link','channel','status']].concat(out.filter(Boolean).map(c=>[c.mp_order,c.code,'https://manidigitalth.com/r/?c='+c.code,CHN[ch],c.dup?(c.redeemed_at?'แจกแล้ว/แลกแล้ว':'แจกแล้ว'):'ใหม่']));
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download=`codes-${ch}-${new Date().toISOString().slice(0,10)}.csv`;a.click();};
