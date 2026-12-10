@@ -653,12 +653,14 @@ async function codes(){
       <form class="form" id="of">
       <label>ช่องทาง<select name="channel">${Object.entries(CHN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       <label>สินค้าที่ได้<select name="item" id="oi" required><option value="">กำลังโหลด…</option></select></label>
-      <label class="full">เลขคำสั่งซื้อ<textarea name="orders" rows="3" required placeholder="2412100ABCDEF&#10;2412100GHIJKL" style="font-family:ui-monospace,Menlo,monospace"></textarea></label>
+      <label class="full">เลขคำสั่งซื้อ <small>วางเอง หรือเลือกไฟล์ .txt / .csv (บรรทัดละ 1 เลข · CSV ใช้คอลัมน์เลขคำสั่งซื้อ) · ครั้งละไม่เกิน 1,000 เลข</small><textarea name="orders" rows="4" required placeholder="2412100ABCDEF&#10;2412100GHIJKL" style="font-family:ui-monospace,Menlo,monospace"></textarea></label>
+      <div class="full" style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="file" id="ofile" accept=".txt,.csv,text/plain,text/csv"><span id="ofst" class="muted"></span></div>
       <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">ออกโค้ด</button></div></form><div id="oout"></div></div>
     <div class="card" style="margin-top:14px;border-color:#f1b5b5"><h2 style="margin:0 0 6px">ยกเลิกโค้ด (ลูกค้ายกเลิก / คืนเงิน)</h2><p class="muted" style="margin:0 0 8px">ปิดโค้ดของคำสั่งซื้อนั้น · ถ้าลูกค้าแลกไปแล้ว ระบบจะปิดลิงก์ดาวน์โหลดและหักวันสมาชิกที่ได้จากโค้ดนี้คืน</p>
       <form class="form" id="xf"><label>ช่องทาง<select name="channel">${Object.entries(CHN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       <label>เหตุผล<select name="reason"><option>ลูกค้ายกเลิกคำสั่งซื้อ</option><option>คืนเงิน/คืนสินค้า</option><option>พัสดุสูญหาย ส่งโค้ดใหม่</option><option>อื่น ๆ</option></select></label>
-      <label class="full">เลขคำสั่งซื้อ (บรรทัดละ 1 เลข)<textarea name="orders" rows="2" required style="font-family:ui-monospace,Menlo,monospace"></textarea></label>
+      <label class="full">เลขคำสั่งซื้อ (บรรทัดละ 1 เลข หรือเลือกไฟล์ .txt / .csv)<textarea name="orders" rows="2" required style="font-family:ui-monospace,Menlo,monospace"></textarea></label>
+      <div class="full" style="grid-column:1/-1"><input type="file" id="xfile" accept=".txt,.csv,text/plain,text/csv"></div>
       <div class="foot full" style="grid-column:1/-1"><button class="btn right" style="border-color:#b91c1c;color:#b91c1c">ยกเลิกโค้ด</button></div></form><div id="xout"></div></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">สร้างโค้ดล่วงหน้าเป็นชุด (ไม่ผูกเลขคำสั่งซื้อ)</summary>
     <div class="card" style="margin-top:8px"><form class="form" id="gf">
@@ -691,26 +693,36 @@ async function codes(){
     const btn=$('gf').querySelector('button');btn.disabled=true;
     for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('redeem_codes').insert(rows.slice(i,i+200));if(error){btn.disabled=false;return toast('สร้างไม่สำเร็จ: '+error.message);}}
     btn.disabled=false;toast(`สร้าง ${n} โค้ดในชุด ${batch} แล้ว ✓`);$('gf').reset();await load();};
+  // อ่านเลขคำสั่งซื้อจากข้อความ/ไฟล์: บรรทัดละ 1 เลข · CSV → ใช้คอลัมน์ที่หัวตารางมีคำว่า order/คำสั่งซื้อ (ถ้าไม่มี ใช้คอลัมน์แรก)
+  const parseOrders=txt=>{const lines=String(txt||'').replace(/^\ufeff/,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return[];
+    if(lines.length===1)return [...new Set(lines[0].split(/[\s,;]+/).map(x=>x.replace(/^"|"$/g,'').trim().toUpperCase()).filter(x=>/^[A-Z0-9_-]{4,40}$/.test(x)))];
+    const sep=lines[0].includes('\t')?'\t':lines[0].includes(',')?',':lines[0].includes(';')?';':null;let col=0,start=0;
+    if(sep){const h=lines[0].split(sep).map(x=>x.replace(/^"|"$/g,'').trim().toLowerCase());const i=h.findIndex(x=>/order|คำสั่งซื้อ|หมายเลข/.test(x));if(i>=0){col=i;start=1;}}
+    return [...new Set(lines.slice(start).map(l=>(sep?l.split(sep)[col]:l.split(/[\s,]+/)[0])||'').map(x=>x.replace(/^"|"$/g,'').replace(/^'/,'').trim().toUpperCase()).filter(x=>/^[A-Z0-9_-]{4,40}$/.test(x)))];};
+  const readTo=(inp,ta,st)=>{$(inp).onchange=async()=>{const f=$(inp).files[0];if(!f)return;const t=await f.text();const L=parseOrders(t);ta.value=L.join('\n');if(st)$(st).textContent=`อ่านได้ ${L.length} เลขจาก ${f.name}`+(L.length>1000?' (เกิน 1,000 — จะออกให้ 1,000 เลขแรก)':'');};};
+  readTo('ofile',$('of').orders,'ofst'); readTo('xfile',$('xf').orders,null);
   $('of').onsubmit=async e=>{e.preventDefault();const f=new FormData($('of'));const ch=f.get('channel'),item=f.get('item');
-    const nos=[...new Set(String(f.get('orders')||'').split(/[\s,]+/).map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z0-9_-]{4,40}$/.test(x)))].slice(0,200);
+    const nos=parseOrders(f.get('orders')).slice(0,1000);
     if(!item)return toast('เลือกสินค้าก่อน'); if(!nos.length)return toast('วางเลขคำสั่งซื้ออย่างน้อย 1 เลข (ตัวอักษร/ตัวเลข)');
     const btn=$('of').querySelector('button');btn.disabled=true;
-    const {data:had}=await sb.from('redeem_codes').select('code,mp_order,item_id,channel,batch,active,redeemed_at').eq('channel',ch).eq('active',true).in('mp_order',nos);
+    let had=[];for(let i=0;i<nos.length;i+=200){const {data}=await sb.from('redeem_codes').select('code,mp_order,item_id,channel,batch,active,redeemed_at').eq('channel',ch).eq('active',true).in('mp_order',nos.slice(i,i+200));had=had.concat(data||[]);}
     const old=new Map((had||[]).map(c=>[c.mp_order,c]));
     const d=new Date(Date.now()+7*3600e3).toISOString(); const batch=`${ch}-orders-${d.slice(0,10)}`;
     const fresh=nos.filter(n=>!old.has(n)).map(n=>({code:newCode(),item_id:item,channel:ch,batch,mp_order:n}));
-    if(fresh.length){const {error}=await sb.from('redeem_codes').insert(fresh);if(error){btn.disabled=false;return toast('ออกโค้ดไม่สำเร็จ: '+error.message);}}
+    for(let i=0;i<fresh.length;i+=200){const {error}=await sb.from('redeem_codes').insert(fresh.slice(i,i+200));if(error){btn.disabled=false;toast('ออกโค้ดไม่สำเร็จ: '+error.message);fresh.length=i;break;}}
     btn.disabled=false;
-    const out=nos.map(n=>old.get(n)?{...old.get(n),dup:true}:fresh.find(x=>x.mp_order===n));
+    const out=nos.map(n=>old.get(n)?{...old.get(n),dup:true}:fresh.find(x=>x.mp_order===n)).filter(Boolean);
     $('oout').innerHTML=`<table class="tbl" style="width:100%;margin-top:10px"><tr><th>เลขคำสั่งซื้อ</th><th>โค้ด</th><th></th></tr>${out.map(c=>`<tr><td>${esc(c.mp_order)}</td><td><b style="font-family:ui-monospace,monospace;font-size:16px">${esc(c.code)}</b>${c.dup?` <small class="muted">(แจกไปแล้ว${c.redeemed_at?' · ลูกค้าแลกแล้ว':''})</small>`:''}</td><td><button class="btn" type="button" data-cp="${esc(c.code)}">คัดลอก</button></td></tr>`).join('')}</table>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" type="button" id="opr">🖨 พิมพ์การ์ด ${out.length} ใบ</button><button class="btn" type="button" id="ocp">คัดลอกทั้งหมด</button></div>`;
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" type="button" id="opr">🖨 พิมพ์การ์ด ${out.length} ใบ</button><button class="btn" type="button" id="ocp">คัดลอกทั้งหมด</button><button class="btn" type="button" id="ocsv">⬇ ไฟล์ เลขคำสั่งซื้อ + โค้ด (CSV)</button></div>`;
+    $('ocsv').onclick=()=>{const rows=[['order_no','code','link','channel','status']].concat(out.filter(Boolean).map(c=>[c.mp_order,c.code,'https://manidigitalth.com/r/?c='+c.code,CHN[ch],c.dup?(c.redeemed_at?'แจกแล้ว/แลกแล้ว':'แจกแล้ว'):'ใหม่']));
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download=`codes-${ch}-${new Date().toISOString().slice(0,10)}.csv`;a.click();};
     $('oout').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.cp).then(()=>toast('คัดลอก '+b.dataset.cp)));
     $('ocp').onclick=()=>navigator.clipboard.writeText(out.map(c=>c.mp_order+'\t'+c.code).join('\n')).then(()=>toast('คัดลอกแล้ว ✓'));
     $('opr').onclick=()=>printCards(out.filter(c=>!c.redeemed_at),iname);
     toast(fresh.length?`ออกโค้ดใหม่ ${fresh.length} รายการ ✓`:'ทุกเลขเคยแจกโค้ดแล้ว แสดงโค้ดเดิม'); $('of').orders.value=''; load(); };
   const revoke=async(args)=>{const x=await shopAdmin('revoke_code',args);return x;};
   $('xf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('xf'));const ch=f.get('channel'),reason=f.get('reason');
-    const nos=[...new Set(String(f.get('orders')||'').split(/[\s,]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))].slice(0,100);if(!nos.length)return;
+    const nos=parseOrders(f.get('orders')).slice(0,500);if(!nos.length)return toast('ไม่พบเลขคำสั่งซื้อ');
     if(!confirm(`ยกเลิกโค้ดของ ${nos.length} คำสั่งซื้อ (${CHN[ch]})?\nลูกค้าที่แลกแล้วจะเข้าห้องเรียน/ดาวน์โหลดไม่ได้`))return;
     const btn=$('xf').querySelector('button');btn.disabled=true;const res=[];
     for(const n of nos){const x=await revoke({channel:ch,mp_order:n,reason});res.push(x.ok?x.codes.map(c=>`✅ ${esc(n)} · ${esc(c.code)} ปิดแล้ว${c.redeemed?` · ลูกค้าแลกแล้ว (${esc(c.email||'')}) → ${esc(c.revoked||'')}`:' · ยังไม่ถูกแลก'}`).join('<br>'):`⚠️ ${esc(n)}: ${x.error==='not_found'?'ไม่พบโค้ดของเลขนี้':esc(x.error||'ไม่สำเร็จ')}`);}
