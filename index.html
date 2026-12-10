@@ -289,7 +289,7 @@ header.top{background:linear-gradient(90deg,#14213d,#1e3a8a 60%,#4c1d95)}
     <div><h5>ManiDigitalTH</h5><p>สื่อการสอนภาษาไทย ครบทุกวิชา ป.1–ม.6 ทำโดยทีมไทย เพื่อครูไทย</p></div>
     <div><h5>เลือกดู</h5><a href="#/browse?price=free">ของฟรี</a><a href="#/browse?type=bundle">ชุดรวม</a><a href="#/browse">สินค้าทั้งหมด</a></div>
     <div><h5>ช่วยเหลือ</h5><a href="#/help">วิธีใช้สื่อ</a><a href="#/privacy">ความเป็นส่วนตัว</a><a href="kits/?sim=circuit&amp;lang=th">อุปกรณ์ทดลองจริง</a></div>
-    <div><h5>ร้านค้า</h5><a href="admin/">หลังบ้าน</a></div>
+    <div><h5>ร้านค้า</h5><a href="#/redeem">แลกโค้ด (Shopee · Lazada · TikTok)</a><a href="admin/">หลังบ้าน</a></div>
   </div>
   <p class="fine">© 2026 ManiDigitalTH · สื่อฉบับฟรีใช้กับนักเรียนของคุณได้ กรุณาอย่านำไปขายต่อ · ลิงก์ร้านค้าในแถบ “สินค้าแนะนำ” ของสื่อฉบับฟรีเป็นลิงก์ affiliate ร้านเราได้ค่าคอมเล็กน้อยเมื่อมีการซื้อ โดยผู้ซื้อไม่ต้องจ่ายเพิ่ม</p>
 </div></footer>
@@ -389,6 +389,7 @@ function route(){
   document.querySelectorAll('#subnav a').forEach(a=>a.classList.toggle('on',path==='browse'&&a.dataset.s===(q.subject||'')&&!!q.subject));
   if(path.startsWith('p/')) product(decodeURIComponent(path.slice(2)));
   else if(path==='checkout') checkout();
+  else if(path==='redeem') redeemPage(q.c||'');
   else if(path.startsWith('order/')) orderPage(decodeURIComponent(path.slice(6)),q.k);
   else if(path.startsWith('dl/')) dlPage(decodeURIComponent(path.slice(3)));
   else if(path==='browse') browse(q);
@@ -582,6 +583,30 @@ function checkout(){
     const o=r.order; const mine=LS.get('mdth-orders',[]); mine.unshift({code:o.code,k:o.secret,at:Date.now()}); LS.set('mdth-orders',mine.slice(0,20));
     cart=[];LS.set('mdth-cart',cart);drawCart(); track('cart',o.code); go('order/'+o.code,{k:o.secret}); };
 }
+// แลกโค้ดจากการ์ดในพัสดุ (Shopee / Lazada / TikTok Shop) → เปิดสิทธิ์ทันที แล้วไปหน้าคำสั่งซื้อ
+function redeemPage(pre){
+  document.title='แลกโค้ด · ManiDigitalTH'; const v=LS.get('mdth-lead',{});
+  const fmt=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12).replace(/(.{4})(?=.)/g,'$1-');
+  $('view').innerHTML=`<div class="in" style="max-width:560px"><div class="crumbs"><a href="#">หน้าแรก</a> › แลกโค้ด</div>
+   <h1 style="margin-bottom:6px">แลกโค้ดจากการ์ด</h1><p class="note" style="margin:0 0 14px">สำหรับลูกค้าที่ซื้อผ่าน Shopee · Lazada · TikTok Shop · โค้ดอยู่บนการ์ดในพัสดุ</p>
+   <form id="rf" class="pbuy" novalidate>
+     <label style="font-weight:600">โค้ด<input id="rc" required maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" value="${esc(fmt(pre))}" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:4px;font-size:22px;letter-spacing:2px;text-align:center;font-family:ui-monospace,Menlo,monospace"></label>
+     <label style="font-weight:600">อีเมลของคุณ <small class="note">ใช้เข้าห้องเรียน/รับลิงก์ ไม่ต้องตั้งรหัสผ่าน</small><input type="email" id="re" required maxlength="120" value="${esc(v.e||'')}" placeholder="you@example.com" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
+     <label style="font-weight:600">ชื่อ (ไม่บังคับ)<input type="text" id="rn" maxlength="80" value="${esc(v.n||'')}" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
+     <input class="hp" type="text" id="rw" tabindex="-1" autocomplete="off" aria-hidden="true">
+     <div class="err" id="rerr" style="color:#b91c1c;font-size:14px"></div>
+     <button class="btn pri" id="rgo">แลกโค้ด</button>
+     <p class="note" style="margin:0">1 โค้ดแลกได้ครั้งเดียว และผูกกับอีเมลนี้ · ห้องเรียนออนไลน์เข้าได้สูงสุด 3 เครื่องต่ออีเมล · ตรวจอีเมลให้ถูกก่อนกด</p></form></div>`;
+  $('rc').oninput=()=>{$('rc').value=fmt($('rc').value);};
+  $('rf').onsubmit=async e=>{e.preventDefault();const em=$('re').value.trim(),code=$('rc').value.trim();$('rerr').textContent='';
+    if(!/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code))return $('rerr').textContent='กรอกโค้ด 12 ตัวให้ครบ (XXXX-XXXX-XXXX)';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))return $('rerr').textContent='กรุณากรอกอีเมลให้ถูกต้อง';
+    $('rgo').disabled=true;$('rgo').textContent='กำลังแลกโค้ด…';LS.set('mdth-lead',{e:em,n:$('rn').value.trim()});
+    const r=await shopApi({action:'redeem',code,email:em,name:$('rn').value.trim(),website:$('rw').value});
+    if(!r.ok){$('rgo').disabled=false;$('rgo').textContent='แลกโค้ด';$('rerr').textContent=r.message||(r.error==='email'?'อีเมลไม่ถูกต้อง':'แลกโค้ดไม่สำเร็จ ลองอีกครั้ง');return;}
+    const o=r.order; const mine=LS.get('mdth-orders',[]); mine.unshift({code:o.code,k:o.secret,at:Date.now()}); LS.set('mdth-orders',mine.slice(0,20));
+    track('redeem',o.code); go('order/'+o.code,{k:o.secret}); };
+}
 let POLL=null;
 async function orderPage(code,k){
   clearTimeout(POLL); document.title='คำสั่งซื้อ '+code+' · ManiDigitalTH';
@@ -596,11 +621,11 @@ async function orderPage(code,k){
     <h3 style="margin:0;display:flex;align-items:center;gap:8px"><span style="background:#06c755;color:#fff;border-radius:8px;padding:2px 8px;font-size:14px">LINE</span>${o.line_linked?'เชื่อม LINE กับคำสั่งซื้อนี้แล้ว ✓':'รับลิงก์และแจ้งเตือนทาง LINE'}</h3>
     <p class="note" style="margin:0">${o.line_linked?(st==='paid'?'กดปุ่มด้านล่างเพื่อขอลิงก์ดาวน์โหลดใน LINE อีกครั้งได้':'เมื่อชำระสำเร็จ ระบบจะส่งลิงก์ดาวน์โหลดให้ทาง LINE อัตโนมัติ (และทางอีเมลเหมือนเดิม)'):(st==='paid'?'เก็บลิงก์ดาวน์โหลดไว้ในแชต LINE ของคุณ เปิดหาง่ายกว่าอีเมล':'ไม่ต้องรอเช็กอีเมล — ชำระสำเร็จเมื่อไร ระบบส่งลิงก์ดาวน์โหลดให้ทาง LINE ทันที')}</p>
     <ol class="note" style="margin:0;padding-left:20px">${o.line_linked?'':`<li><a href="https://line.me/R/ti/p/${encodeURIComponent(lineOa)}" target="_blank" rel="noopener" style="color:#06a047;font-weight:600">เพิ่มเพื่อน LINE ร้าน ${esc(lineOa)}</a></li>`}<li>กดปุ่มด้านล่าง แอป LINE จะพิมพ์ข้อความ <code>${esc(lineMsg)}</code> ให้ แล้วกดส่ง</li></ol>
-    <a class="btn" style="background:#06c755;border-color:#06c755;color:#fff" href="https://line.me/R/oaMessage/${encodeURIComponent(lineOa)}/?${encodeURIComponent(lineMsg)}" target="_blank" rel="noopener">💬 ${st==='paid'?'ส่งลิงก์ดาวน์โหลดเข้า LINE':'รับลิงก์ทาง LINE'}</a>
+    <a class="btn" style="background:#06c755;border-color:#06c755;color:#fff" href="https://line.me/R/oaMessage/${encodeURIComponent(lineOa)}/?${encodeURIComponent(lineMsg)}" target="_blank" rel="noopener">💬 ${st==='paid'?(o.member&&o.files===false?'ส่งลิงก์ห้องเรียนเข้า LINE':'ส่งลิงก์ดาวน์โหลดเข้า LINE'):'รับลิงก์ทาง LINE'}</a>
     <p class="note" style="margin:0;font-size:12px">เปิดบนคอมพิวเตอร์? สแกน QR เพิ่มเพื่อนในหน้า LINE แล้วพิมพ์ข้อความด้านบนส่งในแชตร้านได้เหมือนกัน</p></div>`;
   const list=o.items.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.title)}</span><span>${baht(i.price)}</span></div>`).join('');
   let body='';
-  if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">ชำระเงินเรียบร้อย</h2>
+  if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">${Number(o.total)===0?'แลกโค้ดสำเร็จ':'ชำระเงินเรียบร้อย'}</h2>
     ${o.member?`<p class="note">เปิดสิทธิ์สมาชิกให้อีเมลที่ใช้สั่งซื้อแล้ว · เข้าห้องเรียนด้วยอีเมลนี้ ระบบจะส่งรหัสเข้าสู่ระบบไปที่อีเมล</p><a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>`:''}
     ${o.files!==false?`<p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn ${o.member?'':'pri'}" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a>`:''}</div>`;
   else if(st==='review') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">⏳</div><h2 style="margin:0">ได้รับสลิปแล้ว กำลังตรวจสอบ</h2><p class="note">เมื่อตรวจเสร็จ ระบบจะส่งลิงก์ดาวน์โหลดไปที่อีเมลของคุณ${r.line?' (และ LINE ถ้าเชื่อมไว้)':''} · หน้านี้อัปเดตเองอัตโนมัติ</p></div>`;
@@ -626,7 +651,7 @@ async function orderPage(code,k){
       <p class="note">${r.auto?'ระบบตรวจสลิปกับธนาคารอัตโนมัติ ผ่านแล้วส่งลิงก์ดาวน์โหลดทันที':'ทีมงานตรวจสลิปแล้วส่งลิงก์ดาวน์โหลดทางอีเมล'} · ${esc(pay.note||'')}</p></div>`;
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › คำสั่งซื้อ ${esc(o.code)}</div>
     <h1 style="margin-bottom:6px">คำสั่งซื้อ ${esc(o.code)}</h1><p class="note" style="margin:0 0 14px">บุ๊กมาร์กหน้านี้ไว้กลับมาดูสถานะได้</p>
-    ${body}${lineCard}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
+    ${body}${lineCard}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:Number(o.total)===0&&Number(o.discount)>0?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>แลกโค้ด</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
   if(st==='pending'){
     if($('qr')){ const payload=payQr(pay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
     try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){} }

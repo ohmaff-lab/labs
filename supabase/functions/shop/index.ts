@@ -88,7 +88,8 @@ async function settings() { const { data } = await db.from("settings").select("v
 async function markPaid(o: any, how: string, ref?: string, paid?: number, notify = true) {
   const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null, paid_amount: paid ?? o.amount }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
-  const list = (o.items as any[]).map((i) => `<li>${esc(i.title)} — ${baht(i.price)}</li>`).join("");
+  const redeem = how.startsWith("แลกโค้ด");
+  const list = (o.items as any[]).map((i) => `<li>${esc(i.title)}${redeem ? "" : " — " + baht(i.price)}</li>`).join("");
   // บัตรสมาชิกห้องเรียน: เปิดสิทธิ์/ต่ออายุตามแผน (นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด)
   let memberHtml = "", fileOnly = true;
   try {
@@ -108,17 +109,17 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
   } catch (_) { /* ถ้าพลาด ผู้ดูแลเพิ่มสิทธิ์ในหลังบ้านได้ */ }
   if (memberHtml) memberHtml += `<p><a href="${SITE}/learn/" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">เข้าห้องเรียนของฉัน</a></p><p style="font-size:13px;color:#555">เข้าสู่ระบบด้วยอีเมล <b>${esc(o.email)}</b> ระบบจะส่งรหัส 6 หลักให้ ไม่ต้องจำรหัสผ่าน · ใช้ได้สูงสุด 3 เครื่อง</p>`;
   try {
-    await mail(o.email, `ชำระเงินสำเร็จ: คำสั่งซื้อ ${o.code} — ManiDigitalTH`,
-      `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p><p>ได้รับชำระเงิน <b>${baht(paid ?? o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p><ul>${list}</ul>
+    await mail(o.email, redeem ? `แลกโค้ดสำเร็จ: ${o.code} — ManiDigitalTH` : `ชำระเงินสำเร็จ: คำสั่งซื้อ ${o.code} — ManiDigitalTH`,
+      `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p>${redeem ? `<p>แลกโค้ดสำเร็จแล้ว (${esc(how.replace(/^แลกโค้ด\s*/, ""))}) เลขอ้างอิง <b>${o.code}</b> ขอบคุณที่สั่งซื้อครับ</p>` : `<p>ได้รับชำระเงิน <b>${baht(paid ?? o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p>`}<ul>${list}</ul>
        ${memberHtml}${fileOnly || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
        <p style="font-size:13px;color:#555">ลิงก์นี้ใช้ดาวน์โหลดซ้ำได้ เก็บอีเมลนี้ไว้ · ใบเสร็จ/ใบกำกับภาษี ตอบกลับอีเมลนี้พร้อมชื่อ-ที่อยู่-เลขผู้เสียภาษี</p>`);
   } catch (_) { /* ลูกค้ายังดาวน์โหลดจากหน้าเว็บได้ */ }
   // LINE: ลูกค้าที่ผูกไว้ได้ลิงก์ · ผู้ดูแลได้แจ้งเตือน
   const lines = (o.items as any[]).map((i) => "• " + i.title).join("\n");
-  if (o.line_uid) await linePush(o.line_uid, `✅ ชำระเงินสำเร็จ คำสั่งซื้อ ${o.code} (${baht(paid ?? o.amount)})\n${lines}` +
+  if (o.line_uid) await linePush(o.line_uid, (redeem ? `✅ แลกโค้ดสำเร็จ ${o.code}\n${lines}` : `✅ ชำระเงินสำเร็จ คำสั่งซื้อ ${o.code} (${baht(paid ?? o.amount)})\n${lines}`) +
     (fileOnly || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/#/dl/${o.dl_token}` : "") +
     (memberHtml ? `\n\n🎓 เข้าห้องเรียน:\n${SITE}/learn/\nเข้าสู่ระบบด้วยอีเมล ${maskMail(o.email)} ระบบจะส่งรหัส 6 หลักไปที่อีเมล` : "") + "\n\nขอบคุณครับ 🙏");
-  if (notify) await lineAdmins(`💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
+  if (notify) await lineAdmins(redeem ? `🎟 ${how}\n${o.code} · ${lines}\n${o.email}` : `💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
 }
 
 // ตรวจสลิปกับธนาคารผ่าน EasySlip
@@ -185,6 +186,34 @@ Deno.serve(async (req) => {
     const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, subtotal, coupon, discount, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,subtotal,coupon,discount,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
     return json({ ok: true, order: o, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
+  }
+
+  // แลกโค้ดจาก Shopee / Lazada / TikTok Shop → คำสั่งซื้อยอด 0 บาท + เปิดสิทธิ์ทันที
+  if (a === "redeem") {
+    if (b.website) return json({ ok: false }, 400);
+    const email = String(b.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return json({ ok: false, error: "email" }, 400);
+    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{4})(.{4})(.{4})$/, "$1-$2-$3");
+    if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code)) return json({ ok: false, error: "code", message: "รูปแบบโค้ดไม่ถูกต้อง (XXXX-XXXX-XXXX)" }, 400);
+    const { data: rc } = await db.from("redeem_codes").select("*").eq("code", code).maybeSingle();
+    if (!rc || !rc.active) return json({ ok: false, error: "code", message: "ไม่พบโค้ดนี้ ตรวจตัวอักษรอีกครั้ง" }, 404);
+    if (rc.redeemed_at) {
+      if (rc.email === email && rc.order_code) { const { data: o } = await db.from("orders").select("code,secret").eq("code", rc.order_code).maybeSingle(); if (o) return json({ ok: true, again: true, order: o }); }
+      return json({ ok: false, error: "used", message: "โค้ดนี้ถูกใช้แล้ว ถ้าเป็นของคุณ กรอกอีเมลเดียวกับที่ใช้แลกครั้งแรก" }, 409);
+    }
+    const { data: it } = await db.from("items").select("id,title,price,plan").eq("id", rc.item_id).maybeSingle();
+    if (!it) return json({ ok: false, error: "item", message: "สินค้าของโค้ดนี้ปิดไปแล้ว ติดต่อร้านค้า" }, 410);
+    // จองโค้ดแบบอะตอม (กันกดซ้ำ/แลกพร้อมกัน)
+    const { data: claimed } = await db.from("redeem_codes").update({ redeemed_at: new Date().toISOString(), email }).eq("code", code).is("redeemed_at", null).eq("active", true).select("code");
+    if (!claimed?.length) return json({ ok: false, error: "used", message: "โค้ดนี้ถูกใช้แล้ว" }, 409);
+    const price = Number(it.price || 0);
+    const ocode = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
+    const CH: Record<string, string> = { shopee: "Shopee", lazada: "Lazada", tiktok: "TikTok Shop", other: "ช่องทางอื่น" };
+    const { data: o, error } = await db.from("orders").insert({ code: ocode, email, name: String(b.name || "").trim().slice(0, 80) || null, items: [{ id: it.id, title: it.title, price }], subtotal: price, discount: price, total: 0, amount: 0, ref: "redeem:" + rc.channel }).select("*").single();
+    if (error || !o) { await db.from("redeem_codes").update({ redeemed_at: null, email: null }).eq("code", code); return json({ ok: false, error: "db" }, 500); }
+    await db.from("redeem_codes").update({ order_code: ocode }).eq("code", code);
+    await markPaid(o, `แลกโค้ด ${CH[rc.channel] || rc.channel} (${code})`, code, 0);
+    return json({ ok: true, order: { code: o.code, secret: o.secret } });
   }
 
   if (a === "check_coupon") {

@@ -102,7 +102,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -144,7 +144,7 @@ async function start(){
   route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
 async function savePw(id,pw){ try{ if(window.PasswordCredential&&navigator.credentials) await navigator.credentials.store(new PasswordCredential({id,password:pw,name:id})); }catch(e){} }
-function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news'); return (S.me.perms||[]).includes(t); }
+function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card"><form id="lf" method="post" action="#" autocomplete="on">
     <label for="em"><b>อีเมล</b></label><input type="email" id="em" name="email" autocomplete="username" placeholder="you@example.com" required>
@@ -181,7 +181,7 @@ function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -642,6 +642,69 @@ async function team(){
   $('tf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('tf'));const btn=$('tf').querySelector('button');btn.disabled=true;
     const x=await teamApi('invite',{email:f.get('email'),name:f.get('name'),perms:f.getAll('perm')});btn.disabled=false;
     if(!x.ok)return toast('เชิญไม่สำเร็จ: '+(x.message||x.error));toast(x.warn||'ส่งคำเชิญแล้ว ✓');team();};
+}
+
+/* ---------- โค้ดแลกสิทธิ์ (ขายผ่าน Shopee / Lazada / TikTok Shop ส่งการ์ดโค้ดในพัสดุ) ---------- */
+const CHN={shopee:'Shopee',lazada:'Lazada',tiktok:'TikTok Shop',other:'อื่น ๆ'};
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(12));let c='';r.forEach((n,i)=>{c+=A[n%32];if(i===3||i===7)c+='-';});return c;}
+async function codes(){
+  $('app').innerHTML=`<h1>โค้ดแลกสิทธิ์</h1><p class="muted" style="margin-top:-6px">ขายบน Shopee · Lazada · TikTok Shop แล้วส่งการ์ดโค้ดไปในพัสดุ · ลูกค้าแลกที่ <b>manidigitalth.com/r</b> (หรือสแกน QR บนการ์ด) · 1 โค้ดแลกได้ครั้งเดียว ผูกกับอีเมลลูกค้า · ห้องเรียนเข้าได้ 3 เครื่อง</p>
+    <div class="card"><form class="form" id="gf">
+      <label class="full">สินค้าที่ได้เมื่อแลกโค้ด<select name="item" id="gi" required><option value="">กำลังโหลด…</option></select></label>
+      <label>ช่องทาง<select name="channel">${Object.entries(CHN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>จำนวนโค้ด <small>1–500 ต่อครั้ง</small><input name="n" type="number" min="1" max="500" value="20" required></label>
+      <label class="full">ชื่อชุด <small>ไว้ค้นหา/พิมพ์ทีหลัง · เว้นว่าง = ตั้งให้อัตโนมัติ</small><input name="batch" maxlength="60" placeholder="เช่น shopee-ม1ม3-ล็อต1"></label>
+      <div class="foot full" style="grid-column:1/-1"><button class="btn pri right">สร้างโค้ด</button></div></form></div>
+    <div class="card" style="margin-top:14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>ค้นหาโค้ด</b><input id="cq" placeholder="XXXX-XXXX-XXXX หรืออีเมล" style="flex:1;min-width:200px"><button class="btn" id="cqb" type="button">ค้นหา</button></div><div id="cqr" style="margin-top:8px"></div></div>
+    <h2 style="margin-top:24px">ชุดโค้ด</h2><div class="card" id="bl"><p class="muted">กำลังโหลด…</p></div>`;
+  const {data:its}=await sb.from('items').select('id,title,price,plan,status').gt('price',0).order('plan',{ascending:false,nullsFirst:false}).order('title');
+  const items=(its||[]).filter(x=>x.status==='published'||x.plan); const iname=id=>(items.find(x=>x.id===id)||{}).title||id;
+  $('gi').innerHTML='<option value="">— เลือกสินค้า —</option>'+items.map(x=>`<option value="${esc(x.id)}">${x.plan?'🎓 ':''}${esc(x.title)} · ฿${esc(x.price)}</option>`).join('');
+  let ALL=[];
+  const load=async()=>{const {data,error}=await sb.from('redeem_codes').select('code,item_id,channel,batch,active,created_at,redeemed_at,email,order_code').order('created_at',{ascending:false}).limit(20000);
+    if(error){$('bl').innerHTML=`<p class="muted">โหลดไม่ได้: ${esc(error.message)} — รัน <code>supabase/redeem.sql</code> ก่อน</p>`;return;}
+    ALL=data||[]; const B={}; ALL.forEach(c=>{const b=B[c.batch]||(B[c.batch]={batch:c.batch,item:c.item_id,channel:c.channel,at:c.created_at,n:0,used:0,off:0});b.n++;if(c.redeemed_at)b.used++;else if(!c.active)b.off++;});
+    const L=Object.values(B);
+    $('bl').innerHTML=!L.length?'<p class="muted">ยังไม่มีโค้ด</p>':`<div class="scroll"><table class="tbl" style="width:100%"><tr><th>ชุด</th><th>สินค้า</th><th>ช่องทาง</th><th>ใช้แล้ว</th><th>สร้างเมื่อ</th><th></th></tr>${L.map(b=>`<tr><td><b>${esc(b.batch)}</b></td><td>${esc(iname(b.item))}</td><td>${esc(CHN[b.channel]||b.channel)}</td><td>${b.used} / ${b.n}${b.off?` <small class="muted">(ปิด ${b.off})</small>`:''}</td><td>${new Date(b.at).toLocaleDateString('th-TH')}</td><td style="white-space:nowrap"><button class="btn" data-pr="${esc(b.batch)}">🖨 พิมพ์การ์ด</button> <button class="btn" data-csv="${esc(b.batch)}">CSV</button> <button class="btn" data-off="${esc(b.batch)}">ปิดที่ยังไม่ใช้</button></td></tr>`).join('')}</table></div>`;
+    $('bl').querySelectorAll('[data-csv]').forEach(x=>x.onclick=()=>{const rows=[['code','link','product','channel','batch','active','redeemed_at','email','order']].concat(ALL.filter(c=>c.batch===x.dataset.csv).map(c=>[c.code,'https://manidigitalth.com/r/?c='+c.code,iname(c.item_id),CHN[c.channel]||c.channel,c.batch,c.active?'yes':'no',c.redeemed_at||'',c.email||'',c.order_code||'']));
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='codes-'+x.dataset.csv+'.csv';a.click();});
+    $('bl').querySelectorAll('[data-off]').forEach(x=>x.onclick=async()=>{if(!confirm('ปิดโค้ดที่ยังไม่ถูกใช้ในชุด "'+x.dataset.off+'"? ลูกค้าที่ถือการ์ดชุดนี้จะแลกไม่ได้'))return;const {error}=await sb.from('redeem_codes').update({active:false}).eq('batch',x.dataset.off).is('redeemed_at',null);toast(error?'ไม่สำเร็จ: '+error.message:'ปิดแล้ว');load();});
+    $('bl').querySelectorAll('[data-pr]').forEach(x=>x.onclick=()=>printCards(ALL.filter(c=>c.batch===x.dataset.pr&&c.active&&!c.redeemed_at),iname));
+  };
+  load();
+  $('gf').onsubmit=async e=>{e.preventDefault();const f=new FormData($('gf'));const item=f.get('item'),ch=f.get('channel'),n=Math.min(500,Math.max(1,parseInt(f.get('n'))||0));
+    if(!item)return toast('เลือกสินค้าก่อน');
+    const d=new Date(Date.now()+7*3600e3).toISOString();const batch=String(f.get('batch')||'').trim()||`${ch}-${d.slice(0,10)}-${d.slice(11,16).replace(':','')}`;
+    const set=new Set();while(set.size<n)set.add(newCode());const rows=[...set].map(code=>({code,item_id:item,channel:ch,batch}));
+    const btn=$('gf').querySelector('button');btn.disabled=true;
+    for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('redeem_codes').insert(rows.slice(i,i+200));if(error){btn.disabled=false;return toast('สร้างไม่สำเร็จ: '+error.message);}}
+    btn.disabled=false;toast(`สร้าง ${n} โค้ดในชุด ${batch} แล้ว ✓`);$('gf').reset();await load();};
+  const find=()=>{const q=$('cq').value.trim().toUpperCase();if(!q)return;const L=ALL.filter(c=>c.code===q||c.code.replace(/-/g,'')===q.replace(/[^A-Z0-9]/g,'')||(c.email||'').toUpperCase()===q).slice(0,20);
+    $('cqr').innerHTML=!L.length?'<p class="muted">ไม่พบ</p>':L.map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="font-family:monospace">${esc(c.code)}</b> · ${esc(iname(c.item_id))} · ${esc(CHN[c.channel]||c.channel)} · ชุด ${esc(c.batch)} · ${c.redeemed_at?`แลกแล้ว ${new Date(c.redeemed_at).toLocaleString('th-TH')} โดย ${esc(c.email)} (${esc(c.order_code||'')})`:c.active?'ยังไม่ใช้':'ปิดอยู่'} ${c.redeemed_at?'':`<button class="btn" data-tg="${esc(c.code)}">${c.active?'ปิดโค้ดนี้':'เปิดโค้ดนี้'}</button>`}</div>`).join('');
+    $('cqr').querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{const c=ALL.find(x=>x.code===b.dataset.tg);const {error}=await sb.from('redeem_codes').update({active:!c.active}).eq('code',c.code);if(error)return toast('ไม่สำเร็จ: '+error.message);c.active=!c.active;find();load();});};
+  $('cqb').onclick=find;$('cq').onkeydown=e=>{if(e.key==='Enter')find();};
+}
+// การ์ดโค้ด A4 แนวตั้ง 2 × 5 ใบ (ขนาดนามบัตร 90 × 54 มม.) · เปิดหน้าต่างใหม่แล้วกดพิมพ์ / บันทึกเป็น PDF
+function printCards(list,iname){
+  if(!list.length)return toast('ชุดนี้ไม่มีโค้ดที่ยังไม่ใช้');
+  const w=window.open('','_blank');if(!w)return toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาตป๊อปอัปก่อน');
+  const cards=list.map(c=>`<div class="c"><div class="t"><b>ManiDigitalTH</b><span>${esc(iname(c.item_id))}</span></div><div class="m"><div class="q" data-u="https://manidigitalth.com/r/?c=${esc(c.code)}"></div><div class="s"><small>โค้ดของคุณ</small><div class="k">${esc(c.code)}</div><ol><li>สแกน QR หรือเข้า <b>manidigitalth.com/r</b></li><li>กรอกโค้ด + อีเมลของคุณ</li><li>เข้าห้องเรียนได้ 3 เครื่อง</li></ol></div></div><div class="f">แลกได้ 1 ครั้ง · เก็บการ์ดนี้ไว้เป็นหลักฐาน</div></div>`).join('');
+  w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>การ์ดโค้ด ${esc(list[0].batch)} (${list.length} ใบ)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
+  <style>@page{size:A4;margin:12mm 10mm}*{box-sizing:border-box}body{margin:0;font-family:Sarabun,Tahoma,sans-serif;color:#14213d}
+  .bar{padding:10px;background:#f4f6f8;display:flex;gap:10px;align-items:center;font-size:14px}@media print{.bar{display:none}}
+  .g{display:grid;grid-template-columns:repeat(2,90mm);grid-auto-rows:54mm;gap:0;justify-content:center}
+  .c{border:.3mm dashed #9aa3b2;padding:3mm 4mm;display:flex;flex-direction:column;gap:1.5mm;break-inside:avoid;overflow:hidden}
+  .t{display:flex;justify-content:space-between;gap:3mm;align-items:baseline;border-bottom:.6mm solid #ffc94d;padding-bottom:1mm}.t b{font-size:12pt}.t span{font-size:8pt;text-align:right;line-height:1.2}
+  .m{display:flex;gap:3mm;align-items:center;flex:1}.q{width:26mm;height:26mm;flex:0 0 26mm}.q svg{width:100%;height:100%}
+  .s small{font-size:7pt;color:#5d6676}.k{font:700 13pt ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4mm;margin-bottom:1mm}
+  ol{margin:0;padding-left:4mm;font-size:7.5pt;line-height:1.35}.f{font-size:6.5pt;color:#5d6676;text-align:center}
+  .c:nth-child(10n){break-after:page}</style></head><body>
+  <div class="bar"><b>${list.length} ใบ</b> · ชุด ${esc(list[0].batch)} · พิมพ์บนกระดาษ A4 (ไม่ย่อ/ขยาย) แล้วตัดตามเส้นประ <button onclick="print()">🖨 พิมพ์ / บันทึก PDF</button></div>
+  <div class="g">${cards}</div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"><\/script>
+  <script>document.querySelectorAll('.q').forEach(function(d){var q=qrcode(0,'M');q.addData(d.dataset.u);q.make();d.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});});<\/script></body></html>`);
+  w.document.close();
 }
 
 /* ---------- ตั้งค่าร้าน ---------- */
