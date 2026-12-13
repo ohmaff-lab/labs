@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
     if (!k || k.revoked) { await new Promise((r) => setTimeout(r, 700)); return json({ ok: false, error: "code" }, 403); }
     const now = new Date();
     if (k.expires_at && new Date(k.expires_at) < now) return json({ ok: false, error: "expired", until: k.expires_at }, 403);
-    const devs: string[] = k.devices || [];
+    const devs: string[] = [...(k.devices || [])];
     if (dev && !devs.includes(dev)) {
       if (devs.length >= KIT_DEVICES) return json({ ok: false, error: "devices", max: KIT_DEVICES }, 403);
       devs.push(dev);
