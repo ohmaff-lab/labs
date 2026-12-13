@@ -40,12 +40,12 @@ button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding
 <main id="app">
   <div class="card" id="login">
     <h2>กรอกรหัสเข้าห้องเรียน</h2>
-    <p class="mut">รหัสอยู่ในหน้า "ห้องเรียนออนไลน์" ของชุดติวพิมพ์ ม.3 · ไม่ต้องสมัครสมาชิก ไม่ต้องกรอกอีเมล · เครื่องจะจำรหัสไว้</p>
-    <form id="f"><input id="code" autocomplete="off" placeholder="M3KIT-XXXXXX" maxlength="20"> <button id="go">เข้าห้องเรียน</button></form>
+    <p class="mut">รหัสอยู่บน<b>สติกเกอร์ที่แปะในชุดติวพิมพ์ ม.3</b> (สแกน QR บนสติกเกอร์ได้เลย) · ไม่ต้องสมัครสมาชิก ไม่ต้องกรอกอีเมล · ใช้ได้ 1 ปีนับจากวันที่กรอกรหัสครั้งแรก · ไม่เกิน 3 เครื่อง</p>
+    <form id="f"><input id="code" autocomplete="off" placeholder="M3-XXXX-XXXX" maxlength="20"> <button id="go">เข้าห้องเรียน</button></form>
     <p id="msg" class="err"></p>
   </div>
   <div id="room" style="display:none"></div>
-  <p class="terms">ห้องเรียนออนไลน์เป็นบริการเสริม ไม่บังคับใช้ เนื้อหาที่ต้องใช้อยู่ในชุดติวพิมพ์ครบแล้ว · เนื้อหา แล็บ รหัส และลิงก์ อาจมีการปรับปรุง แก้ไข เปลี่ยนแปลง หรือยกเลิกได้ทุกเมื่อ โดยไม่ต้องแจ้งให้ทราบล่วงหน้า · กรุณาอย่าเผยแพร่รหัส หรือนำแล็บไปขายต่อ/อัปโหลดซ้ำ · © ManiDigitalTH</p>
+  <p class="terms">ห้องเรียนออนไลน์เป็นบริการเสริม ไม่บังคับใช้ เนื้อหาที่ต้องใช้อยู่ในชุดติวพิมพ์ครบแล้ว · เนื้อหา แล็บ รหัส และลิงก์ อาจมีการปรับปรุง แก้ไข เปลี่ยนแปลง หรือยกเลิกได้ทุกเมื่อ โดยไม่ต้องแจ้งให้ทราบล่วงหน้า · รหัสใช้ได้ 1 ปีนับจากวันที่กรอกครั้งแรก ไม่เกิน 3 เครื่อง · กรุณาอย่าเผยแพร่รหัส หรือนำแล็บไปขายต่อ/อัปโหลดซ้ำ · © ManiDigitalTH</p>
 </main>
 <div class="lab" id="lab"><div class="bar"><b id="labt"></b><button id="labx" style="background:#fff;color:var(--pri)">✕ ปิดแล็บ</button></div><iframe id="labf" title="แล็บจำลอง"></iframe></div>
 <script src="/config.js"></script>
@@ -64,27 +64,29 @@ var UNITS=[
  {u:8,t:'ระบบสุริยะและอวกาศ',labs:[['space-1','แล็บแรงโน้มถ่วง ฤดูกาล และน้ำขึ้นน้ำลง'],['space-2','แล็บจรวด ดาวเทียม และเทคโนโลยีอวกาศ']]}
 ];
 var S={m:'ตอนที่ 1 เลือกคำตอบที่ถูกที่สุด',tf:'ตอนที่ 2 ข้อความต่อไปนี้ถูกหรือผิด',n:'ตอนที่ 3 คำนวณ / เติมคำตอบ'},L=['ก','ข','ค','ง','จ'];
-var $=function(s){return document.querySelector(s)},code='',QUIZ=null,blobs={};
+var $=function(s){return document.querySelector(s)},code='',QUIZ=null,blobs={},UN=[],UNTIL='';
+function devId(){var d=ls('mdth_kit_dev');if(!d){d='k'+Math.random().toString(36).slice(2)+Date.now().toString(36);ls('mdth_kit_dev',d)}return d}
+function th(d){try{return new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function H(s){return E(s).replace(/&lt;(\/?(?:b|sub|sup))&gt;/g,'<$1>').replace(/<b>\?<\/b>/g,'<b>____</b>')}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 async function call(body){
-  var r=await fetch(SB+'/functions/v1/learn',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify(Object.assign({action:'kit',kit:KIT,code:code},body))});
+  var r=await fetch(SB+'/functions/v1/learn',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify(Object.assign({action:'kit',kit:KIT,code:code,device:devId()},body))});
   var j={};try{j=await r.json()}catch(e){}
-  if(!r.ok||!j.ok){var e=new Error(j.error||('http '+r.status));e.code=j.error;throw e}
+  if(!r.ok||!j.ok){var e=new Error(j.error||('http '+r.status));e.code=j.error;e.j=j;throw e}
   return j;
 }
 async function enter(c,quiet){
   code=String(c||'').trim().toUpperCase();if(!code)return;
   $('#go').disabled=true;$('#msg').textContent='';
-  try{await call({get:'check'});ls(LS,code);show()}
-  catch(e){ls(LS,null);if(!quiet)$('#msg').textContent=e.code==='code'?'รหัสไม่ถูกต้อง ตรวจสอบตัวอักษรอีกครั้ง (เช่น เลข 0 กับตัว O)':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'}
+  try{var j=await call({get:'check'});UN=j.units||[];UNTIL=j.until||'';ls(LS,code);show()}
+  catch(e){ls(LS,null);$('#msg').textContent=e.code==='code'?'รหัสไม่ถูกต้อง ตรวจสอบตัวอักษรอีกครั้ง (รหัสไม่มีเลข 0, 1 และตัว O, I)':e.code==='expired'?'รหัสนี้หมดอายุแล้ว (ใช้ได้ถึง '+th(e.j.until)+')':e.code==='devices'?'รหัสนี้ใช้ครบ 3 เครื่องแล้ว ติดต่อร้านเพื่อรีเซ็ตเครื่อง':(quiet?'':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง')}
   $('#go').disabled=false;
 }
 function show(){
   $('#login').style.display='none';$('#out').style.display='';var R=$('#room');R.style.display='';
-  R.innerHTML='<div class="card"><h2>เลือกบท</h2><p class="mut">แต่ละบทมีแล็บจำลอง 2 แล็บ · เฉลยอธิบายทุกข้อ (เลขข้อตรงกับในเล่ม) · แบบฝึกออนไลน์ตรวจคะแนนทันที</p></div><div class="grid">'+
-  UNITS.map(function(x,i){return '<div class="card u" id="u'+x.u+'" style="--c:'+COL[i]+'"><h3>บทที่ '+x.u+' · '+E(x.t)+'</h3>'+
+  R.innerHTML='<div class="card"><h2>'+(UN.length===8?'ชุดเต็ม 8 บท':'บทที่ '+UN.join(', '))+'</h2><p class="mut">ใช้ได้ถึง <b>'+E(th(UNTIL))+'</b> · แต่ละบทมีแล็บจำลอง 2 แล็บ · เฉลยอธิบายทุกข้อ (เลขข้อตรงกับในเล่ม) · แบบฝึกออนไลน์ตรวจคะแนนทันที</p></div><div class="grid">'+
+  UNITS.filter(function(x){return UN.indexOf(x.u)>=0}).map(function(x){var i=x.u-1;return '<div class="card u" id="u'+x.u+'" style="--c:'+COL[i]+'"><h3>บทที่ '+x.u+' · '+E(x.t)+'</h3>'+
     x.labs.map(function(l){return '<div class="row"><button data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button></div>'}).join('')+
     '<div class="row"><button class="btn o" data-ans="'+x.u+'">เฉลยอธิบาย</button><button class="btn o" data-quiz="'+x.u+'">ทำแบบฝึกออนไลน์</button></div></div>'}).join('')+
   '</div><div id="qz"></div>';
@@ -104,7 +106,7 @@ async function renderUnit(u,mode){
   var Q=$('#qz');Q.innerHTML='<div class="card">กำลังโหลด…</div>';Q.scrollIntoView();
   var d;try{d=await quiz()}catch(e){Q.innerHTML='<div class="card err">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</div>';return}
   var c=d.units.filter(function(x){return x.unit==u})[0];if(!c){Q.innerHTML='';return}
-  var sec=null,h='<div class="card" style="--c:'+COL[u-1]+'"><div class="tabs">'+UNITS.map(function(x){return '<button data-'+mode+'="'+x.u+'"'+(x.u==u?' class="on"':'')+'>บท '+x.u+'</button>'}).join('')+'</div><h2>บทที่ '+c.unit+' · '+E(c.title)+' — '+(mode==='ans'?'เฉลยอธิบาย':'แบบฝึกออนไลน์ ('+c.items.length+' ข้อ)')+'</h2>';
+  var sec=null,h='<div class="card" style="--c:'+COL[u-1]+'"><div class="tabs">'+UNITS.filter(function(x){return UN.indexOf(x.u)>=0}).map(function(x){return '<button data-'+mode+'="'+x.u+'"'+(x.u==u?' class="on"':'')+'>บท '+x.u+'</button>'}).join('')+'</div><h2>บทที่ '+c.unit+' · '+E(c.title)+' — '+(mode==='ans'?'เฉลยอธิบาย':'แบบฝึกออนไลน์ ('+c.items.length+' ข้อ)')+'</h2>';
   c.items.forEach(function(it,k){
     if(it.t!==sec){h+='<div class="sec">'+S[it.t]+'</div>';sec=it.t}
     h+='<div class="q" data-k="'+k+'"><span class="n">'+it.n+'.</span> '+H(it.q)+figH(it);
@@ -149,7 +151,7 @@ document.addEventListener('click',function(e){
   if(b.id==='out'){ls(LS,null);code='';location.reload()}
 });
 $('#f').addEventListener('submit',function(e){e.preventDefault();enter($('#code').value)});
-var saved=ls(LS);if(saved){$('#code').value=saved;enter(saved,true)}
+var qc=(location.search.match(/[?&]c=([A-Za-z0-9-]+)/)||[])[1];if(qc){history.replaceState(null,'',location.pathname+location.hash);$('#code').value=qc.toUpperCase();enter(qc)}else{var saved=ls(LS);if(saved){$('#code').value=saved;enter(saved,true)}}
 })();
 </script>
 </body>

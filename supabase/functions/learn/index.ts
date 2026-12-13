@@ -9,6 +9,7 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
 const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || "";
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
+const KIT_DEVICES = 3;
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
@@ -143,26 +144,42 @@ Deno.serve(async (req) => {
     return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, sim_presets: Number(f.sim_presets ?? 3), sim_save: !!f.sim_save, sim_print: !!f.sim_print, price, plan: gp.plan, grade: c.grade || "ม.3" } });
   }
 
-  // ---------- ห้องผู้ซื้อชุดติวพิมพ์: เปิดด้วยรหัสที่พิมพ์ในเล่ม (ไม่ต้องล็อกอิน · ไม่เก็บข้อมูลผู้ใช้) ----------
+  // ---------- ห้องผู้ซื้อชุดติวพิมพ์: รหัสไม่ซ้ำต่อชุด (สติกเกอร์ในชุด) · อายุ 1 ปีนับจากใช้ครั้งแรก · ไม่เกิน 3 เครื่อง · ไม่ต้องล็อกอิน ----------
   if (a === "kit") {
     const kit = String(b.kit || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
-    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 40);
-    const { data: k } = await db.from("kits").select("id,code_hash,active").eq("id", kit).maybeSingle();
-    const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)))).map((x) => x.toString(16).padStart(2, "0")).join("");
-    if (!k || !k.active || !code || h !== k.code_hash) { await new Promise((r) => setTimeout(r, 600)); return json({ ok: false, error: "code" }, 403); }
+    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+    const dev = String(b.device || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 64);
+    const fmt = code.length === 10 ? code.slice(0, 2) + "-" + code.slice(2, 6) + "-" + code.slice(6) : code;
+    const { data: k } = await db.from("kit_codes").select("*").eq("code", fmt).eq("kit", kit).maybeSingle();
+    if (!k || k.revoked) { await new Promise((r) => setTimeout(r, 700)); return json({ ok: false, error: "code" }, 403); }
+    const now = new Date();
+    if (k.expires_at && new Date(k.expires_at) < now) return json({ ok: false, error: "expired", until: k.expires_at }, 403);
+    const devs: string[] = k.devices || [];
+    if (dev && !devs.includes(dev)) {
+      if (devs.length >= KIT_DEVICES) return json({ ok: false, error: "devices", max: KIT_DEVICES }, 403);
+      devs.push(dev);
+    }
+    const up: Record<string, unknown> = { devices: devs };
+    let until = k.expires_at;
+    if (!k.activated_at) { until = new Date(now.getTime() + 365 * 864e5).toISOString(); up.activated_at = now.toISOString(); up.expires_at = until; }
+    if (!k.activated_at || devs.length !== (k.devices || []).length) await db.from("kit_codes").update(up).eq("code", fmt);
+    const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
     const g = String(b.get || "check");
     if (g === "quiz") {
       const { data: f, error } = await db.storage.from("courses").download(`kit/${kit}/quiz.json`);
       if (error || !f) return json({ ok: false, error: "no_file" }, 404);
-      return json({ ok: true, quiz: JSON.parse(await f.text()) });
+      const q = JSON.parse(await f.text()); q.units = (q.units || []).filter((u: any) => units.includes(Number(u.unit)));
+      return json({ ok: true, quiz: q, units, until });
     }
     if (g === "lab") {
       const f = String(b.file || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40);
+      const LU: Record<string, number> = { eco: 1, gen: 2, mat: 3, chem: 4, elec: 5, wave: 6, light: 7, space: 8 };
+      if (!units.includes(LU[f.split("-")[0]] || 0)) return json({ ok: false, error: "scope" }, 403);
       const { data: su, error } = await db.storage.from("courses").createSignedUrl(`kit/${kit}/lab/${f}.html`, 600);
       if (error || !su?.signedUrl) return json({ ok: false, error: "no_file" }, 404);
-      return json({ ok: true, url: su.signedUrl });
+      return json({ ok: true, url: su.signedUrl, until });
     }
-    return json({ ok: true });
+    return json({ ok: true, units, until, scope: k.scope });
   }
 
   // ---------- ต้องล็อกอิน ----------
@@ -232,6 +249,25 @@ Deno.serve(async (req) => {
     if (b.ver) up.ver = String(b.ver).slice(0, 40);
     await db.from("courses").update(up).eq("id", id); freeCache.delete(id);
     return json({ ok: true });
+  }
+  if (a === "admin_kit_gen") {
+    const kit = String(b.kit || "m3").replace(/[^a-z0-9-]/g, "").slice(0, 20); const scope = /^(all|u[1-8])$/.test(String(b.scope)) ? String(b.scope) : "all";
+    const n = Math.max(1, Math.min(500, Math.round(Number(b.n) || 0))); const batch = new Date().toISOString().slice(0, 16).replace("T", " ") + " " + scope;
+    const AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; const rows: any[] = []; const seen = new Set<string>();
+    while (rows.length < n) { const r = crypto.getRandomValues(new Uint8Array(8)); const c = Array.from(r, (x) => AL[x % 32]).join(""); const code = kit.slice(0, 2).toUpperCase() + "-" + c.slice(0, 4) + "-" + c.slice(4); if (seen.has(code)) continue; seen.add(code); rows.push({ code, kit, scope, batch, note: b.note ? String(b.note).slice(0, 200) : null }); }
+    const { error } = await db.from("kit_codes").insert(rows); if (error) return json({ ok: false, error: error.message }, 500);
+    return json({ ok: true, batch, rows });
+  }
+  if (a === "admin_kit_list") {
+    const { data } = await db.from("kit_codes").select("*").order("created_at", { ascending: false }).limit(2000);
+    return json({ ok: true, rows: data || [] });
+  }
+  if (a === "admin_kit_set") {
+    const code = String(b.code || "").toUpperCase(); const up: Record<string, unknown> = {};
+    if ("revoked" in b) up.revoked = !!b.revoked;
+    if (b.reset_devices) up.devices = [];
+    if (b.note != null) up.note = String(b.note).slice(0, 200);
+    await db.from("kit_codes").update(up).eq("code", code); return json({ ok: true });
   }
   if (a === "admin_devices") { await db.from("member_devices").delete().eq("email", String(b.email || "").toLowerCase()); return json({ ok: true }); }
   return json({ ok: false, error: "action" }, 400);
