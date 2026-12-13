@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ห้องเรียนออนไลน์ · ManiDigitalTH</title>
-<meta name="description" content="ห้องเรียนออนไลน์วิทยาศาสตร์ ม.1–ม.3 ครบทุกบท: บทติว ข้อสอบพร้อมคำอธิบาย บอส ซิม คำศัพท์ 2 ภาษา ทดลองเล่นฟรี · สมาชิก 299 บาท/ปี">
+<meta name="description" content="ห้องเรียนออนไลน์วิทยาศาสตร์ ม.1–ม.3 ครบทุกบท: บทติว ข้อสอบพร้อมคำอธิบาย บอส ซิม คำศัพท์ 2 ภาษา ทดลองเล่นฟรี · บัตรชั้นละ 249 บาท/ปี · ครบทุกชั้น 399 บาท/ปี">
 <link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@500;600&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ main{padding:22px 0 40px}
 .tag.free{background:#fff4d6;color:var(--sun-ink)}
 .plan{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;border:2px solid var(--sun);background:#fffaf0}
 .plan .price{font:600 34px Mitr,sans-serif}.plan .price small{font-size:15px;color:var(--muted)}
-.plan ul{margin:8px 0 0;padding-left:20px}
+.plan ul{margin:8px 0 0;padding-left:20px}.pcard{text-align:center}.pcard h3{margin:6px 0 2px}.pcard .price{font:600 28px Mitr,sans-serif;margin:6px 0}.pcard .price small{font-size:14px;color:var(--muted)}.mlist{margin:6px 0 0;padding-left:20px}
 .cmp{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 .cmp th,.cmp td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
 .cmp td:nth-child(2),.cmp td:nth-child(3),.cmp th:nth-child(2),.cmp th:nth-child(3){text-align:center}
@@ -76,7 +76,7 @@ const C=window.MDTH||{},SB=C.url,AK=C.anon,SK='sb-'+(SB||'').replace(/^https:\/\
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
 const fmt=d=>new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
-let COURSES=null,PLAN={id:'m3-year',price:299,days:365},ME=null;
+let COURSES=null,PLAN={id:'m3-year',name:'สมาชิกรายปี ม.1–ม.3 (ครบทุกชั้น)',price:399,days:365,grades:['ม.1','ม.2','ม.3'],kind:'year'},PLANS=[],ME=null;
 function sess(){return LS.get(SK,null)}
 async function token(){const s=sess();if(!s||!s.refresh_token)return null;if(s.expires_at*1000>Date.now()+60000)return s.access_token;
   const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
@@ -86,25 +86,44 @@ async function api(body,auth){const h={apikey:AK,'content-type':'application/jso
 async function loadCourses(){if(COURSES)return COURSES;
   try{const r=await fetch(SB+'/rest/v1/courses?select=id,unit,ic,title,title_en,grade,q,topics,vocab,sims,page&active=eq.true&order=sort',{headers:{apikey:AK}});const j=await r.json();if(Array.isArray(j)&&j.length){COURSES=j;}}catch(_){}
   if(!COURSES){const j=await (await fetch('courses.json')).json();COURSES=j.courses.map(c=>({...c,title:c.title[0],title_en:c.title[1]}))}
-  try{const r=await fetch(SB+'/rest/v1/plans?select=id,name,price,days&id=eq.m3-year',{headers:{apikey:AK}});const j=await r.json();if(j[0])PLAN=j[0]}catch(_){}
+  try{const r=await fetch(SB+'/rest/v1/plans?select=id,name,price,days,grades,kind&active=eq.true',{headers:{apikey:AK}});const j=await r.json();if(Array.isArray(j)&&j.length){PLANS=j;PLAN=j.find(x=>x.id==='m3-year')||PLAN}}catch(_){}
+  if(!PLANS.length)PLANS=[PLAN];
   return COURSES}
+// แผน: บัตรชั้นเดียว (ม.1/ม.2/ม.3) · บัตรครบทุกชั้น · บัตรอัปเกรด
+const pl=id=>PLANS.find(x=>x.id===id);
+const gradePlans=()=>PLANS.filter(x=>x.kind!=='upgrade'&&(x.grades||[]).length===1).sort((a,b)=>String(a.grades[0]).localeCompare(String(b.grades[0])));
+const upPlan=()=>PLANS.find(x=>x.kind==='upgrade');
+const liveMs=()=>(ME&&ME.ok?ME.memberships:[]).filter(m=>new Date(m.expires_at)>new Date());
+const covers=g=>liveMs().filter(m=>((pl(m.plan)||{}).grades||[]).includes(g)).sort((a,b)=>new Date(b.expires_at)-new Date(a.expires_at))[0]||null;
+const allG=()=>[...new Set((COURSES||[]).map(c=>c.grade||'ม.3'))];
+const baseUntil=()=>{const b=liveMs().filter(m=>{const p=pl(m.plan);return p&&p.kind!=='upgrade'&&(p.grades||[]).length===1}).sort((a,b)=>new Date(b.expires_at)-new Date(a.expires_at))[0];return b?b.expires_at:null};
 function parse(){const h=location.hash.replace(/^#\/?/,'');const [p,qs]=h.split('?');return{p:p||'',q:Object.fromEntries(new URLSearchParams(qs||''))}}
-function units(list,member){const G=[...new Set(list.map(c=>c.grade||'ม.3'))];return G.map(g=>`<h3 class="sect" style="margin:18px 0 10px">วิทยาศาสตร์ ${esc(g)}</h3>`+unitGrid(list.filter(c=>(c.grade||'ม.3')===g),member)).join('')}
+function units(list,member){const G=[...new Set(list.map(c=>c.grade||'ม.3'))];return G.map(g=>{const mem=typeof member==='function'?member(g):member;return `<h3 class="sect" style="margin:18px 0 10px">วิทยาศาสตร์ ${esc(g)}${typeof member==='function'&&!mem?' <small style="font-weight:400;color:var(--muted)">· ทดลองฟรี</small>':''}</h3>`+unitGrid(list.filter(c=>(c.grade||'ม.3')===g),mem)}).join('')}
 function unitGrid(list,member){return '<div class="grid">'+list.map(c=>`<div class="card unit"><div class="ic">${esc(c.ic||'📘')}</div><small>บทที่ ${c.unit} · ${esc(c.grade||'ม.3')}</small><h3>${esc(c.title)}</h3><div class="meta">${c.q} ข้อ · ${c.topics} หัวข้อ · ศัพท์ ${c.vocab} คำ${c.sims?' · ซิม '+c.sims:''}</div><div>${member?'<span class="tag">ปลดล็อกแล้ว</span>':'<span class="tag free">ทดลองฟรีได้</span>'}</div><div class="row"><a class="btn${member?'':' ghost'}" href="${esc(c.page||c.id+'.html')}">${member?'▶ เล่น':'▶ ทดลองเล่นฟรี'}</a></div></div>`).join('')+'</div>'}
-function planCard(){const n=(COURSES||[]).length,q=(COURSES||[]).reduce((a,c)=>a+(c.q||0),0);
-  return `<div class="card plan"><div><span class="pill">สมาชิกรายปี</span><h2 style="margin:0">${esc(PLAN.name||'สมาชิกรายปี ม.1–ม.3 (ทุกบท)')}</h2>
-  <ul><li>เกมข้อสอบวิทยาศาสตร์ ม.1–ม.3 ครบ <b>${n} บท · ${q.toLocaleString()} ข้อ</b> พร้อมคำอธิบายทุกข้อ</li><li>บทติวทุกหัวข้อ บอสหัวข้อ บอสใหญ่ ซิมพร้อมภารกิจ คำศัพท์ 2 ภาษา</li><li>ใช้ได้ ${PLAN.days} วัน สูงสุด 3 เครื่อง · บทใหม่ที่เพิ่มระหว่างปีได้ด้วย</li><li>จ่ายครั้งเดียว ไม่ตัดเงินอัตโนมัติ</li></ul></div>
-  <div style="text-align:center"><div class="price">${Number(PLAN.price).toLocaleString()} <small>บาท/ปี</small></div><a class="btn sun" href="#buy">สมัครสมาชิก</a></div></div>`}
+function gStat(g){const L=(COURSES||[]).filter(c=>(c.grade||'ม.3')===g);return{n:L.length,q:L.reduce((a,c)=>a+(c.q||0),0),s:L.reduce((a,c)=>a+(c.sims||0),0)}}
+function planCard(){const n=(COURSES||[]).length,q=(COURSES||[]).reduce((a,c)=>a+(c.q||0),0),gp=gradePlans();
+  const one=p=>{const g=p.grades[0],t=gStat(g);return `<div class="card pcard"><span class="pill">${esc(g)}</span><h3>บัตรสมาชิก ${esc(g)}</h3><p class="meta">${t.n} บท · ${t.q.toLocaleString()} ข้อ · แล็บ ${t.s}</p><div class="price">${Number(p.price).toLocaleString()} <small>บาท/ปี</small></div><a class="btn" href="#buy?plan=${esc(p.id)}">เลือก ${esc(g)}</a></div>`};
+  return `<div class="card plan"><div><span class="pill">แนะนำ · คุ้มที่สุด</span><h2 style="margin:0">${esc(PLAN.name||'สมาชิกรายปี ม.1–ม.3 (ครบทุกชั้น)')}</h2>
+  <ul><li>เกมข้อสอบวิทยาศาสตร์ ม.1–ม.3 ครบ <b>${n} บท · ${q.toLocaleString()} ข้อ</b> พร้อมคำอธิบายทุกข้อ</li><li>บทติวทุกหัวข้อ บอสหัวข้อ บอสใหญ่ แล็บจำลองพร้อมภารกิจ คำศัพท์ 2 ภาษา</li><li>ใช้ได้ ${PLAN.days} วัน สูงสุด 3 เครื่อง · บทใหม่ที่เพิ่มระหว่างปีได้ด้วย</li><li>จ่ายครั้งเดียว ไม่ตัดเงินอัตโนมัติ</li></ul></div>
+  <div style="text-align:center"><div class="price">${Number(PLAN.price).toLocaleString()} <small>บาท/ปี</small></div><a class="btn sun" href="#buy?plan=${esc(PLAN.id)}">สมัครครบทุกชั้น</a></div></div>`+
+  (gp.length?`<h3 class="sect" style="margin:18px 0 10px">หรือเลือกเฉพาะชั้น</h3><div class="grid pgrid">${gp.map(one).join('')}</div><p class="note">มีบัตรชั้นแล้ว อยากได้ครบทุกชั้น? อัปเกรดได้ภายหลังในราคา ${Number((upPlan()||{}).price||179).toLocaleString()} บาท (ใช้ได้ถึงวันหมดอายุบัตรเดิม)</p>`:'')}
+function planSummary(p){const up=p.kind==='upgrade',g=(p.grades||[]),t=g.length===1?gStat(g[0]):null;
+  return `<div class="card plan"><div><span class="pill">${up?'อัปเกรด':g.length>1?'ครบทุกชั้น':esc(g[0])}</span><h2 style="margin:0">${esc(p.name)}</h2><ul>${up?`<li>เปิดครบทุกบท ม.1–ม.3 ถึงวันหมดอายุของบัตรชั้นเดิม${baseUntil()?' (<b>'+fmt(baseUntil())+'</b>)':''}</li><li>ใช้อีเมลเดียวกับบัญชีที่มีบัตรชั้นอยู่</li>`:t?`<li>วิทยาศาสตร์ ${esc(g[0])} ครบ <b>${t.n} บท · ${t.q.toLocaleString()} ข้อ</b> พร้อมคำอธิบาย</li><li>บทติว บอส แล็บจำลอง ${t.s} แล็บ คำศัพท์ 2 ภาษา</li>`:`<li>ครบทุกบท ม.1–ม.3</li>`}${up?'':`<li>ใช้ได้ ${p.days} วัน สูงสุด 3 เครื่อง</li>`}<li>จ่ายครั้งเดียว ไม่ตัดเงินอัตโนมัติ</li></ul></div><div style="text-align:center"><div class="price">${Number(p.price).toLocaleString()} <small>บาท</small></div></div></div>`}
 const CMP=`<table class="cmp"><tr><th></th><th>ทดลองฟรี</th><th>สมาชิก</th></tr><tr><td>บทติว</td><td>หัวข้อแรก</td><td>✅ ทุกหัวข้อ</td></tr><tr><td>ฝึกทำข้อสอบ + คำอธิบาย</td><td>หัวข้อละ 5 ข้อ</td><td>✅ ทุกข้อ</td></tr><tr><td>บอสหัวข้อ / บอสใหญ่ทั้งบท</td><td>🔒</td><td>✅</td></tr><tr><td>ภารกิจในซิม</td><td>2 ภารกิจ</td><td>✅ ครบ</td></tr><tr><td>คำศัพท์ EN–TH</td><td>20 คำ</td><td>✅ ครบทุกคำ</td></tr></table><p class="note">จำนวนที่เปิดให้ทดลองอาจปรับเปลี่ยนได้</p>`;
 
 async function home(){const s=sess();$('#view').innerHTML='<div class="in"><p style="padding:40px 0">กำลังโหลด…</p></div>';await loadCourses();
   if(s){ME=await api({action:'me'},true);if(!ME.ok){if(ME.error==='login'){LS.del(SK);return home()}}}
-  const m=ME&&ME.ok&&ME.memberships.find(x=>x.plan===PLAN.id),active=m&&new Date(m.expires_at)>new Date();
+  const G=allG(),cov=g=>!!covers(g),full=G.every(cov),any=G.some(cov),up=upPlan(),bu=baseUntil();
   let h=`<section class="hero"><div class="in"><span class="pill">ห้องเรียนออนไลน์ · วิทยาศาสตร์ ม.1–ม.3</span><h1>${s?'ห้องเรียนของฉัน':'เรียน ฝึก สอบ ครบทุกบท ในที่เดียว'}</h1><p>${s?esc(ME&&ME.email||''):'เกมข้อสอบ 2 ภาษา (ไทย/อังกฤษ) พร้อมบทติว คำอธิบายทุกข้อ ซิมจำลองการทดลอง และคำศัพท์ · ทดลองเล่นฟรีได้ทุกบท'}</p></div></section><main><div class="in">`;
   if(s&&ME&&ME.ok){
-    h+=`<div class="status"><div class="card">${active?`<h3 style="margin:0 0 4px">✅ สมาชิก ใช้ได้ถึง ${fmt(m.expires_at)}</h3><p class="note" style="margin:0">ต่ออายุได้ทุกเมื่อ วันใช้งานจะต่อจากวันหมดอายุเดิม</p><p style="margin:10px 0 0"><a class="btn ghost" href="#buy">ต่ออายุ ${Number(PLAN.price).toLocaleString()} บาท</a></p>`:m?`<h3 style="margin:0 0 4px">⏰ สมาชิกหมดอายุเมื่อ ${fmt(m.expires_at)}</h3><p style="margin:10px 0 0"><a class="btn sun" href="#buy">ต่ออายุ ${Number(PLAN.price).toLocaleString()} บาท/ปี</a></p>`:`<h3 style="margin:0 0 4px">ยังไม่เป็นสมาชิก</h3><p class="note" style="margin:0">ตอนนี้เล่นโหมดทดลองฟรีได้ทุกบท · ถ้าเพิ่งชำระเงิน ใช้อีเมลเดียวกับที่สั่งซื้อ</p><p style="margin:10px 0 0"><a class="btn sun" href="#buy">สมัครสมาชิก ${Number(PLAN.price).toLocaleString()} บาท/ปี</a></p>`}</div>
+    const ms=(ME.memberships||[]).slice().sort((a,b)=>new Date(b.expires_at)-new Date(a.expires_at));
+    const row=m=>{const p=pl(m.plan)||{name:m.plan},ok=new Date(m.expires_at)>new Date(),ren=p.kind!=='upgrade'&&p.price;return `<li>${ok?'✅':'⏰'} ${esc(p.name)} · ${ok?'ใช้ได้ถึง':'หมดอายุเมื่อ'} ${fmt(m.expires_at)}${ren?` · <a href="#buy?plan=${esc(m.plan)}">ต่ออายุ ${Number(p.price).toLocaleString()} บาท</a>`:''}</li>`};
+    h+=`<div class="status"><div class="card">${ms.length?`<h3 style="margin:0 0 4px">${full?'✅ สมาชิกครบทุกชั้น':any?'✅ สมาชิก':'⏰ สมาชิกหมดอายุ'}</h3><ul class="mlist">${ms.map(row).join('')}</ul>
+      ${any&&!full&&up&&bu?`<p style="margin:10px 0 0"><a class="btn sun" href="#buy?plan=${esc(up.id)}">อัปเกรดเป็นครบทุกชั้น ${Number(up.price).toLocaleString()} บาท</a></p><p class="note" style="margin:4px 0 0">เปิด ม.1–ม.3 ครบทุกบท ถึง ${fmt(bu)} (วันหมดอายุบัตรเดิม)</p>`:''}
+      ${!any?`<p style="margin:10px 0 0"><a class="btn sun" href="#buy">ต่ออายุ / สมัครใหม่</a></p>`:'<p class="note" style="margin:8px 0 0">ต่ออายุได้ทุกเมื่อ วันใช้งานจะต่อจากวันหมดอายุเดิม</p>'}`
+      :`<h3 style="margin:0 0 4px">ยังไม่เป็นสมาชิก</h3><p class="note" style="margin:0">ตอนนี้เล่นโหมดทดลองฟรีได้ทุกบท · ถ้าเพิ่งชำระเงินหรือแลกโค้ด ใช้อีเมลเดียวกับที่สั่งซื้อ</p><p style="margin:10px 0 0"><a class="btn sun" href="#buy">สมัครสมาชิก</a></p>`}</div>
     <div class="card"><h3 style="margin:0">เครื่องที่ใช้ (${(ME.devices||[]).length}/3)</h3><ul class="devs">${(ME.devices||[]).map(d=>`<li><span>${/iPhone|iPad/.test(d.ua)?'📱 iPhone/iPad':/Android/.test(d.ua)?'📱 Android':/Mac/.test(d.ua)?'💻 Mac':/Windows/.test(d.ua)?'💻 Windows':'🖥 อุปกรณ์'} · ใช้ล่าสุด ${fmt(d.last_seen)}${d.device===localStorage.getItem('mdth-dev')?' (เครื่องนี้)':''}</span><button class="btn ghost" style="padding:4px 12px" data-forget="${esc(d.device)}">นำออก</button></li>`).join('')||'<li>ยังไม่มี — เปิดเล่นบทไหนก็ได้ เครื่องนี้จะถูกบันทึก</li>'}</ul></div></div>`;
-    h+=`<h2 class="sect">บทเรียนของฉัน</h2>`+units(COURSES,active);
+    h+=`<h2 class="sect">บทเรียนของฉัน</h2>`+units(COURSES,g=>cov(g))+(any&&!full?`<h2 class="sect">เพิ่มชั้นอื่น</h2>`+planCard():'');
   }else{
     h+=planCard()+`<h2 class="sect">ทดลองเล่นฟรี</h2>`+units(COURSES,false)+`<h2 class="sect">ฟรี กับ สมาชิก ต่างกันอย่างไร</h2><div class="card">${CMP}</div>`+
     `<h2 class="sect">เป็นสมาชิกแล้ว?</h2><div class="card"><p style="margin-top:0">เข้าสู่ระบบด้วยอีเมลที่ใช้สั่งซื้อ ระบบจะส่งรหัส 6 หลักให้ ไม่ต้องจำรหัสผ่าน</p><a class="btn" href="#login">เข้าสู่ระบบ</a></div>`}
@@ -129,24 +148,27 @@ function login(q){const next=q.next||'';
     j.expires_at=Math.floor(Date.now()/1000)+(j.expires_in||3600);LS.set(SK,j);
     if(next&&/^[a-z0-9-]+$/.test(next))location.href=next+'.html';else{location.hash='';home()}};
 }
-async function buy(){await loadCourses();const s=sess(),lead=LS.get('mdth-lead',{});const em=(s&&s.user&&s.user.email)||lead.e||'';
-  $('#view').innerHTML=`<section class="hero"><div class="in"><h1>สมัครสมาชิกห้องเรียนออนไลน์</h1><p>จ่ายครั้งเดียว ใช้ได้ ${PLAN.days} วัน · ไม่ตัดเงินอัตโนมัติ</p></div></section><main><div class="in">${planCard().replace('<a class="btn sun" href="#buy">สมัครสมาชิก</a>','')}
-  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">ข้อมูลผู้สมัคร</h3><form class="f" id="bf"><input type="email" id="be" placeholder="อีเมล (ใช้เข้าสู่ระบบ)" autocomplete="email" required value="${esc(em)}"><input id="bn" placeholder="ชื่อ (ไม่บังคับ)" value="${esc(lead.n||'')}"><div style="display:flex;gap:8px"><input id="bc" maxlength="30" placeholder="โค้ดคูปองส่วนลด (ถ้ามี)" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button type="button" class="btn" id="bcg" style="white-space:nowrap">ใช้คูปอง</button></div><div id="bcm" style="font-size:14px"></div><input class="hp" id="bw" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="err" id="ber"></div><button class="btn sun" id="bgo">ไปหน้าชำระเงิน ${Number(PLAN.price).toLocaleString()} บาท</button>
+async function buy(q){q=q||{};await loadCourses();if(sess()&&!ME){ME=await api({action:'me'},true)}
+  const BP=pl(q.plan);
+  if(!BP){$('#view').innerHTML=`<section class="hero"><div class="in"><h1>เลือกบัตรสมาชิก</h1><p>จ่ายครั้งเดียว ไม่ตัดเงินอัตโนมัติ · ใช้ได้สูงสุด 3 เครื่อง</p></div></section><main><div class="in">${planCard()}</div></main>`;hdr();return}
+ const s=sess(),lead=LS.get('mdth-lead',{});const em=(s&&s.user&&s.user.email)||lead.e||'';
+  $('#view').innerHTML=`<section class="hero"><div class="in"><h1>สมัครสมาชิกห้องเรียนออนไลน์</h1><p>${BP.kind==='upgrade'?'เปิดครบทุกชั้นถึงวันหมดอายุบัตรเดิม':'จ่ายครั้งเดียว ใช้ได้ '+BP.days+' วัน'} · ไม่ตัดเงินอัตโนมัติ · <a href="#buy" style="color:inherit">เปลี่ยนบัตร</a></p></div></section><main><div class="in">${planSummary(BP)}
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">ข้อมูลผู้สมัคร</h3><form class="f" id="bf"><input type="email" id="be" placeholder="อีเมล (ใช้เข้าสู่ระบบ)" autocomplete="email" required value="${esc(em)}"><input id="bn" placeholder="ชื่อ (ไม่บังคับ)" value="${esc(lead.n||'')}"><div style="display:flex;gap:8px"><input id="bc" maxlength="30" placeholder="โค้ดคูปองส่วนลด (ถ้ามี)" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button type="button" class="btn" id="bcg" style="white-space:nowrap">ใช้คูปอง</button></div><div id="bcm" style="font-size:14px"></div><input class="hp" id="bw" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="err" id="ber"></div><button class="btn sun" id="bgo">ไปหน้าชำระเงิน ${Number(BP.price).toLocaleString()} บาท</button>
   <p class="note">ชำระด้วยพร้อมเพย์หรือบัตร · ชำระสำเร็จแล้วระบบเปิดสิทธิ์ให้อีเมลนี้ทันที และส่งอีเมลยืนยัน · ใช้อีเมลเดียวกันนี้เข้าสู่ระบบ</p></form></div></div></main>`;hdr();
-  let CP=null; const goTxt=()=>{$('#bgo').textContent='ไปหน้าชำระเงิน '+Number(CP?CP.total:PLAN.price).toLocaleString()+' บาท';};
+  let CP=null; const goTxt=()=>{$('#bgo').textContent='ไปหน้าชำระเงิน '+Number(CP?CP.total:BP.price).toLocaleString()+' บาท';};
   $('#bcg').onclick=async()=>{const c=$('#bc').value.trim().toUpperCase();$('#bcm').textContent='';CP=null;if(!c){goTxt();return}
-    $('#bcg').disabled=true;const r=await (await fetch(SB+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'check_coupon',coupon:c,items:[PLAN.id],email:$('#be').value.trim()})})).json().catch(()=>({ok:false}));$('#bcg').disabled=false;
+    $('#bcg').disabled=true;const r=await (await fetch(SB+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'check_coupon',coupon:c,items:[BP.id],email:$('#be').value.trim()})})).json().catch(()=>({ok:false}));$('#bcg').disabled=false;
     if(r.ok){CP=r;$('#bcm').style.color='#15803d';$('#bcm').textContent='ใช้คูปอง '+r.code+' แล้ว ✓ ('+r.label+')';}else{$('#bcm').style.color='#b91c1c';$('#bcm').textContent=r.message||'ใช้คูปองไม่ได้';}goTxt();};
   $('#bc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#bcg').click();}};
   $('#bc').oninput=()=>{if(CP&&$('#bc').value.trim().toUpperCase()!==CP.code){CP=null;$('#bcm').textContent='';goTxt();}};
   $('#bf').onsubmit=async e=>{e.preventDefault();const em=$('#be').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){$('#ber').textContent='กรุณากรอกอีเมลให้ถูกต้อง';return}
     $('#bgo').disabled=true;LS.set('mdth-lead',{e:em,n:$('#bn').value.trim()});
-    const r=await (await fetch(SB+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create_order',email:em,name:$('#bn').value.trim(),items:[PLAN.id],coupon:CP?CP.code:'',website:$('#bw').value,ref:LS.get('mdth-ref','')||null})})).json().catch(()=>({ok:false}));
-    if(!r.ok){$('#bgo').disabled=false;$('#ber').textContent=r.error==='coupon'?('คูปอง: '+(r.message||'ใช้ไม่ได้')):r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลัง':'สร้างคำสั่งซื้อไม่สำเร็จ ลองใหม่อีกครั้ง';return}
+    const r=await (await fetch(SB+'/functions/v1/shop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create_order',email:em,name:$('#bn').value.trim(),items:[BP.id],coupon:CP?CP.code:'',website:$('#bw').value,ref:LS.get('mdth-ref','')||null})})).json().catch(()=>({ok:false}));
+    if(!r.ok){$('#bgo').disabled=false;$('#ber').textContent=(r.error==='need_base'||r.error==='already_all')?r.message:r.error==='coupon'?('คูปอง: '+(r.message||'ใช้ไม่ได้')):r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลัง':'สร้างคำสั่งซื้อไม่สำเร็จ ลองใหม่อีกครั้ง';return}
     const o=r.order,mine=LS.get('mdth-orders',[]);mine.unshift({code:o.code,k:o.secret,at:Date.now()});LS.set('mdth-orders',mine.slice(0,20));
     location.href='/#/order/'+o.code+'?k='+o.secret};
 }
-function route(){const {p,q}=parse();if(p==='login')login(q);else if(p==='buy')buy();else home();window.scrollTo(0,0)}
+function route(){const {p,q}=parse();if(p==='login')login(q);else if(p==='buy')buy(q);else home();window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 })();
 </script>

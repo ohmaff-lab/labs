@@ -43,6 +43,25 @@ async function memberships(email: string) {
   const { data } = await db.from("memberships").select("plan,expires_at").ilike("email", email);
   return data || [];
 }
+// แผนทั้งหมด (ชั้นที่ครอบคลุม) — แคช 5 นาที
+let planCache: { at: number; rows: any[] } | null = null;
+async function plansAll() {
+  if (planCache && Date.now() - planCache.at < 300e3) return planCache.rows;
+  const { data } = await db.from("plans").select("id,name,price,days,grades,kind,active");
+  planCache = { at: Date.now(), rows: data || [] }; return planCache.rows;
+}
+// สิทธิ์ของบทชั้นนี้: สมาชิกที่แผนครอบคลุมชั้น (เลือกตัวที่หมดอายุช้าที่สุด)
+async function accessFor(ms: any[], grade: string) {
+  const P = await plansAll(); const g = grade || "ม.3";
+  const cover = ms.filter((m) => (P.find((p) => p.id === m.plan)?.grades || []).includes(g));
+  if (!cover.length) return null;
+  return cover.reduce((a, b) => (new Date(b.expires_at) > new Date(a.expires_at) ? b : a));
+}
+async function gradePrice(grade: string, fallbackPlan: string) {
+  const P = await plansAll();
+  const p = P.find((x) => x.active && x.kind === "year" && (x.grades || []).length === 1 && x.grades[0] === grade) || P.find((x) => x.id === fallbackPlan);
+  return { price: Number(p?.price || 249), plan: p?.id || fallbackPlan };
+}
 async function fullText(unit: string) {
   const { data, error } = await db.storage.from("courses").download(unit + ".js");
   if (error || !data) throw new Error("no_file");
@@ -112,16 +131,16 @@ Deno.serve(async (req) => {
   // ---------- ชุดทดลองฟรี (ไม่ต้องล็อกอิน) ----------
   if (a === "free") {
     const unit = String(b.unit || "");
-    const { data: c } = await db.from("courses").select("id,ver,free,active,plan").eq("id", unit).maybeSingle();
+    const { data: c } = await db.from("courses").select("id,ver,free,active,plan,grade").eq("id", unit).maybeSingle();
     if (!c || !c.active) return json({ ok: false, error: "unit" }, 404);
-    const conf = await cfg(); const { data: p } = await db.from("plans").select("price").eq("id", c.plan).maybeSingle();
-    const f = { ...conf.free, ...(c.free || {}) }; const price = Number(p?.price || 299);
+    const conf = await cfg(); const gp = await gradePrice(c.grade, c.plan);
+    const f = { ...conf.free, ...(c.free || {}) }; const price = gp.price;
     const key = (c.ver || "") + JSON.stringify(f) + price;
     let hit = freeCache.get(unit);
     if (!hit || hit.key !== key || Date.now() - hit.at > 10 * 60e3) {
       try { hit = { at: Date.now(), key, js: trimFree(await fullText(unit), f, price) }; freeCache.set(unit, hit); } catch (_) { return json({ ok: false, error: "no_file" }, 404); }
     }
-    return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, sim_presets: Number(f.sim_presets ?? 3), sim_save: !!f.sim_save, sim_print: !!f.sim_print, price } });
+    return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, sim_presets: Number(f.sim_presets ?? 3), sim_save: !!f.sim_save, sim_print: !!f.sim_print, price, plan: gp.plan, grade: c.grade || "ม.3" } });
   }
 
   // ---------- ต้องล็อกอิน ----------
@@ -133,7 +152,7 @@ Deno.serve(async (req) => {
     const now = Date.now();
     if (a === "me") {
       const { data: courses } = await db.from("courses").select("id,plan,unit,ic,title,title_en,grade,q,topics,vocab,sims,page,sort").eq("active", true).order("sort");
-      const { data: plans } = await db.from("plans").select("id,name,price,days,grades").eq("active", true);
+      const { data: plans } = await db.from("plans").select("id,name,price,days,grades,kind").eq("active", true);
       const { data: devs } = await db.from("member_devices").select("device,ua,last_seen").eq("email", email).order("last_seen", { ascending: false });
       return json({ ok: true, email, memberships: ms, courses: courses || [], plans: plans || [], devices: devs || [] });
     }
@@ -141,10 +160,10 @@ Deno.serve(async (req) => {
     if (a === "forget") { await db.from("member_devices").delete().eq("email", email).eq("device", String(b.device || "")); return json({ ok: true }); }
     // data
     const unit = String(b.unit || "");
-    const { data: c } = await db.from("courses").select("id,plan,ver,active").eq("id", unit).maybeSingle();
+    const { data: c } = await db.from("courses").select("id,plan,ver,active,grade").eq("id", unit).maybeSingle();
     if (!c || !c.active) return json({ ok: false, error: "unit" }, 404);
-    const m = ms.find((x: any) => x.plan === c.plan);
-    if (!m) return json({ ok: false, error: "not_member" }, 403);
+    const m = await accessFor(ms, c.grade);
+    if (!m) { const gp = await gradePrice(c.grade, c.plan); return json({ ok: false, error: ms.length ? "grade" : "not_member", grade: c.grade || "ม.3", plan: gp.plan, price: gp.price }, 403); }
     if (new Date(m.expires_at).getTime() < now) return json({ ok: false, error: "expired", until: m.expires_at }, 403);
     const conf = await cfg(); const dev = String(b.device || "").slice(0, 64);
     if (dev) {
@@ -181,7 +200,7 @@ Deno.serve(async (req) => {
       await db.from("settings").upsert({ key: "learn", value: v, updated_at: new Date().toISOString() });
       freeCache.clear();
     }
-    if (b.price != null && Number(b.price) > 0) { const p = Math.round(Number(b.price) * 100) / 100; await db.from("plans").update({ price: p, updated_at: new Date().toISOString() }).eq("id", String(b.plan || "m3-year")); await db.from("items").update({ price: p }).eq("plan", String(b.plan || "m3-year")); freeCache.clear(); }
+    if (b.price != null && Number(b.price) > 0) { const p = Math.round(Number(b.price) * 100) / 100; await db.from("plans").update({ price: p, updated_at: new Date().toISOString() }).eq("id", String(b.plan || "m3-year")); await db.from("items").update({ price: p }).eq("plan", String(b.plan || "m3-year")); freeCache.clear(); planCache = null; }
     return json({ ok: true, cfg: await cfg() });
   }
   if (a === "admin_course") {

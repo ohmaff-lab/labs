@@ -85,6 +85,19 @@ async function couponFor(codeIn: unknown, subtotal: number, email: string): Prom
 }
 async function settings() { const { data } = await db.from("settings").select("value").eq("key", "payment").maybeSingle(); return (data?.value || {}) as Record<string, string>; }
 
+// บัตรอัปเกรด: ต้องมีบัตรชั้นเดียว (kind=year) ที่ยังไม่หมดอายุ · ได้ครบทุกชั้นถึงวันหมดอายุของบัตรเดิม (ตัวที่หมดช้าสุด)
+async function upgradeBase(email: string, upPlan: string) {
+  const { data: ms } = await db.from("memberships").select("plan,expires_at").ilike("email", email);
+  const { data: ps } = await db.from("plans").select("id,grades,kind");
+  const P = ps || []; const up = P.find((p) => p.id === upPlan); const need: string[] = up?.grades || [];
+  const live = (ms || []).filter((m) => new Date(m.expires_at).getTime() > Date.now());
+  const covers = (g: string) => live.some((m) => (P.find((p) => p.id === m.plan)?.grades || []).includes(g));
+  if (need.length && need.every(covers)) return { ok: false, error: "already_all", message: "บัญชีนี้มีสิทธิ์ครบทุกชั้นอยู่แล้ว ไม่ต้องอัปเกรด" };
+  const base = live.filter((m) => { const p = P.find((x) => x.id === m.plan); return p && p.kind === "year" && (p.grades || []).length < need.length; });
+  if (!base.length) return { ok: false, error: "need_base", message: "บัตรอัปเกรดใช้ได้เมื่ออีเมลนี้มีบัตรสมาชิกชั้นใดชั้นหนึ่ง (ม.1 / ม.2 / ม.3) ที่ยังไม่หมดอายุ · ตรวจว่ากรอกอีเมลเดียวกับที่ใช้แลกบัตรชั้น" };
+  const until = base.reduce((a, b) => (new Date(b.expires_at) > new Date(a.expires_at) ? b : a)).expires_at;
+  return { ok: true, until };
+}
 async function markPaid(o: any, how: string, ref?: string, paid?: number, notify = true) {
   const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null, paid_amount: paid ?? o.amount }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
@@ -96,12 +109,19 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
     const { data: its } = await db.from("items").select("id,plan").in("id", (o.items as any[]).map((i) => i.id));
     for (const it of its || []) {
       if (!it.plan) continue; fileOnly = false;
-      const { data: p } = await db.from("plans").select("id,name,days").eq("id", it.plan).maybeSingle(); if (!p) continue;
+      const { data: p } = await db.from("plans").select("id,name,days,kind").eq("id", it.plan).maybeSingle(); if (!p) continue;
       const email = String(o.email).toLowerCase();
       const { data: m } = await db.from("memberships").select("id,expires_at,last_order").eq("email", email).eq("plan", p.id).maybeSingle();
       if (m && m.last_order === o.code) { memberHtml += `<p>✅ ${esc(p.name)} ใช้ได้ถึง <b>${new Date(m.expires_at).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</b></p>`; continue; }
-      const base = m && new Date(m.expires_at).getTime() > Date.now() ? new Date(m.expires_at).getTime() : Date.now();
-      const until = new Date(base + Number(p.days) * 864e5).toISOString();
+      let until: string;
+      if (p.kind === "upgrade") {
+        const ub = await upgradeBase(email, p.id);
+        if (!ub.ok) { memberHtml += `<p>⚠️ ${esc(p.name)}: ${esc(ub.message || "")} — ทีมงานจะตรวจสอบและติดต่อกลับ</p>`; if (notify) await lineAdmins(`⚠️ อัปเกรดไม่สำเร็จ ${o.code} · ${email} · ${ub.error}`); continue; }
+        until = new Date(Math.max(new Date(ub.until!).getTime(), m ? new Date(m.expires_at).getTime() : 0)).toISOString();
+      } else {
+        const base = m && new Date(m.expires_at).getTime() > Date.now() ? new Date(m.expires_at).getTime() : Date.now();
+        until = new Date(base + Number(p.days) * 864e5).toISOString();
+      }
       if (m) await db.from("memberships").update({ expires_at: until, last_order: o.code, note: how, updated_at: new Date().toISOString() }).eq("id", m.id);
       else await db.from("memberships").insert({ email, plan: p.id, expires_at: until, last_order: o.code, note: how });
       memberHtml += `<p>✅ ${esc(p.name)} ใช้ได้ถึง <b>${new Date(until).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</b></p>`;
@@ -165,10 +185,13 @@ Deno.serve(async (req) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return json({ ok: false, error: "email" }, 400);
     const ids = [...new Set((Array.isArray(b.items) ? b.items : []).map(String))].slice(0, 30);
     const { data: its } = await db.from("items").select("id,title,price,status,plan").in("id", ids);
-    // บัตรสมาชิก: 1 แผนต่อคำสั่งซื้อ (สินค้าฉบับเต็มทุกบทผูกแผนเดียวกัน) → เปลี่ยนเป็นสินค้าแผนหลัก
+    // บัตรสมาชิก: 1 แผนต่อคำสั่งซื้อ · บัตรอัปเกรดซ่อนจากหน้าร้าน (status hidden) แต่ซื้อจากหน้าห้องเรียนได้
     const seenPlan = new Set<string>();
-    const items = (its || []).filter((x) => x.status === "published" && Number(x.price) > 0 && (!x.plan || (!seenPlan.has(x.plan) && seenPlan.add(x.plan)))).map((x) => ({ id: x.id, title: x.title, price: Number(x.price) }));
+    const { data: upPlans } = await db.from("plans").select("id").eq("kind", "upgrade");
+    const UP = new Set((upPlans || []).map((x) => x.id));
+    const items = (its || []).filter((x) => (x.status === "published" || (x.status === "hidden" && x.plan && UP.has(x.plan))) && Number(x.price) > 0 && (!x.plan || (!seenPlan.has(x.plan) && seenPlan.add(x.plan)))).map((x) => ({ id: x.id, title: x.title, price: Number(x.price) }));
     if (!items.length) return json({ ok: false, error: "items" }, 400);
+    for (const x of its || []) if (x.plan && UP.has(x.plan) && items.some((i) => i.id === x.id)) { const ub = await upgradeBase(email, x.plan); if (!ub.ok) return json({ ok: false, error: ub.error, message: ub.message }, 400); }
     const pay = await settings();
     if (!useKshop(pay) && !/^\d{10,13}$/.test(String(pay.promptpay || "").replace(/\D/g, ""))) return json({ ok: false, error: "payment_not_ready" }, 503);
     const subtotal = Math.round(items.reduce((s, x) => s + x.price, 0) * 100) / 100;
@@ -203,6 +226,7 @@ Deno.serve(async (req) => {
     }
     const { data: it } = await db.from("items").select("id,title,price,plan").eq("id", rc.item_id).maybeSingle();
     if (!it) return json({ ok: false, error: "item", message: "สินค้าของโค้ดนี้ปิดไปแล้ว ติดต่อร้านค้า" }, 410);
+    if (it.plan) { const { data: ip } = await db.from("plans").select("kind").eq("id", it.plan).maybeSingle(); if (ip?.kind === "upgrade") { const ub = await upgradeBase(email, it.plan); if (!ub.ok) return json({ ok: false, error: ub.error, message: ub.message }, 409); } }
     // จองโค้ดแบบอะตอม (กันกดซ้ำ/แลกพร้อมกัน)
     const { data: claimed } = await db.from("redeem_codes").update({ redeemed_at: new Date().toISOString(), email }).eq("code", code).is("redeemed_at", null).eq("active", true).select("code");
     if (!claimed?.length) return json({ ok: false, error: "used", message: "โค้ดนี้ถูกใช้แล้ว" }, 409);
@@ -340,9 +364,9 @@ Deno.serve(async (req) => {
           const { data: its } = await db.from("items").select("id,plan").in("id", (ro.items as any[]).map((i) => i.id));
           for (const it of its || []) {
             if (!it.plan) continue;
-            const { data: pl } = await db.from("plans").select("days").eq("id", it.plan).maybeSingle();
+            const { data: pl } = await db.from("plans").select("days,kind").eq("id", it.plan).maybeSingle();
             const { data: m } = await db.from("memberships").select("id,expires_at").eq("email", String(ro.email).toLowerCase()).eq("plan", it.plan).maybeSingle();
-            if (m && pl) { const left = Math.max(Date.now(), new Date(m.expires_at).getTime() - Number(pl.days) * 864e5); await db.from("memberships").update({ expires_at: new Date(left).toISOString(), note: "หักสิทธิ์: ยกเลิกโค้ด " + rc.code, updated_at: new Date().toISOString() }).eq("id", m.id); revoked = "หักวันสมาชิกแล้ว"; }
+            if (m && pl) { const left = pl.kind === "upgrade" ? Date.now() : Math.max(Date.now(), new Date(m.expires_at).getTime() - Number(pl.days) * 864e5); await db.from("memberships").update({ expires_at: new Date(left).toISOString(), note: "หักสิทธิ์: ยกเลิกโค้ด " + rc.code, updated_at: new Date().toISOString() }).eq("id", m.id); revoked = "หักวันสมาชิกแล้ว"; }
           }
           revoked = revoked || "ปิดลิงก์ดาวน์โหลดแล้ว";
         }

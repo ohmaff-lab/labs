@@ -3,7 +3,7 @@
 (function () {
   var C = window.MDTH || {}, SB = C.url, AK = C.anon, UNIT = window.MDTH_UNIT;
   var SK = 'sb-' + (SB || '').replace(/^https:\/\/|\.supabase\.co.*$/g, '') + '-auth-token';
-  var CACHE_DAYS = 7, PRICE = 299, CFG = { boss: false, exam: false, sim_presets: 3, sim_save: false, sim_print: false };
+  var CACHE_DAYS = 7, PRICE = 249, BUYP = '', GRADE = '', CFG = { boss: false, exam: false, sim_presets: 3, sim_save: false, sim_print: false };
   function $(s) { return document.querySelector(s) }
   function sess() { try { return JSON.parse(localStorage.getItem(SK) || 'null') } catch (e) { return null } }
   function save(j) { j.expires_at = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600); try { localStorage.setItem(SK, JSON.stringify(j)) } catch (e) {} }
@@ -29,7 +29,7 @@
       var t = await token(); if (!t) return { st: 'guest' };
       var r = await fetch(SB + '/functions/v1/learn', { method: 'POST', headers: { apikey: AK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'data', unit: UNIT, device: dev(), ver: c && c.ver, url: 1 }) });
       var j = await r.json().catch(function () { return {} });
-      if (!r.ok) { if (r.status === 403 || r.status === 409) await cdel(UNIT); return { st: j.error || 'error', email: em, until: j.until, devices: j.devices } }
+      if (!r.ok) { if (r.status === 403 || r.status === 409) await cdel(UNIT); if (j.plan) BUYP = j.plan; if (j.grade) GRADE = j.grade; if (j.price) PRICE = j.price; return { st: j.error || 'error', email: em, until: j.until, devices: j.devices } }
       if (j.same && c) { c.exp = Date.now() + CACHE_DAYS * 864e5; c.until = j.until; await cput(UNIT, c); return { st: 'member', js: c.js, until: j.until, email: em } }
       if (!j.js && j.url) { var m = $('#sMenu'); if (m) m.innerHTML = '<p style="text-align:center;opacity:.7;padding:40px 0">กำลังโหลดชุดเต็ม (ครั้งแรกอาจใช้เวลาสักครู่)…</p>'; var fr2 = await fetch(j.url); if (!fr2.ok) throw new Error('file ' + fr2.status); j.js = await fr2.text() }
       var v = { js: j.js, ver: j.ver, email: em, until: j.until, exp: Date.now() + CACHE_DAYS * 864e5 }; await cput(UNIT, v);
@@ -79,15 +79,17 @@
       var why = r.st === 'expired' ? '⏰ สมาชิกหมดอายุแล้ว (' + fmt(r.until) + ') — ต่ออายุเพื่อเล่นครบทุกข้อ' :
         r.st === 'devices' ? '📱 บัญชีนี้ใช้ครบจำนวนเครื่องแล้ว (3 เครื่อง) — ไปที่ห้องเรียนของฉันเพื่อจัดการเครื่อง' :
         r.st === 'not_member' ? '🎁 บัญชี ' + esc(r.email) + ' ยังไม่เป็นสมาชิก — ตอนนี้เล่นโหมดทดลองฟรี' :
+        r.st === 'grade' ? '🎓 บัตรของบัญชี ' + esc(r.email) + ' ยังไม่รวม ' + esc(GRADE || 'ชั้นนี้') + ' — ตอนนี้เล่นโหมดทดลองฟรี' :
         r.st === 'offline' ? '📶 ออฟไลน์ — ตอนนี้เล่นโหมดทดลองฟรี (ต่อเน็ตแล้วรีเฟรชเพื่อโหลดชุดเต็ม)' :
         '🎁 <b>ทดลองเล่นฟรี</b> · เปิดให้ลอง ' + BOOK.topics.reduce(function (a, t) { return a + t.q.length }, 0) + ' จาก ' + BOOK.free.total + ' ข้อ';
-      h = '<span>' + why + '</span><a class="go" href="./#buy">ปลดล็อกทุกบท ' + PRICE + ' บาท/ปี</a>' + (r.st === 'guest' ? '<a href="./#login?next=' + encodeURIComponent(UNIT) + '">เข้าสู่ระบบ</a>' : '<a href="./">ห้องเรียนของฉัน</a>');
+      h = '<span>' + why + '</span><a class="go" href="' + buyUrl() + '">ปลดล็อก ' + esc(GRADE || 'ทุกบท') + ' ' + PRICE + ' บาท/ปี</a>' + (r.st === 'guest' ? '<a href="./#login?next=' + encodeURIComponent(UNIT) + '">เข้าสู่ระบบ</a>' : '<a href="./">ห้องเรียนของฉัน</a>');
     }
     b.innerHTML = h; var m = $('main'); m.insertBefore(b, m.firstChild);
   }
+  function buyUrl() { return './#buy' + (BUYP ? '?plan=' + encodeURIComponent(BUYP) : '') }
   function paywall(what) {
     var o = $('#mpay'); if (!o) { o = document.createElement('div'); o.id = 'mpay'; document.body.appendChild(o) }
-    o.innerHTML = '<div class="box"><div class="ic">🔒</div><h3>' + esc(what) + ' สำหรับสมาชิก</h3><p>สมาชิกรายปีปลดล็อก<b>ทุกข้อ ทุกบอส ทุกภารกิจซิม และคำศัพท์ครบ</b> ทุกบท ม.1–ม.3 (' + PRICE + ' บาท ใช้ได้ 365 วัน · บทใหม่ที่เพิ่มก็ได้ด้วย)</p><div class="row"><a class="btn" href="./#buy">สมัครสมาชิก ' + PRICE + ' บาท/ปี</a><a class="btn ghost" href="./#login?next=' + encodeURIComponent(UNIT) + '">เป็นสมาชิกแล้ว? เข้าสู่ระบบ</a></div><button class="x" aria-label="ปิด">✕</button></div>';
+    o.innerHTML = '<div class="box"><div class="ic">🔒</div><h3>' + esc(what) + ' สำหรับสมาชิก</h3><p>สมาชิกรายปีปลดล็อก<b>ทุกข้อ ทุกบอส ทุกภารกิจซิม และคำศัพท์ครบ</b> ทุกบท ' + esc(GRADE || 'ม.1–ม.3') + ' (' + PRICE + ' บาท ใช้ได้ 365 วัน · มีบัตรครบทุกชั้น ม.1–ม.3 ด้วย)</p><div class="row"><a class="btn" href="' + buyUrl() + '">สมัครสมาชิก ' + esc(GRADE) + ' ' + PRICE + ' บาท/ปี</a><a class="btn ghost" href="./#buy">ดูบัตรทั้งหมด</a><a class="btn ghost" href="./#login?next=' + encodeURIComponent(UNIT) + '">เป็นสมาชิกแล้ว? เข้าสู่ระบบ</a></div><button class="x" aria-label="ปิด">✕</button></div>';
     o.classList.add('on'); o.onclick = function (e) { if (e.target === o || e.target.classList.contains('x')) o.classList.remove('on') };
   }
 
@@ -95,7 +97,7 @@
     var m = $('#sMenu'); if (m) m.innerHTML = '<p style="text-align:center;opacity:.7;padding:40px 0">กำลังโหลด…</p>';
     var r = SB ? await getFull() : { st: 'guest' };
     var full = r.st === 'member' && r.js, fr = null;
-    if (!full) { fr = await getFree(); if (fr.cfg) for (var k in fr.cfg) CFG[k] = fr.cfg[k]; if (CFG.price) PRICE = CFG.price }
+    if (!full) { fr = await getFree(); if (fr.cfg) for (var k in fr.cfg) CFG[k] = fr.cfg[k]; if (CFG.price) PRICE = CFG.price; if (CFG.plan) BUYP = CFG.plan; if (CFG.grade) GRADE = CFG.grade }
     run(full ? r.js : fr.js);
     document.body.classList.toggle('mfree', !full);
     if (!full) {
