@@ -18,7 +18,7 @@ main{max-width:960px;margin:auto;padding:16px}
 h2{font:500 19px Kanit,sans-serif;margin:0 0 8px}
 input{font:600 20px Kanit,sans-serif;letter-spacing:1px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;max-width:320px;text-transform:uppercase}
 button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--pri);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
-.btn.o{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}button:disabled{opacity:.5}
+.btn.ol{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}button:disabled{opacity:.5}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .u{border-left:6px solid var(--c);}.u h3{margin:0 0 6px;font:500 16px Kanit,sans-serif}.u .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .err{color:var(--bad);font-weight:600}.mut{color:var(--mut);font-size:14px}
@@ -36,7 +36,7 @@ button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding
 </style>
 </head>
 <body>
-<header><div class="w"><div><h1>ห้องเรียนออนไลน์ ชุดติว ม.3</h1><small>แล็บจำลอง · เฉลยอธิบาย · แบบฝึกออนไลน์</small></div><button class="btn o" id="out" style="display:none;background:transparent;color:#fff;border-color:#fff">ออกจากห้อง</button></div></header>
+<header><div class="w"><div><h1>ห้องเรียนออนไลน์ ชุดติว ม.3</h1><small>แล็บจำลอง · เฉลยอธิบาย · แบบฝึกออนไลน์</small></div><button class="btn ol" id="out" style="display:none;background:transparent;color:#fff;border-color:#fff">ออกจากห้อง</button></div></header>
 <main id="app">
   <div class="card" id="login">
     <h2>กรอกรหัสเข้าห้องเรียน</h2>
@@ -88,7 +88,7 @@ function show(){
   R.innerHTML='<div class="card"><h2>'+(UN.length===8?'ชุดเต็ม 8 บท':'บทที่ '+UN.join(', '))+'</h2><p class="mut">ใช้ได้ถึง <b>'+E(th(UNTIL))+'</b> · แต่ละบทมีแล็บจำลอง 2 แล็บ · เฉลยอธิบายทุกข้อ (เลขข้อตรงกับในเล่ม) · แบบฝึกออนไลน์ตรวจคะแนนทันที</p></div><div class="grid">'+
   UNITS.filter(function(x){return UN.indexOf(x.u)>=0}).map(function(x){var i=x.u-1;return '<div class="card u" id="u'+x.u+'" style="--c:'+COL[i]+'"><h3>บทที่ '+x.u+' · '+E(x.t)+'</h3>'+
     x.labs.map(function(l){return '<div class="row"><button data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button></div>'}).join('')+
-    '<div class="row"><button class="btn o" data-ans="'+x.u+'">เฉลยอธิบาย</button><button class="btn o" data-quiz="'+x.u+'">ทำแบบฝึกออนไลน์</button></div></div>'}).join('')+
+    '<div class="row"><button class="btn ol" data-ans="'+x.u+'">เฉลยอธิบาย</button><button class="btn ol" data-quiz="'+x.u+'">ทำแบบฝึกออนไลน์</button></div></div>'}).join('')+
   '</div><div id="qz"></div>';
   var h=(location.hash.match(/^#u(\d)/)||[])[1];if(h){var el=document.getElementById('u'+h);if(el){el.scrollIntoView();el.style.outline='3px solid '+COL[h-1]}}
 }
@@ -122,7 +122,7 @@ async function renderUnit(u,mode){
     h+='</div>';
   });
   h+='</div>';
-  if(mode==='quiz')h+='<div class="score"><span id="sc">ทำแล้ว 0/'+c.items.length+'</span><span><button id="chk">ตรวจคำตอบ</button> <button class="btn o" id="rst">ทำใหม่</button></span></div>';
+  if(mode==='quiz')h+='<div class="score"><span id="sc">ทำแล้ว 0/'+c.items.length+'</span><span><button id="chk">ตรวจคำตอบ</button> <button class="btn ol" id="rst">ทำใหม่</button></span></div>';
   Q.innerHTML=h;Q.dataset.u=u;Q.dataset.mode=mode;
 }
 function num(s){var v=parseFloat(String(s).replace(/,/g,'').replace(/[^\d.\-eE+]/g,''));return isNaN(v)?null:v}
