@@ -143,6 +143,28 @@ Deno.serve(async (req) => {
     return json({ ok: true, js: hit.js, cfg: { boss: !!f.boss, exam: !!f.exam, sim_presets: Number(f.sim_presets ?? 3), sim_save: !!f.sim_save, sim_print: !!f.sim_print, price, plan: gp.plan, grade: c.grade || "ม.3" } });
   }
 
+  // ---------- ห้องผู้ซื้อชุดติวพิมพ์: เปิดด้วยรหัสที่พิมพ์ในเล่ม (ไม่ต้องล็อกอิน · ไม่เก็บข้อมูลผู้ใช้) ----------
+  if (a === "kit") {
+    const kit = String(b.kit || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
+    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 40);
+    const { data: k } = await db.from("kits").select("id,code_hash,active").eq("id", kit).maybeSingle();
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+    if (!k || !k.active || !code || h !== k.code_hash) { await new Promise((r) => setTimeout(r, 600)); return json({ ok: false, error: "code" }, 403); }
+    const g = String(b.get || "check");
+    if (g === "quiz") {
+      const { data: f, error } = await db.storage.from("courses").download(`kit/${kit}/quiz.json`);
+      if (error || !f) return json({ ok: false, error: "no_file" }, 404);
+      return json({ ok: true, quiz: JSON.parse(await f.text()) });
+    }
+    if (g === "lab") {
+      const f = String(b.file || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40);
+      const { data: su, error } = await db.storage.from("courses").createSignedUrl(`kit/${kit}/lab/${f}.html`, 600);
+      if (error || !su?.signedUrl) return json({ ok: false, error: "no_file" }, 404);
+      return json({ ok: true, url: su.signedUrl });
+    }
+    return json({ ok: true });
+  }
+
   // ---------- ต้องล็อกอิน ----------
   const u = await userOf(req);
   if (a === "me" || a === "data" || a === "devices" || a === "forget") {

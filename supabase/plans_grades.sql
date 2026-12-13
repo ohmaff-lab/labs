@@ -39,4 +39,20 @@ update public.items set sku = 'MDS-M3-1Y' where id = 'g3-year' and sku is null;
 update public.items set sku = 'MDS-UPG-ALL' where id = 'up-all' and sku is null;
 
 -- ตรวจผล
+
+-- ===== ห้องผู้ซื้อชุดติวพิมพ์ (kit) — เปิดด้วยรหัสที่พิมพ์ในเล่ม (เก็บเฉพาะ SHA-256 · ไม่มี policy = อ่านได้เฉพาะ Edge Function) =====
+create table if not exists public.kits (
+  id text primary key,            -- เช่น m3
+  title text not null,
+  code_hash text not null,        -- sha256 ของรหัสในเล่ม (ตัวพิมพ์ใหญ่)
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table public.kits enable row level security;
+grant all on public.kits to service_role;
+insert into public.kits (id, title, code_hash) values ('m3', 'ชุดติวพิมพ์ วิทยาศาสตร์ ม.3', '<SHA256 ของรหัสในเล่ม — ไม่เก็บใน repo สาธารณะ>')
+on conflict (id) do update set code_hash = excluded.code_hash, title = excluded.title, updated_at = now();
+
+-- ตรวจผล
 select p.id, p.name, p.price, p.days, p.grades, p.kind, i.status, i.sku from public.plans p left join public.items i on i.plan = p.id order by p.id;
+select id, title, active, left(code_hash,8) as hash8 from public.kits;
