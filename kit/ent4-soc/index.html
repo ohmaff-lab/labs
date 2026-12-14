@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ห้องเรียนออนไลน์ แนวข้อสอบเข้า ม.4 สังคมศึกษา · ManiDigitalTH</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Kanit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--bg:#f4f6fb;--card:#fff;--pri:#1e40af;--ok:#15803d;--bad:#b91c1c;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font-family:Sarabun,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6}
+header{background:var(--pri);color:#fff;padding:14px 16px}header .w{max-width:960px;margin:auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+header h1{font:700 20px Kanit,sans-serif;margin:0}header small{opacity:.85}
+main{max-width:960px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font:500 19px Kanit,sans-serif;margin:0 0 8px}
+input{font:600 20px Kanit,sans-serif;letter-spacing:1px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;max-width:320px;text-transform:uppercase}
+button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--pri);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ol{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.u{border-left:6px solid var(--c);}.u h3{margin:0 0 6px;font:500 16px Kanit,sans-serif}.u .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.err{color:var(--bad);font-weight:600}.mut{color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.tabs button{background:#e2e8f0;color:var(--ink)}.tabs button.on{background:var(--pri);color:#fff}
+.q{border-top:1px solid var(--line);padding:12px 0}.q .n{font-weight:700;color:var(--pri)}
+.sec{background:#e8effd;border-radius:6px;padding:2px 8px;margin:12px 0 4px;font-weight:600}
+.o{display:block;margin:4px 0;padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;background:#fff;text-align:left;color:var(--ink);font:400 15px Sarabun,sans-serif;width:100%}
+.o.sel{border-color:var(--pri);background:#eef2ff}.o.ok{border-color:var(--ok);background:#ecfdf3}.o.bad{border-color:var(--bad);background:#fef2f2}
+.x{background:#f8fafc;border-left:4px solid var(--ok);padding:6px 10px;margin-top:6px;border-radius:6px;font-size:15px}
+.fig{background:#0f1e3d;border-radius:8px;padding:6px;margin:6px 0;max-width:620px}.fig svg{width:100%;height:auto;display:block}.fig .sen{display:none}
+.ninp{font:600 16px Sarabun;width:140px;letter-spacing:0;text-transform:none;padding:6px 8px}
+.score{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--pri);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:5}
+.lab{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}.lab iframe{flex:1;border:0;background:#fff}.lab .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--pri);color:#fff}
+.terms{font-size:13px;color:var(--mut)}
+.psg i{display:inline-block;width:48%;font-style:normal;padding-left:1em;box-sizing:border-box}.psg{border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:10px 14px;margin:14px 0 8px;line-height:1.7}.psg p{margin:6px 0;text-indent:1.5em}</style>
+</head>
+<body>
+<header><div class="w"><div><h1>แนวข้อสอบเข้า ม.4 · สังคมศึกษา</h1><small>ทำข้อสอบออนไลน์ · เฉลยอธิบายทุกข้อ</small></div><button class="btn ol" id="out" style="display:none;background:transparent;color:#fff;border-color:#fff">ออกจากห้อง</button></div></header>
+<main id="app">
+  <div class="card" id="login">
+    <h2>กรอกรหัสเข้าห้องเรียน</h2>
+    <p class="mut">รหัสอยู่บน<b>สติกเกอร์ที่แปะในเล่มแนวข้อสอบเข้า ม.4 สังคมศึกษา</b> (สแกน QR บนสติกเกอร์ได้เลย) · ไม่ต้องสมัครสมาชิก ไม่ต้องกรอกอีเมล · ใช้ได้ 1 ปีนับจากวันที่กรอกรหัสครั้งแรก · ไม่เกิน 3 เครื่อง</p>
+    <form id="f"><input id="code" autocomplete="off" placeholder="M3-XXXX-XXXX" maxlength="20"> <button id="go">เข้าห้องเรียน</button></form>
+    <p id="msg" class="err"></p>
+  </div>
+  <div id="room" style="display:none"></div>
+  <p class="terms">ห้องเรียนออนไลน์เป็นบริการเสริม ไม่บังคับใช้ ข้อสอบและเฉลยอยู่ในเล่มครบแล้ว · เนื้อหา รหัส และลิงก์ อาจมีการปรับปรุง แก้ไข เปลี่ยนแปลง หรือยกเลิกได้ทุกเมื่อ โดยไม่ต้องแจ้งให้ทราบล่วงหน้า · รหัสใช้ได้ 1 ปีนับจากวันที่กรอกครั้งแรก ไม่เกิน 3 เครื่อง · กรุณาอย่าเผยแพร่รหัส หรือนำเนื้อหาไปขายต่อ/อัปโหลดซ้ำ · © ManiDigitalTH</p>
+</main>
+<div class="lab" id="lab"><div class="bar"><b id="labt"></b><button id="labx" style="background:#fff;color:var(--pri)">✕ ปิดแล็บ</button></div><iframe id="labf" title="แล็บจำลอง"></iframe></div>
+<script src="/config.js"></script>
+<script>
+(function(){
+var KIT='ent4-soc',LS='mdth_kit_'+KIT,SB=MDTH.url,AK=MDTH.anon;
+var COL=['#0f766e','#7c3aed','#b45309','#be123c','#1d4ed8','#0e7490','#a16207','#4338ca'];
+var UNITS=[];
+var S={m:'ตอนที่ 1 เลือกคำตอบที่ถูกที่สุด',tf:'ตอนที่ 2 ข้อความต่อไปนี้ถูกหรือผิด',n:'ตอนที่ 3 คำนวณ / เติมคำตอบ'},L=['ก','ข','ค','ง','จ'];
+var $=function(s){return document.querySelector(s)},code='',QUIZ=null,blobs={},UN=[],UNTIL='';
+function devId(){var d=ls('mdth_kit_dev');if(!d){d='k'+Math.random().toString(36).slice(2)+Date.now().toString(36);ls('mdth_kit_dev',d)}return d}
+function th(d){try{return new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}
+function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function H(s){return E(s).replace(/&lt;(\/?(?:b|sub|sup|u|br|p|i))&gt;/g,'<$1>').replace(/<b>\?<\/b>/g,'<b>____</b>')}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+async function call(body){
+  var r=await fetch(SB+'/functions/v1/learn',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify(Object.assign({action:'kit',kit:KIT,code:code,device:devId()},body))});
+  var j={};try{j=await r.json()}catch(e){}
+  if(!r.ok||!j.ok){var e=new Error(j.error||('http '+r.status));e.code=j.error;e.j=j;throw e}
+  return j;
+}
+async function enter(c,quiet){
+  code=String(c||'').trim().toUpperCase();if(!code)return;
+  $('#go').disabled=true;$('#msg').textContent='';
+  try{var j=await call({get:'check'});UNTIL=j.until||'';var d=await quiz();UNITS=d.units.map(function(u){return {u:u.unit,t:u.title,labs:[]}});UN=UNITS.map(function(x){return x.u});ls(LS,code);show()}
+  catch(e){ls(LS,null);$('#msg').textContent=e.code==='code'?'รหัสไม่ถูกต้อง ตรวจสอบตัวอักษรอีกครั้ง (รหัสไม่มีเลข 0, 1 และตัว O, I)':e.code==='expired'?'รหัสนี้หมดอายุแล้ว (ใช้ได้ถึง '+th(e.j.until)+')':e.code==='devices'?'รหัสนี้ใช้ครบ 3 เครื่องแล้ว ติดต่อร้านเพื่อรีเซ็ตเครื่อง':(quiet?'':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง')}
+  $('#go').disabled=false;
+}
+function show(){
+  $('#login').style.display='none';$('#out').style.display='';var R=$('#room');R.style.display='';
+  R.innerHTML='<div class="card"><h2>'+('แนวข้อสอบ '+UN.length+' ชุด')+'</h2><p class="mut">ใช้ได้ถึง <b>'+E(th(UNTIL))+'</b> · เฉลยอธิบายทุกข้อ (เลขชุดและเลขข้อตรงกับในเล่ม) · แบบฝึกออนไลน์ตรวจคะแนนทันที</p></div><div class="grid">'+
+  UNITS.filter(function(x){return UN.indexOf(x.u)>=0}).map(function(x){var i=x.u-1;return '<div class="card u" id="u'+x.u+'" style="--c:'+COL[i]+'"><h3>'+E(x.t)+'</h3>'+
+    x.labs.map(function(l){return '<div class="row"><button data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button></div>'}).join('')+
+    '<div class="row"><button class="btn ol" data-ans="'+x.u+'">เฉลยอธิบาย</button><button class="btn ol" data-quiz="'+x.u+'">ทำแบบฝึกออนไลน์</button></div></div>'}).join('')+
+  '</div><div id="qz"></div>';
+  var h=(location.hash.match(/^#u(\d)/)||[])[1];if(h){var el=document.getElementById('u'+h);if(el){el.scrollIntoView();el.style.outline='3px solid '+COL[h-1]}}
+}
+async function openLab(id,t){
+  $('#labt').textContent=t;$('#lab').style.display='flex';var f=$('#labf');
+  if(blobs[id]){f.src=blobs[id];return}
+  f.srcdoc='<p style="font-family:sans-serif;padding:20px">กำลังโหลดแล็บ…</p>';
+  try{var j=await call({get:'lab',file:id});var r=await fetch(j.url);if(!r.ok)throw 0;var b=await r.blob();
+    blobs[id]=URL.createObjectURL(new Blob([b],{type:'text/html'}));f.removeAttribute('srcdoc');f.src=blobs[id]}
+  catch(e){f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}
+}
+async function quiz(){if(QUIZ)return QUIZ;var j=await call({get:'quiz'});QUIZ=j.quiz;return QUIZ}
+function figH(it){return it.fig?'<div class="fig">'+it.fig+'</div>':''}
+function psgH(it){return it.p?'<div class="psg">'+(it.ph?'<b>'+H(it.ph)+'</b>':'')+'<div>'+H(it.p)+'</div></div>':''}
+async function renderUnit(u,mode){
+  var Q=$('#qz');Q.innerHTML='<div class="card">กำลังโหลด…</div>';Q.scrollIntoView();
+  var d;try{d=await quiz()}catch(e){Q.innerHTML='<div class="card err">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</div>';return}
+  var c=d.units.filter(function(x){return x.unit==u})[0];if(!c){Q.innerHTML='';return}
+  var sec=null,h='<div class="card" style="--c:'+COL[u-1]+'"><div class="tabs">'+UNITS.filter(function(x){return UN.indexOf(x.u)>=0}).map(function(x){return '<button data-'+mode+'="'+x.u+'"'+(x.u==u?' class="on"':'')+'>ชุด '+x.u+'</button>'}).join('')+'</div><h2>'+E(c.title)+' — '+(mode==='ans'?'เฉลยอธิบาย':'แบบฝึกออนไลน์ ('+c.items.length+' ข้อ)')+'</h2>';
+  c.items.forEach(function(it,k){
+    if(it.t!==sec){h+='<div class="sec">'+S[it.t]+'</div>';sec=it.t}
+    h+=psgH(it)+'<div class="q" data-k="'+k+'"><span class="n">'+it.n+'.</span> '+H(it.q)+figH(it);
+    if(mode==='ans'){
+      var ans=it.t==='m'?it.a+'. '+H((it.o||[])[L.indexOf(it.a)]):it.t==='n'?H(it.a)+(it.u?' '+H(it.u):''):H(it.a);
+      h+='<div class="x"><b>ตอบ '+ans+'</b>'+(it.x?'<br>'+H(it.x):'')+'</div>';
+    }else{
+      if(it.t==='m')h+=(it.o||[]).map(function(o,j){return '<button class="o" data-o="'+L[j]+'">'+L[j]+'. '+H(o)+'</button>'}).join('');
+      else if(it.t==='tf')h+=['ถูก','ผิด'].map(function(o){return '<button class="o" data-o="'+o+'" style="display:inline-block;width:auto;margin-right:6px">'+o+'</button>'}).join('');
+      else h+='<div>คำตอบ: <input class="ninp" inputmode="decimal" placeholder="ตัวเลข"> '+(it.u?H(it.u):'')+'</div>';
+      h+='<div class="x" style="display:none"></div>';
+    }
+    h+='</div>';
+  });
+  h+='</div>';
+  if(mode==='quiz')h+='<div class="score"><span id="sc">ทำแล้ว 0/'+c.items.length+'</span><span><button id="chk">ตรวจคำตอบ</button> <button class="btn ol" id="rst">ทำใหม่</button></span></div>';
+  Q.innerHTML=h;Q.dataset.u=u;Q.dataset.mode=mode;
+}
+function num(s){var v=parseFloat(String(s).replace(/,/g,'').replace(/[^\d.\-eE+]/g,''));return isNaN(v)?null:v}
+function check(){
+  var u=$('#qz').dataset.u,c=QUIZ.units.filter(function(x){return x.unit==u})[0],ok=0;
+  document.querySelectorAll('#qz .q').forEach(function(el){
+    var it=c.items[+el.dataset.k],good=false,x=el.querySelector('.x');
+    if(it.t==='n'){var v=num((el.querySelector('.ninp')||{}).value),a=num(it.a),tol=it.tol!=null?+it.tol:Math.max(Math.abs(a||0)*0.02,1e-9);good=v!=null&&a!=null&&Math.abs(v-a)<=tol}
+    else{var s=el.querySelector('.o.sel');good=!!s&&s.dataset.o===it.a;el.querySelectorAll('.o').forEach(function(b){b.disabled=true;if(b.dataset.o===it.a)b.classList.add('ok');else if(b.classList.contains('sel'))b.classList.add('bad')})}
+    if(good)ok++;
+    var ans=it.t==='m'?it.a:it.t==='n'?H(it.a)+(it.u?' '+H(it.u):''):H(it.a);
+    x.innerHTML=(good?'<b style="color:#15803d">✓ ถูก</b>':'<b style="color:#b91c1c">✗ ยังไม่ถูก</b> · ตอบ <b>'+ans+'</b>')+(it.x?'<br>'+H(it.x):'');x.style.display='';x.style.borderColor=good?'#15803d':'#b91c1c';
+  });
+  $('#sc').textContent='ได้ '+ok+' / '+c.items.length+' คะแนน';$('#chk').disabled=true;
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lab)return openLab(b.dataset.lab,b.dataset.t);
+  if(b.dataset.ans)return renderUnit(+b.dataset.ans,'ans');
+  if(b.dataset.quiz)return renderUnit(+b.dataset.quiz,'quiz');
+  if(b.classList.contains('o')&&!b.disabled){b.parentNode.querySelectorAll('.o').forEach(function(o){o.classList.remove('sel')});b.classList.add('sel');
+    $('#sc')&&($('#sc').textContent='ทำแล้ว '+document.querySelectorAll('#qz .o.sel').length+'/'+document.querySelectorAll('#qz .q').length);return}
+  if(b.id==='chk')return check();
+  if(b.id==='rst')return renderUnit(+$('#qz').dataset.u,'quiz');
+  if(b.id==='labx'){$('#lab').style.display='none';$('#labf').src='about:blank';return}
+  if(b.id==='out'){ls(LS,null);code='';location.reload()}
+});
+$('#f').addEventListener('submit',function(e){e.preventDefault();enter($('#code').value)});
+var qc=(location.search.match(/[?&]c=([A-Za-z0-9-]+)/)||[])[1];if(qc){history.replaceState(null,'',location.pathname+location.hash);$('#code').value=qc.toUpperCase();enter(qc)}else{var saved=ls(LS);if(saved){$('#code').value=saved;enter(saved,true)}}
+})();
+</script>
+</body>
+</html>
