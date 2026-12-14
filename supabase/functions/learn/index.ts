@@ -250,11 +250,12 @@ Deno.serve(async (req) => {
     await db.from("courses").update(up).eq("id", id); freeCache.delete(id);
     return json({ ok: true });
   }
+  const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO" };
   if (a === "admin_kit_gen") {
     const kit = String(b.kit || "m3").replace(/[^a-z0-9-]/g, "").slice(0, 20); const scope = /^(all|u[1-8])$/.test(String(b.scope)) ? String(b.scope) : "all";
     const n = Math.max(1, Math.min(500, Math.round(Number(b.n) || 0))); const batch = new Date().toISOString().slice(0, 16).replace("T", " ") + " " + scope;
     const AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; const rows: any[] = []; const seen = new Set<string>();
-    while (rows.length < n) { const r = crypto.getRandomValues(new Uint8Array(8)); const c = Array.from(r, (x) => AL[x % 32]).join(""); const code = kit.slice(0, 2).toUpperCase() + "-" + c.slice(0, 4) + "-" + c.slice(4); if (seen.has(code)) continue; seen.add(code); rows.push({ code, kit, scope, batch, note: b.note ? String(b.note).slice(0, 200) : null }); }
+    while (rows.length < n) { const r = crypto.getRandomValues(new Uint8Array(8)); const c = Array.from(r, (x) => AL[x % 32]).join(""); const code = (KIT_PREFIX[kit] || kit.slice(0, 2).toUpperCase()) + "-" + c.slice(0, 4) + "-" + c.slice(4); if (seen.has(code)) continue; seen.add(code); rows.push({ code, kit, scope, batch, note: b.note ? String(b.note).slice(0, 200) : null }); }
     const { error } = await db.from("kit_codes").insert(rows); if (error) return json({ ok: false, error: error.message }, 500);
     return json({ ok: true, batch, rows });
   }
