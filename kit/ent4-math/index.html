@@ -31,7 +31,7 @@ button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding
 .fig{background:#0f1e3d;border-radius:8px;padding:6px;margin:6px 0;max-width:620px}.fig svg{width:100%;height:auto;display:block}.fig .sen{display:none}
 .ninp{font:600 16px Sarabun;width:140px;letter-spacing:0;text-transform:none;padding:6px 8px}
 .score{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--pri);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:5}
-.lab{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}.lab iframe{flex:1;border:0;background:#fff}.lab .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--pri);color:#fff}
+.lab{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}.lab iframe{flex:1 1 auto;min-height:0;height:calc(100% - 52px);width:100%;border:0;background:#fff;display:block}.lab{height:100dvh}.lab .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--pri);color:#fff}
 .terms{font-size:13px;color:var(--mut)}
 </style>
 </head>
@@ -83,11 +83,14 @@ function show(){
   '</div><div id="qz"></div>';
   var h=(location.hash.match(/^#u(\d)/)||[])[1];if(h){var el=document.getElementById('u'+h);if(el){el.scrollIntoView();el.style.outline='3px solid '+COL[h-1]}}
 }
+var IOSLAB=/iPhone|iPad|iPod|Macintosh.*Mobile|Line\/|FBAN|FBAV|Instagram|Android.*wv/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 async function openLab(id,t){
   $('#labt').textContent=t;$('#lab').style.display='flex';var f=$('#labf');
   if(blobs[id]){f.src=blobs[id];return}
   f.srcdoc='<p style="font-family:sans-serif;padding:20px">กำลังโหลดแล็บ…</p>';
-  try{var j=await call({get:'lab',file:id});var r=await fetch(j.url);if(!r.ok)throw 0;var b=await r.blob();
+  try{var j=await call({get:'lab',file:id});var r=await fetch(j.url);if(!r.ok)throw 0;
+    if(IOSLAB){var tx=await r.text();f.removeAttribute('src');f.srcdoc=tx;return}
+    var b=await r.blob();
     blobs[id]=URL.createObjectURL(new Blob([b],{type:'text/html'}));f.removeAttribute('srcdoc');f.src=blobs[id]}
   catch(e){f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}
 }
@@ -143,7 +146,7 @@ document.addEventListener('click',function(e){
   if(b.classList.contains('nchk')&&!b.disabled){var q=b.closest('.q');if(num(q.querySelector('.ninp').value)==null)return;grade(q);live();return}
   if(b.id==='chk')return check();
   if(b.id==='rst')return renderUnit(+$('#qz').dataset.u,'quiz');
-  if(b.id==='labx'){$('#lab').style.display='none';$('#labf').src='about:blank';return}
+  if(b.id==='labx'){$('#lab').style.display='none';$('#labf').removeAttribute('srcdoc');$('#labf').src='about:blank';return}
   if(b.id==='out'){ls(LS,null);code='';location.reload()}
 });
 document.addEventListener('change',function(e){if(e.target.id==='inst'){INST=e.target.checked;try{localStorage.setItem('mdth_inst',INST?'1':'0')}catch(_){};$('#chk').textContent=INST?'สรุปคะแนน':'ตรวจคำตอบ';live()}});

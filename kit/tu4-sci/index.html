@@ -31,7 +31,7 @@ button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding
 .fig{background:#0f1e3d;border-radius:8px;padding:6px;margin:6px 0;max-width:620px}.fig svg{width:100%;height:auto;display:block}.fig .sen{display:none}
 .ninp{font:600 16px Sarabun;width:140px;letter-spacing:0;text-transform:none;padding:6px 8px}
 .score{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--pri);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:5}
-.lab{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}.lab iframe{flex:1;border:0;background:#fff}.lab .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--pri);color:#fff}
+.lab{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}.lab iframe{flex:1 1 auto;min-height:0;height:calc(100% - 52px);width:100%;border:0;background:#fff;display:block}.lab{height:100dvh}.lab .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--pri);color:#fff}
 .terms{font-size:13px;color:var(--mut)}
 .psg i{display:inline-block;width:48%;font-style:normal;padding-left:1em;box-sizing:border-box}.psg{border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:10px 14px;margin:14px 0 8px;line-height:1.7}.psg p{margin:6px 0;text-indent:1.5em}.lg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.lg button{background:#e2e8f0;color:var(--ink)}.lg button.on{background:var(--pri);color:#fff}.lt{margin:10px 0 2px;font:500 15px Kanit,sans-serif;color:var(--pri)}.lb{display:block;width:100%;text-align:left;margin:4px 0;background:#fff;color:var(--ink);border:1.5px solid var(--line)}.lb:hover{border-color:var(--pri)}
 .tg{display:inline-block;font:500 12px Kanit,sans-serif;border:1px solid #94a3b8;border-radius:10px;padding:0 7px;margin-left:6px;color:#334155;white-space:nowrap;vertical-align:1px}.tg i{font-style:normal;color:#c2410c;letter-spacing:-1px}.tg i s{color:#cbd5e1;text-decoration:none}
@@ -87,11 +87,14 @@ function show(){
 }
 function labH(){var n=0;LABS.forEach(function(g){g[1].forEach(function(u){n+=u[1].length})});return '<div class="card" id="labs"><h2>🔬 บทติวเสริม: แล็บจำลองเสมือนจริง ม.1–ม.3 ('+n+' แล็บ)</h2><p class="mut">ทบทวนเนื้อหาวิทยาศาสตร์ ม.ต้น ครบทุกบท ด้วยการทดลองบนหน้าจอ · เลือกชั้น แล้วกดแล็บที่ต้องการ (เปิดครั้งแรกอาจใช้เวลาโหลดสักครู่)</p><div class="lg">'+LABS.map(function(g,i){return '<button data-lg="'+i+'"'+(i===LG?' class="on"':'')+'>'+E(g[0])+'</button>'}).join('')+'</div><div id="lbody">'+lbody()+'</div></div>'}
 function lbody(){return LABS[LG][1].map(function(u){return '<div class="lt">'+E(LABS[LG][0])+' · '+E(u[0])+'</div>'+u[1].map(function(l){return '<button class="lb" data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button>'}).join('')}).join('')}
+var IOSLAB=/iPhone|iPad|iPod|Macintosh.*Mobile|Line\/|FBAN|FBAV|Instagram|Android.*wv/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 async function openLab(id,t){
   $('#labt').textContent=t;$('#lab').style.display='flex';var f=$('#labf');
   if(blobs[id]){f.src=blobs[id];return}
   f.srcdoc='<p style="font-family:sans-serif;padding:20px">กำลังโหลดแล็บ…</p>';
-  try{var j=await call({get:'lab',file:id});var r=await fetch(j.url);if(!r.ok)throw 0;var b=await r.blob();
+  try{var j=await call({get:'lab',file:id});var r=await fetch(j.url);if(!r.ok)throw 0;
+    if(IOSLAB){var tx=await r.text();f.removeAttribute('src');f.srcdoc=tx;return}
+    var b=await r.blob();
     blobs[id]=URL.createObjectURL(new Blob([b],{type:'text/html'}));f.removeAttribute('srcdoc');f.src=blobs[id]}
   catch(e){f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}
 }
@@ -150,7 +153,7 @@ document.addEventListener('click',function(e){
   if(b.classList.contains('nchk')&&!b.disabled){var q=b.closest('.q');if(num(q.querySelector('.ninp').value)==null)return;grade(q);live();return}
   if(b.id==='chk')return check();
   if(b.id==='rst')return renderUnit(+$('#qz').dataset.u,'quiz');
-  if(b.id==='labx'){$('#lab').style.display='none';$('#labf').src='about:blank';return}
+  if(b.id==='labx'){$('#lab').style.display='none';$('#labf').removeAttribute('srcdoc');$('#labf').src='about:blank';return}
   if(b.id==='out'){ls(LS,null);code='';location.reload()}
 });
 document.addEventListener('change',function(e){if(e.target.id==='inst'){INST=e.target.checked;try{localStorage.setItem('mdth_inst',INST?'1':'0')}catch(_){};$('#chk').textContent=INST?'สรุปคะแนน':'ตรวจคำตอบ';live()}});
