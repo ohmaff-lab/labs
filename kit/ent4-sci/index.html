@@ -87,7 +87,7 @@ function show(){
 }
 function labH(){var n=0;LABS.forEach(function(g){g[1].forEach(function(u){n+=u[1].length})});return '<div class="card" id="labs"><h2>🔬 บทติวเสริม: แล็บจำลองเสมือนจริง ม.1–ม.3 ('+n+' แล็บ)</h2><p class="mut">ทบทวนเนื้อหาวิทยาศาสตร์ ม.ต้น ครบทุกบท ด้วยการทดลองบนหน้าจอ · เลือกชั้น แล้วกดแล็บที่ต้องการ (เปิดครั้งแรกอาจใช้เวลาโหลดสักครู่)</p><div class="lg">'+LABS.map(function(g,i){return '<button data-lg="'+i+'"'+(i===LG?' class="on"':'')+'>'+E(g[0])+'</button>'}).join('')+'</div><div id="lbody">'+lbody()+'</div></div>'}
 function lbody(){return LABS[LG][1].map(function(u){return '<div class="lt">'+E(LABS[LG][0])+' · '+E(u[0])+'</div>'+u[1].map(function(l){return '<button class="lb" data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button>'}).join('')}).join('')}
-var IOSLAB=/iPhone|iPad|iPod|Macintosh.*Mobile|Line\/|FBAN|FBAV|Instagram|Android.*wv/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+var IOSLAB=/iPhone|iPad|iPod|Android|Mobi|Line\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 async function openLab(id,t){
   $('#labt').textContent=t;$('#lab').style.display='flex';var f=$('#labf');
   if(blobs[id]){f.src=blobs[id];return}
@@ -96,7 +96,7 @@ async function openLab(id,t){
     if(IOSLAB){var tx=await r.text();f.removeAttribute('src');f.srcdoc=tx;return}
     var b=await r.blob();
     blobs[id]=URL.createObjectURL(new Blob([b],{type:'text/html'}));f.removeAttribute('srcdoc');f.src=blobs[id]}
-  catch(e){f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}
+  catch(e){f.removeAttribute('src');f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง<br><small style="color:#64748b">รหัสปัญหา: '+String((e&&(e.code||e.message))||'net').replace(/[<>&]/g,'')+'</small></p>'}
 }
 async function quiz(){if(QUIZ)return QUIZ;var j=await call({get:'quiz'});QUIZ=j.quiz;return QUIZ}
 function figH(it){return it.fig?'<div class="fig">'+it.fig+'</div>':''}

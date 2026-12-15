@@ -85,7 +85,7 @@ function show(){
   '</div><div id="qz"></div>';
   var h=(location.hash.match(/^#u(\d)/)||[])[1];if(h){var el=document.getElementById('u'+h);if(el){el.scrollIntoView();el.style.outline='3px solid '+COL[h-1]}}
 }
-var IOSLAB=/iPhone|iPad|iPod|Macintosh.*Mobile|Line\/|FBAN|FBAV|Instagram|Android.*wv/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+var IOSLAB=/iPhone|iPad|iPod|Android|Mobi|Line\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 async function openLab(id,t){
   $('#labt').textContent=t;$('#lab').style.display='flex';var f=$('#labf');
   if(blobs[id]){f.src=blobs[id];return}
@@ -94,7 +94,7 @@ async function openLab(id,t){
     if(IOSLAB){var tx=await r.text();f.removeAttribute('src');f.srcdoc=tx;return}
     var b=await r.blob();
     blobs[id]=URL.createObjectURL(new Blob([b],{type:'text/html'}));f.removeAttribute('srcdoc');f.src=blobs[id]}
-  catch(e){f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}
+  catch(e){f.removeAttribute('src');f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดแล็บไม่สำเร็จ ลองใหม่อีกครั้ง<br><small style="color:#64748b">รหัสปัญหา: '+String((e&&(e.code||e.message))||'net').replace(/[<>&]/g,'')+'</small></p>'}
 }
 async function quiz(){if(QUIZ)return QUIZ;var j=await call({get:'quiz'});QUIZ=j.quiz;return QUIZ}
 function tgH(it){if(!it.tag)return '';var s=it.star||0;return '<span class="tg">'+E(it.tag)+' <i>'+'★'.repeat(s)+'<s>'+'★'.repeat(3-s)+'</s></i></span>'}
