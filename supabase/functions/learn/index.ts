@@ -259,7 +259,7 @@ Deno.serve(async (req) => {
     await db.from("courses").update(up).eq("id", id); freeCache.delete(id);
     return json({ ok: true });
   }
-  const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC" };
+  const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC", "sci-m1": "S1", "sci-m2": "S2", "sci-m3": "S3" };
   if (a === "admin_kit_gen") {
     const kit = String(b.kit || "m3").replace(/[^a-z0-9-]/g, "").slice(0, 20); const scope = /^(all|u[1-8])$/.test(String(b.scope)) ? String(b.scope) : "all";
     const n = Math.max(1, Math.min(500, Math.round(Number(b.n) || 0))); const batch = new Date().toISOString().slice(0, 16).replace("T", " ") + " " + scope;
