@@ -38,7 +38,7 @@ button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding
 </style>
 </head>
 <body>
-<header><div class="w"><div><h1>เก่งวิทย์ ม.2 · ข้อสอบครบทุกบท</h1><small>ทำข้อสอบออนไลน์ · เฉลยอธิบายทุกข้อ</small></div><button class="btn ol" id="out" style="display:none;background:transparent;color:#fff;border-color:#fff">ออกจากห้อง</button></div></header>
+<header><div class="w"><div><h1>เก่งวิทย์ ม.2 · ข้อสอบครบทุกบท</h1><small>ทำข้อสอบออนไลน์ · เฉลยอธิบายทุกข้อ · แล็บจำลอง 25 แล็บ</small></div><button class="btn ol" id="out" style="display:none;background:transparent;color:#fff;border-color:#fff">ออกจากห้อง</button></div></header>
 <main id="app">
   <div class="card" id="login">
     <h2>กรอกรหัสเข้าห้องเรียน</h2>
@@ -55,7 +55,7 @@ button,.btn{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding
 (function(){
 var KIT='sci-m2',LS='mdth_kit_'+KIT,SB=MDTH.url,AK=MDTH.anon;
 var COL=['#0f766e','#7c3aed','#b45309','#be123c','#1d4ed8','#0e7490','#a16207','#4338ca','#15803d'];
-var UNITS=[];
+var UNITS=[];var LABMAP={"1": [["m2-body-1", "แล็บระบบหายใจ"], ["m2-body-2", "แล็บระบบหมุนเวียนเลือด"], ["m2-body-3", "แล็บระบบขับถ่าย"], ["m2-body-4", "แล็บระบบประสาท"]], "2": [["m2-repro-1", "แล็บระบบสืบพันธุ์และวัยหนุ่มสาว"], ["m2-repro-2", "แล็บรอบเดือน"], ["m2-repro-3", "แล็บการปฏิสนธิและการตั้งครรภ์"]], "3": [["m2-mix-1", "แล็บการแยกสารผสม"], ["m2-mix-2", "แล็บสารละลาย"]], "4": [["m2-force-1", "แล็บแรงลัพธ์และแรงเสียดทาน"], ["m2-force-2", "แล็บความดันของเหลวและแรงลอยตัว"], ["m2-force-3", "แล็บโมเมนต์และสนามของแรง"]], "5": [["m2-motion-1", "แล็บปริมาณเวกเตอร์และการกระจัด"], ["m2-motion-2", "แล็บอัตราเร็วและความเร็ว"]], "6": [["m2-energy-1", "แล็บงานและกำลัง"], ["m2-energy-2", "แล็บเครื่องกลอย่างง่าย"], ["m2-energy-3", "แล็บพลังงาน"]], "7": [["m2-earth-1", "แล็บชั้นของโลก"], ["m2-earth-2", "แล็บการเปลี่ยนแปลงผิวโลก"], ["m2-earth-3", "แล็บแหล่งพลังงาน"]], "8": [["m2-soil-1", "แล็บดินและสมบัติของดิน"], ["m2-soil-2", "แล็บชั้นดินและการเกิดดิน"], ["m2-soil-3", "แล็บการใช้และปรับปรุงดิน"]], "9": [["m2-water-1", "แล็บน้ำผิวดินและน้ำใต้ดิน"], ["m2-water-2", "แล็บภัยจากน้ำ"]]};
 var S={m:'ตอนที่ 1 เลือกคำตอบที่ถูกที่สุด',tf:'ตอนที่ 2 ข้อความต่อไปนี้ถูกหรือผิด',n:'ตอนที่ 2 เติมคำตอบ (ตอบเป็นตัวเลข)'},L=['ก','ข','ค','ง','จ'];
 var $=function(s){return document.querySelector(s)},code='',QUIZ=null,blobs={},UN=[],UNTIL='';
 function devId(){var d=ls('mdth_kit_dev');if(!d){d='k'+Math.random().toString(36).slice(2)+Date.now().toString(36);ls('mdth_kit_dev',d)}return d}
@@ -72,7 +72,7 @@ async function call(body){
 async function enter(c,quiet){
   code=String(c||'').trim().toUpperCase();if(!code)return;
   $('#go').disabled=true;$('#msg').textContent='';
-  try{var j=await call({get:'check'});UNTIL=j.until||'';var d=await quiz();UNITS=d.units.map(function(u){return {u:u.unit,t:u.title,labs:[]}});UN=UNITS.map(function(x){return x.u});ls(LS,code);show()}
+  try{var j=await call({get:'check'});UNTIL=j.until||'';var d=await quiz();UNITS=d.units.map(function(u){return {u:u.unit,t:u.title,labs:LABMAP[u.unit]||[]}});UN=UNITS.map(function(x){return x.u});ls(LS,code);show()}
   catch(e){ls(LS,null);$('#msg').textContent=e.code==='code'?'รหัสไม่ถูกต้อง ตรวจสอบตัวอักษรอีกครั้ง (รหัสไม่มีเลข 0, 1 และตัว O, I)':e.code==='expired'?'รหัสนี้หมดอายุแล้ว (ใช้ได้ถึง '+th(e.j.until)+')':e.code==='devices'?'รหัสนี้ใช้ครบ 3 เครื่องแล้ว ติดต่อร้านเพื่อรีเซ็ตเครื่อง':(quiet?'':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง')}
   $('#go').disabled=false;
 }
@@ -80,8 +80,8 @@ function show(){
   $('#login').style.display='none';$('#out').style.display='';var R=$('#room');R.style.display='';
   R.innerHTML='<div class="card"><h2>'+('ข้อสอบ '+UN.length+' บท')+'</h2><p class="mut">ทุกข้อมีป้ายหัวข้อ · ใช้ได้ถึง <b>'+E(th(UNTIL))+'</b> · เฉลยอธิบายทุกข้อ (เลขบทและเลขข้อตรงกับในเล่ม) · แบบฝึกออนไลน์ตรวจคะแนนทันที</p></div><div class="grid">'+
   UNITS.filter(function(x){return UN.indexOf(x.u)>=0}).map(function(x){var i=x.u-1;return '<div class="card u" id="u'+x.u+'" style="--c:'+COL[i]+'"><h3>'+E(x.t)+'</h3>'+
-    x.labs.map(function(l){return '<div class="row"><button data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button></div>'}).join('')+
-    '<div class="row"><button class="btn ol" data-ans="'+x.u+'">เฉลยอธิบาย</button><button class="btn ol" data-quiz="'+x.u+'">ทำแบบฝึกออนไลน์</button></div></div>'}).join('')+
+    '<div class="row"><button class="btn ol" data-ans="'+x.u+'">เฉลยอธิบาย</button><button class="btn ol" data-quiz="'+x.u+'">ทำแบบฝึกออนไลน์</button></div>'+
+    (x.labs.length?'<div class="mut" style="margin:10px 0 4px;font-weight:700">🔬 แล็บจำลองของบทนี้</div>'+x.labs.map(function(l){return '<div class="row"><button data-lab="'+l[0]+'" data-t="'+E(l[1])+'">▶ '+E(l[1])+'</button></div>'}).join(''):'')+'</div>'}).join('')+
   '</div><div id="qz"></div>';
   var h=(location.hash.match(/^#u(\d)/)||[])[1];if(h){var el=document.getElementById('u'+h);if(el){el.scrollIntoView();el.style.outline='3px solid '+COL[h-1]}}
 }

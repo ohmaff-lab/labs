@@ -176,8 +176,13 @@ Deno.serve(async (req) => {
       // ชุดแนวข้อสอบวิทย์ (ent4-sci, tu4-sci) ใช้คลังแล็บกลาง ม.1–ม.3 ที่ courses/kit/_lab/<id>.html
       const SHARED_LAB_KITS = ["ent4-sci", "tu4-sci"];
       let path = "";
+      const GRADE_LAB_KITS: Record<string, string> = { "sci-m1": "m1", "sci-m2": "m2", "sci-m3": "m3" };
       if (SHARED_LAB_KITS.includes(kit)) {
         if (k.scope !== "all" || !/^m[123]-[a-z]+-\d$/.test(f)) return json({ ok: false, error: "scope" }, 403);
+        path = `kit/_lab/${f}.html`;
+      } else if (GRADE_LAB_KITS[kit]) {
+        // เก่งวิทย์ ม.x: เปิดได้เฉพาะแล็บของชั้นตัวเองจากคลังกลาง
+        if (k.scope !== "all" || !new RegExp("^" + GRADE_LAB_KITS[kit] + "-[a-z]+-\\d$").test(f)) return json({ ok: false, error: "scope" }, 403);
         path = `kit/_lab/${f}.html`;
       } else {
         const LU: Record<string, number> = { eco: 1, gen: 2, mat: 3, chem: 4, elec: 5, wave: 6, light: 7, space: 8 };
