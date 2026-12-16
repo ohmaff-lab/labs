@@ -163,7 +163,7 @@ Deno.serve(async (req) => {
     let until = k.expires_at;
     if (!k.activated_at) { until = new Date(now.getTime() + 365 * 864e5).toISOString(); up.activated_at = now.toISOString(); up.expires_at = until; }
     if (!k.activated_at || devs.length !== (k.devices || []).length) await db.from("kit_codes").update(up).eq("code", fmt);
-    const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
+    const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
     const g = String(b.get || "check");
     if (g === "quiz") {
       const { data: f, error } = await db.storage.from("courses").download(`kit/${kit}/quiz.json`);
@@ -176,13 +176,13 @@ Deno.serve(async (req) => {
       // ชุดแนวข้อสอบวิทย์ (ent4-sci, tu4-sci) ใช้คลังแล็บกลาง ม.1–ม.3 ที่ courses/kit/_lab/<id>.html
       const SHARED_LAB_KITS = ["ent4-sci", "tu4-sci"];
       let path = "";
-      const GRADE_LAB_KITS: Record<string, string> = { "sci-m1": "m1", "sci-m2": "m2", "sci-m3": "m3" };
+      const GRADE_LAB_KITS: Record<string, string> = { "sci-m1": "m1", "sci-m2": "m2", "sci-m3": "m3", "sci-ep-m1": "m1", "sci-ep-m2": "m2", "sci-ep-m3": "m3" };
       if (SHARED_LAB_KITS.includes(kit)) {
         if (k.scope !== "all" || !/^m[123]-[a-z]+-\d$/.test(f)) return json({ ok: false, error: "scope" }, 403);
         path = `kit/_lab/${f}.html`;
       } else if (GRADE_LAB_KITS[kit]) {
         // เก่งวิทย์ ม.x: เปิดได้เฉพาะแล็บของชั้นตัวเองจากคลังกลาง
-        if (k.scope !== "all" || !new RegExp("^" + GRADE_LAB_KITS[kit] + "-[a-z]+-\\d$").test(f)) return json({ ok: false, error: "scope" }, 403);
+        if (k.scope !== "all" || !new RegExp("^" + GRADE_LAB_KITS[kit] + "-[a-z]+-\\d(-en)?$").test(f)) return json({ ok: false, error: "scope" }, 403);
         path = `kit/_lab/${f}.html`;
       } else {
         const LU: Record<string, number> = { eco: 1, gen: 2, mat: 3, chem: 4, elec: 5, wave: 6, light: 7, space: 8 };
@@ -264,7 +264,7 @@ Deno.serve(async (req) => {
     await db.from("courses").update(up).eq("id", id); freeCache.delete(id);
     return json({ ok: true });
   }
-  const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC", "sci-m1": "S1", "sci-m2": "S2", "sci-m3": "S3" };
+  const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC", "sci-m1": "S1", "sci-m2": "S2", "sci-m3": "S3", "sci-ep-m1": "E1", "sci-ep-m2": "E2", "sci-ep-m3": "E3" };
   if (a === "admin_kit_gen") {
     const kit = String(b.kit || "m3").replace(/[^a-z0-9-]/g, "").slice(0, 20); const scope = /^(all|u[1-8])$/.test(String(b.scope)) ? String(b.scope) : "all";
     const n = Math.max(1, Math.min(500, Math.round(Number(b.n) || 0))); const batch = new Date().toISOString().slice(0, 16).replace("T", " ") + " " + scope;
