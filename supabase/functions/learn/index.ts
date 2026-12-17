@@ -10,8 +10,12 @@ const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_
 const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || "";
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 const KIT_DEVICES = 3;
+const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC", "sci-m1": "S1", "sci-m2": "S2", "sci-m3": "S3", "sci-ep-m1": "E1", "sci-ep-m2": "E2", "sci-ep-m3": "E3" };
+const PRINT_KEY = Deno.env.get("PRINT_KEY") || "";
+const KIT_AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const newKitCode = (kit: string) => { const r = crypto.getRandomValues(new Uint8Array(8)); const c = Array.from(r, (x) => KIT_AL[x % 32]).join(""); return (KIT_PREFIX[kit] || kit.slice(0, 2).toUpperCase()) + "-" + c.slice(0, 4) + "-" + c.slice(4); };
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-print-key", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "content-type": "application/json" } });
 const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const okEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
@@ -106,6 +110,65 @@ Deno.serve(async (req) => {
   let b: any = {}; try { b = await req.json(); } catch (_) { return json({ ok: false }, 400); }
   const a = String(b.action || "");
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim().slice(0, 60);
+
+
+  // ---------- พิมพ์ตามออเดอร์ (สคริปต์ auto print บนเครื่อง Data Center) · ยืนยันด้วย header x-print-key = secret PRINT_KEY ----------
+  if (a.startsWith("pod_")) {
+    const k = req.headers.get("x-print-key") || "";
+    const same = (x: string, y: string) => { if (!x || x.length !== y.length) return false; let d = 0; for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i); return d === 0; };
+    if (!PRINT_KEY || !same(k, PRINT_KEY)) { await new Promise((r) => setTimeout(r, 500)); return json({ ok: false, error: "forbidden" }, 403); }
+    const CH = ["tiktok", "shopee", "lazada", "thaimart", "other"];
+    const channel = CH.includes(String(b.channel || "").toLowerCase()) ? String(b.channel).toLowerCase() : "other";
+    const order = String(b.order || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+    const shop = b.shop ? String(b.shop).slice(0, 80) : null;
+    const cols = "code,kit,sku,seq,channel,shop,mp_order,created_at,printed_at,activated_at,revoked,revoked_at,revoke_reason";
+    const listOf = async () => { const { data } = await db.from("kit_codes").select(cols).eq("channel", channel).eq("mp_order", order).order("kit").order("seq"); return data || []; };
+    if (a === "pod_ping") return json({ ok: true, kits: Object.keys(KIT_PREFIX) });
+    if (!order) return json({ ok: false, error: "order" }, 400);
+
+    // ออกรหัส: items = รายเล่มที่แตกแพ็ก × จำนวนแล้ว [{kit, sku}] · ออกซ้ำได้รหัสเดิม (เรียงตาม kit + ลำดับ)
+    if (a === "pod_issue") {
+      const items = Array.isArray(b.items) ? b.items.slice(0, 200) : [];
+      if (!items.length) return json({ ok: false, error: "items" }, 400);
+      const bad = items.filter((it: any) => !KIT_PREFIX[String(it?.kit || "")]).map((it: any) => String(it?.kit || ""));
+      if (bad.length) return json({ ok: false, error: "unknown_kit", kits: bad }, 400);
+      const have = (await listOf()).filter((r: any) => !r.revoked);
+      const seen: Record<string, number> = {}; const out: any[] = []; const add: any[] = [];
+      for (const it of items) {
+        const kit = String(it.kit); const n = (seen[kit] = (seen[kit] || 0) + 1);
+        const ex = have.find((r: any) => r.kit === kit && r.seq === n);
+        if (ex) { out.push({ kit, sku: ex.sku, seq: n, code: ex.code, new: false }); continue; }
+        const row = { code: newKitCode(kit), kit, scope: "all", batch: "pod " + channel + " " + new Date().toISOString().slice(0, 10), note: "พิมพ์ตามออเดอร์", channel, shop, mp_order: order, sku: it.sku ? String(it.sku).slice(0, 40) : null, seq: n };
+        add.push(row); out.push({ kit, sku: row.sku, seq: n, code: row.code, new: true });
+      }
+      if (add.length) {
+        const { error } = await db.from("kit_codes").insert(add);
+        if (error) {
+          // ชนกันเพราะสคริปต์ส่งซ้ำพร้อมกัน → อ่านรหัสที่มีอยู่แล้วตอบกลับแทน
+          const again = (await listOf()).filter((r: any) => !r.revoked); const s2: Record<string, number> = {}; const o2: any[] = [];
+          for (const it of items) { const kit = String(it.kit); const n = (s2[kit] = (s2[kit] || 0) + 1); const ex = again.find((r: any) => r.kit === kit && r.seq === n); if (!ex) return json({ ok: false, error: error.message }, 500); o2.push({ kit, sku: ex.sku, seq: n, code: ex.code, new: false }); }
+          return json({ ok: true, channel, order, codes: o2 });
+        }
+      }
+      return json({ ok: true, channel, order, codes: out });
+    }
+    // บันทึกว่าพิมพ์แล้ว (ไว้แสดงในประวัติ / กันพิมพ์ซ้ำ)
+    if (a === "pod_printed") {
+      const { error } = await db.from("kit_codes").update({ printed_at: new Date().toISOString() }).eq("channel", channel).eq("mp_order", order).eq("revoked", false).is("printed_at", null);
+      if (error) return json({ ok: false, error: error.message }, 500);
+      return json({ ok: true, codes: await listOf() });
+    }
+    // ยกเลิกรหัสทุกเล่มของออเดอร์ (ออเดอร์ถูกยกเลิก / คืนเงิน) · ตอบกลับว่ารหัสไหนพิมพ์แล้ว/ลูกค้าใช้แล้ว
+    if (a === "pod_cancel") {
+      const reason = String(b.reason || "ออเดอร์ถูกยกเลิก").slice(0, 120);
+      const { error } = await db.from("kit_codes").update({ revoked: true, revoked_at: new Date().toISOString(), revoke_reason: reason }).eq("channel", channel).eq("mp_order", order).eq("revoked", false);
+      if (error) return json({ ok: false, error: error.message }, 500);
+      const rows = await listOf();
+      return json({ ok: true, codes: rows, printed: rows.some((r: any) => r.printed_at), activated: rows.some((r: any) => r.activated_at) });
+    }
+    if (a === "pod_list") return json({ ok: true, codes: await listOf() });
+    return json({ ok: false, error: "action" }, 400);
+  }
 
   // ---------- ขอรหัสล็อกอิน ----------
   if (a === "send_code") {
@@ -264,7 +327,6 @@ Deno.serve(async (req) => {
     await db.from("courses").update(up).eq("id", id); freeCache.delete(id);
     return json({ ok: true });
   }
-  const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC", "sci-m1": "S1", "sci-m2": "S2", "sci-m3": "S3", "sci-ep-m1": "E1", "sci-ep-m2": "E2", "sci-ep-m3": "E3" };
   if (a === "admin_kit_gen") {
     const kit = String(b.kit || "m3").replace(/[^a-z0-9-]/g, "").slice(0, 20); const scope = /^(all|u[1-8])$/.test(String(b.scope)) ? String(b.scope) : "all";
     const n = Math.max(1, Math.min(500, Math.round(Number(b.n) || 0))); const batch = new Date().toISOString().slice(0, 16).replace("T", " ") + " " + scope;
