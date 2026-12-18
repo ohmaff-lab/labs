@@ -39,6 +39,42 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const baht = (n: number) => "฿" + Number(n).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f-]{36}$/.test(s);
+// ชุดออนไลน์: 1 คำสั่งซื้อ = 1 รหัสกลุ่ม เปิดได้ทุกวิชาในกลุ่ม (ฟังก์ชัน learn ตรวจด้วย KIT_GROUPS ชุดเดียวกัน)
+const SUBJ: Record<string, string> = { sci: "วิทยาศาสตร์", math: "คณิตศาสตร์", eng: "ภาษาอังกฤษ", thai: "ภาษาไทย", soc: "สังคมศึกษา" };
+const KG: Record<string, { p: string; kits: string[] }> = {
+  "ent4-all": { p: "G4", kits: ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc"] },
+  "tu4-all": { p: "GU", kits: ["tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"] },
+  "ent1-all": { p: "GP", kits: ["ent1-sci", "ent1-math", "ent1-eng", "ent1-thai", "ent1-soc"] },
+  "sci-m123": { p: "GS", kits: ["sci-m1", "sci-m2", "sci-m3"] },
+  "sciep-m123": { p: "GE", kits: ["sci-ep-m1", "sci-ep-m2", "sci-ep-m3"] },
+  "m4-all10": { p: "GA", kits: ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc", "tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"] },
+};
+const kitLabel = (k: string) => {
+  const m = k.match(/^(ent4|tu4|ent1)-(\w+)$/); if (m) return ({ ent4: "เข้า ม.4", tu4: "เข้า ม.4 TU", ent1: "เข้า ม.1 สาธิต" } as any)[m[1]] + " · " + (SUBJ[m[2]] || m[2]);
+  const g = k.match(/^sci-(ep-)?m(\d)$/); if (g) return (g[1] ? "เก่งวิทย์ EP" : "เก่งวิทย์") + " ม." + g[2];
+  return k;
+};
+const KAL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+async function kitCodesFor(o: any): Promise<{ title: string; code: string; links: { label: string; url: string }[] }[]> {
+  const ids = (o.items as any[]).map((i) => i.id);
+  const { data: its } = await db.from("items").select("id,title,kit_group,sku").in("id", ids);
+  const out = [];
+  for (const it of its || []) {
+    const grp = KG[String((it as any).kit_group || "")]; if (!grp) continue;
+    const g = String((it as any).kit_group);
+    let code = "";
+    for (let tries = 0; tries < 5 && !code; tries++) {
+      const { data: ex } = await db.from("kit_codes").select("code").eq("channel", "web").eq("mp_order", o.code).eq("kit", g).eq("revoked", false).limit(1);
+      if (ex?.length) { code = ex[0].code; break; }
+      const r = crypto.getRandomValues(new Uint8Array(8)); const c = Array.from(r, (x) => KAL[x % 32]).join("");
+      const nc = grp.p + "-" + c.slice(0, 4) + "-" + c.slice(4);
+      const { error } = await db.from("kit_codes").insert({ code: nc, kit: g, scope: "all", batch: "web " + new Date().toISOString().slice(0, 10), note: "ซื้อออนไลน์บนเว็บ " + o.code, channel: "web", mp_order: o.code, sku: (it as any).sku || null, seq: 1, shop: "manidigitalth.com" });
+      if (!error) code = nc;
+    }
+    if (code) out.push({ title: it.title, code, links: grp.kits.map((k) => ({ label: kitLabel(k), url: `${SITE}/kit/${k}/?c=${code}` })) });
+  }
+  return out;
+}
 
 async function mail(to: string, subject: string, inner: string) {
   if (!BREVO) throw new Error("no BREVO key");
@@ -127,17 +163,28 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
       memberHtml += `<p>✅ ${esc(p.name)} ใช้ได้ถึง <b>${new Date(until).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</b></p>`;
     }
   } catch (_) { /* ถ้าพลาด ผู้ดูแลเพิ่มสิทธิ์ในหลังบ้านได้ */ }
+  // ชุดออนไลน์: ออกรหัสกลุ่ม (เรียกซ้ำได้ ได้รหัสเดิม)
+  let kitHtml = "", kitLine = "";
+  try {
+    const kc = await kitCodesFor(o);
+    if (kc.length) fileOnly = false;
+    for (const k of kc) {
+      kitHtml += `<div style="border:1px solid #cfe6d8;border-radius:12px;padding:12px 14px;margin:12px 0"><p style="margin:0 0 6px"><b>${esc(k.title)}</b></p><p style="margin:0 0 8px">รหัสห้องเรียน (ใช้ได้ทุกวิชาในชุด): <b style="font-family:monospace;font-size:18px;letter-spacing:1px">${esc(k.code)}</b></p><p style="margin:0 0 4px;font-size:14px">กดลิงก์ของแต่ละวิชา ระบบใส่รหัสให้อัตโนมัติ:</p><ul style="margin:0;padding-left:20px">${k.links.map((l) => `<li><a href="${l.url}">${esc(l.label)}</a></li>`).join("")}</ul><p style="font-size:13px;color:#555;margin:8px 0 0">ใช้ได้ 1 ปีนับจากวันที่เปิดใช้ครั้งแรก · สูงสุด 3 เครื่อง</p></div>`;
+      kitLine += `\n\n📚 ${k.title}\nรหัส: ${k.code}\n` + k.links.map((l) => `• ${l.label}: ${l.url}`).join("\n");
+    }
+  } catch (_) { /* ผู้ดูแลออกรหัสเองในหลังบ้านได้ */ }
   if (memberHtml) memberHtml += `<p><a href="${SITE}/learn/" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">เข้าห้องเรียนของฉัน</a></p><p style="font-size:13px;color:#555">เข้าสู่ระบบด้วยอีเมล <b>${esc(o.email)}</b> ระบบจะส่งรหัส 6 หลักให้ ไม่ต้องจำรหัสผ่าน · ใช้ได้สูงสุด 3 เครื่อง</p>`;
   try {
     await mail(o.email, redeem ? `แลกโค้ดสำเร็จ: ${o.code} — ManiDigitalTH` : `ชำระเงินสำเร็จ: คำสั่งซื้อ ${o.code} — ManiDigitalTH`,
       `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p>${redeem ? `<p>แลกโค้ดสำเร็จแล้ว (${esc(how.replace(/^แลกโค้ด\s*/, ""))}) เลขอ้างอิง <b>${o.code}</b> ขอบคุณที่สั่งซื้อครับ</p>` : `<p>ได้รับชำระเงิน <b>${baht(paid ?? o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p>`}<ul>${list}</ul>
-       ${memberHtml}${fileOnly || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
+       ${kitHtml}${memberHtml}${fileOnly || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
        <p style="font-size:13px;color:#555">ลิงก์นี้ใช้ดาวน์โหลดซ้ำได้ เก็บอีเมลนี้ไว้ · ใบเสร็จ/ใบกำกับภาษี ตอบกลับอีเมลนี้พร้อมชื่อ-ที่อยู่-เลขผู้เสียภาษี</p>`);
   } catch (_) { /* ลูกค้ายังดาวน์โหลดจากหน้าเว็บได้ */ }
   // LINE: ลูกค้าที่ผูกไว้ได้ลิงก์ · ผู้ดูแลได้แจ้งเตือน
   const lines = (o.items as any[]).map((i) => "• " + i.title).join("\n");
   if (o.line_uid) await linePush(o.line_uid, (redeem ? `✅ แลกโค้ดสำเร็จ ${o.code}\n${lines}` : `✅ ชำระเงินสำเร็จ คำสั่งซื้อ ${o.code} (${baht(paid ?? o.amount)})\n${lines}`) +
     (fileOnly || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/#/dl/${o.dl_token}` : "") +
+    kitLine +
     (memberHtml ? `\n\n🎓 เข้าห้องเรียน:\n${SITE}/learn/\nเข้าสู่ระบบด้วยอีเมล ${maskMail(o.email)} ระบบจะส่งรหัส 6 หลักไปที่อีเมล` : "") + "\n\nขอบคุณครับ 🙏");
   if (notify) await lineAdmins(redeem ? `🎟 ${how}\n${o.code} · ${lines}\n${o.email}` : `💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
 }
@@ -332,10 +379,12 @@ Deno.serve(async (req) => {
     const { data: o } = await db.from("orders").select("code,status,items").eq("dl_token", b.t).maybeSingle();
     if (!o || o.status !== "paid") return json({ ok: false, error: "not_paid" }, 404);
     const ids = (o.items as any[]).map((i) => i.id);
-    const { data: its } = await db.from("items").select("id,title,paid_file,plan").in("id", ids);
+    const { data: its } = await db.from("items").select("id,title,paid_file,plan,kit_group").in("id", ids);
     const files = [];
+    const kc = (its || []).some((x: any) => x.kit_group) ? await kitCodesFor(o) : [];
     for (const it of its || []) {
       if (it.plan) { files.push({ title: it.title, url: null, member: true }); continue; } // บัตรสมาชิก: เข้าห้องเรียน ไม่มีไฟล์
+      if ((it as any).kit_group) { const k = kc.find((x) => x.title === it.title); files.push({ title: it.title, url: null, kit: k ? { code: k.code, links: k.links } : null }); continue; }
       if (!it.paid_file) { files.push({ title: it.title, url: null }); continue; }
       const s = await db.storage.from("products").createSignedUrl(it.paid_file, 3600, { download: it.paid_file.split("/").pop() });
       files.push({ title: it.title, url: s.data?.signedUrl || null });
@@ -368,6 +417,8 @@ Deno.serve(async (req) => {
             const { data: m } = await db.from("memberships").select("id,expires_at").eq("email", String(ro.email).toLowerCase()).eq("plan", it.plan).maybeSingle();
             if (m && pl) { const left = pl.kind === "upgrade" ? Date.now() : Math.max(Date.now(), new Date(m.expires_at).getTime() - Number(pl.days) * 864e5); await db.from("memberships").update({ expires_at: new Date(left).toISOString(), note: "หักสิทธิ์: ยกเลิกโค้ด " + rc.code, updated_at: new Date().toISOString() }).eq("id", m.id); revoked = "หักวันสมาชิกแล้ว"; }
           }
+          const { data: kr } = await db.from("kit_codes").update({ revoked: true, revoked_at: new Date().toISOString(), revoke_reason: "ยกเลิกโค้ด " + rc.code }).eq("channel", "web").eq("mp_order", ro.code).eq("revoked", false).select("code");
+          if (kr?.length) revoked = (revoked ? revoked + " · " : "") + "ยกเลิกรหัสห้องเรียน " + kr.length + " รหัส";
           revoked = revoked || "ปิดลิงก์ดาวน์โหลดแล้ว";
         }
       }

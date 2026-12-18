@@ -12,6 +12,18 @@ const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 const KIT_DEVICES = 3;
 const KIT_PREFIX: Record<string, string> = { "m3": "M3", "ent4-sci": "SC", "ent4-math": "MA", "ent4-eng": "EN", "ent4-thai": "TH", "ent4-soc": "SO", "tu4-math": "UM", "tu4-sci": "US", "tu4-eng": "UE", "tu4-thai": "UT", "tu4-soc": "UC", "ent1-math": "PM", "ent1-sci": "PS", "ent1-eng": "PE", "ent1-thai": "PT", "ent1-soc": "PC", "sci-m1": "S1", "sci-m2": "S2", "sci-m3": "S3", "sci-ep-m1": "E1", "sci-ep-m2": "E2", "sci-ep-m3": "E3" };
 const PRINT_KEY = Deno.env.get("PRINT_KEY") || "";
+// ชุดออนไลน์ (ซื้อบนเว็บ): 1 รหัสเปิดได้ทุกวิชาในกลุ่ม · kit_codes.kit = รหัสกลุ่ม
+const KIT_GROUPS: Record<string, string[]> = {
+  "ent4-all": ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc"],
+  "tu4-all": ["tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"],
+  "ent1-all": ["ent1-sci", "ent1-math", "ent1-eng", "ent1-thai", "ent1-soc"],
+  "sci-m123": ["sci-m1", "sci-m2", "sci-m3"],
+  "sciep-m123": ["sci-ep-m1", "sci-ep-m2", "sci-ep-m3"],
+  "m4-all10": ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc", "tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"],
+};
+Object.assign(KIT_PREFIX, { "ent4-all": "G4", "tu4-all": "GU", "ent1-all": "GP", "sci-m123": "GS", "sciep-m123": "GE", "m4-all10": "GA" });
+const kitAllows = (codeKit: string, kit: string) => codeKit === kit || (KIT_GROUPS[codeKit] || []).includes(kit);
+
 const KIT_AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newKitCode = (kit: string) => { const r = crypto.getRandomValues(new Uint8Array(8)); const c = Array.from(r, (x) => KIT_AL[x % 32]).join(""); return (KIT_PREFIX[kit] || kit.slice(0, 2).toUpperCase()) + "-" + c.slice(0, 4) + "-" + c.slice(4); };
 
@@ -213,8 +225,8 @@ Deno.serve(async (req) => {
     const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
     const dev = String(b.device || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 64);
     const fmt = code.length === 10 ? code.slice(0, 2) + "-" + code.slice(2, 6) + "-" + code.slice(6) : code;
-    const { data: k } = await db.from("kit_codes").select("*").eq("code", fmt).eq("kit", kit).maybeSingle();
-    if (!k || k.revoked) { await new Promise((r) => setTimeout(r, 700)); return json({ ok: false, error: "code" }, 403); }
+    const { data: k } = await db.from("kit_codes").select("*").eq("code", fmt).maybeSingle();
+    if (!k || k.revoked || !kitAllows(String(k.kit), kit)) { await new Promise((r) => setTimeout(r, 700)); return json({ ok: false, error: "code" }, 403); }
     const now = new Date();
     if (k.expires_at && new Date(k.expires_at) < now) return json({ ok: false, error: "expired", until: k.expires_at }, 403);
     const devs: string[] = [...(k.devices || [])];

@@ -686,7 +686,7 @@ async function dlPage(t){
   const r=await shopApi({action:'download',t});
   if(!r.ok){ $('view').innerHTML='<div class="in" style="max-width:640px"><div class="empty" style="margin:40px 0"><b>ลิงก์ดาวน์โหลดไม่ถูกต้อง หรือยังไม่ได้ชำระเงิน</b>ตรวจสอบลิงก์ในอีเมลอีกครั้ง</div></div>'; return; }
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › ดาวน์โหลด</div><h1>ดาวน์โหลดไฟล์</h1><p class="note">คำสั่งซื้อ ${esc(r.code)} · ลิงก์แต่ละไฟล์ใช้ได้ 1 ชั่วโมง กลับมาหน้านี้เพื่อสร้างลิงก์ใหม่ได้เสมอ</p>
-    <div class="pbuy">${r.files.map(f=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>${esc(f.title)}</span>${f.member?'<a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>':f.url?`<a class="btn pri" href="${esc(f.url)}">⬇ ดาวน์โหลด</a>`:'<span class="note">กำลังเตรียมไฟล์ ทีมงานจะส่งให้ทางอีเมล</span>'}</div>`).join('')}</div></div>`;
+    <div class="pbuy">${r.files.map(f=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>${esc(f.title)}</span>${f.kit?`<span style="text-align:right">รหัส <b style="font-family:monospace;font-size:1.1em">${esc(f.kit.code)}</b><br>${f.kit.links.map(l=>`<a href="${esc(l.url)}">${esc(l.label)}</a>`).join(' · ')}</span>`:f.member?'<a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>':f.url?`<a class="btn pri" href="${esc(f.url)}">⬇ ดาวน์โหลด</a>`:'<span class="note">กำลังเตรียมไฟล์ ทีมงานจะส่งให้ทางอีเมล</span>'}</div>`).join('')}</div></div>`;
 }
 
 /* download with email */
