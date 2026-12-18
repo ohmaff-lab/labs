@@ -386,8 +386,11 @@ Deno.serve(async (req) => {
       if (it.plan) { files.push({ title: it.title, url: null, member: true }); continue; } // บัตรสมาชิก: เข้าห้องเรียน ไม่มีไฟล์
       if ((it as any).kit_group) { const k = kc.find((x) => x.title === it.title); files.push({ title: it.title, url: null, kit: k ? { code: k.code, links: k.links } : null }); continue; }
       if (!it.paid_file) { files.push({ title: it.title, url: null }); continue; }
-      const s = await db.storage.from("products").createSignedUrl(it.paid_file, 3600, { download: it.paid_file.split("/").pop() });
-      files.push({ title: it.title, url: s.data?.signedUrl || null });
+      const parts = String(it.paid_file).split("|").map((x) => x.trim()).filter(Boolean); // หลายไฟล์ (ไฟล์ละ ≤ 50 MB) คั่นด้วย |
+      for (let n = 0; n < parts.length; n++) {
+        const s = await db.storage.from("products").createSignedUrl(parts[n], 3600, { download: parts[n].split("/").pop() });
+        files.push({ title: parts.length > 1 ? `${it.title} · ไฟล์ ${n + 1}/${parts.length}` : it.title, url: s.data?.signedUrl || null });
+      }
     }
     return json({ ok: true, code: o.code, files });
   }
