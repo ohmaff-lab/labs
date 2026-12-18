@@ -455,13 +455,13 @@ function browse(q){
   const TC={worksheet:'#f97316',exam:'#22c55e',sim:'#06b6d4',bundle:'#a855f7',membership:'#eab308'};
   const cnt=(k,f)=>D.items.filter(x=>m(x,k)&&f(x)).length;
   const title=st.q?`ผลการค้นหา “${esc(q.q)}”`:st.subject?esc(short(subj(st.subject))):st.type?esc(typ(st.type).name):st.price==='free'?'ของฟรี':st.grade?'สื่อการสอน '+esc(st.grade):'สินค้าทั้งหมด';
-  const chips=[['subject',st.subject&&short(subj(st.subject))],['grade',st.grade],['type',st.type&&typ(st.type).name],['price',st.price&&(st.price==='free'?'ฟรี':'เสียเงิน')],['q',st.q&&'“'+q.q+'”']].filter(c=>c[1]);
+  const chips=[['subject',st.subject&&short(subj(st.subject))],['grade',st.grade],['type',st.type&&typ(st.type).name],['price',st.price&&(st.price==='free'?'ฟรี':'ต้องสมัครสมาชิก')],['q',st.q&&'“'+q.q+'”']].filter(c=>c[1]);
   document.title=title.replace(/<[^>]+>/g,'')+' · ManiDigitalTH';
   $('view').innerHTML=`<div class="in">
    <div class="crumbs"><a href="#">หน้าแรก</a> › ${title}</div>
    <div class="browse">
     <aside class="side" id="side">
-      <div><h4>ราคา</h4>${opt('price','free','🎁','ฟรี',cnt('price',isFree),'#ef4444')}${opt('price','paid','💎','เสียเงิน',cnt('price',x=>!isFree(x)),'#3b82f6')}</div>
+      <div><h4>ราคา</h4>${opt('price','free','🎁','ฟรี',cnt('price',isFree),'#ef4444')}${opt('price','paid','💎','ต้องสมัครสมาชิก',cnt('price',x=>!isFree(x)),'#3b82f6')}</div>
       <div><h4>ระดับชั้น</h4><div class="gpills">${D.grades.map(g=>{const n=cnt('grade',x=>(x.grades||[]).includes(g));return `<a style="--c:hsl(${(D.grades.indexOf(g)*31)%360},78%,50%)" href="${link('grade',g)}" class="${st.grade===g?'on':''} ${n?'':'dim'}">${g}</a>`}).join('')}</div></div>
       <div><h4>ประเภท</h4>${D.types.map(t=>opt('type',t.id,t.icon,esc(t.name),cnt('type',x=>x.type===t.id),TC[t.id])).join('')}</div>
       <div><h4>กลุ่มสาระ</h4>${D.subjects.map(s=>opt('subject',s.name,s.icon,esc(short(s)),cnt('subject',x=>x.subject===s.name),s.color)).join('')}</div>
