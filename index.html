@@ -426,7 +426,7 @@ function home(){
     <p>${esc(D.site.lead||'')}</p>
     <div class="cta"><a class="btn sun" href="#/browse?price=free">🎁 ดูของฟรี</a><a class="btn ghost" href="#/browse">สินค้าทั้งหมด</a></div>
     <div class="stats"><div><b>${D.subjects.length}</b>กลุ่มสาระ</div><div><b>ป.1–ม.6</b>ทุกระดับชั้น</div><div><b>${free.length}</b>ชิ้นฟรี</div></div>
-  </div><div class="slide" id="heroSlide">${thumbs.map((x,i)=>`<a href="#/p/${encodeURIComponent(x.id)}" class="${i?'':'on'}" title="${esc(x.title)}"><img ${i?'data-src':'src'}="${esc(rel(x.thumb))+(/^img\/learn-/.test(x.thumb)?'?v=2':'')}" alt="${esc(x.title)}"></a>`).join('')}<div class="dots">${thumbs.length>1?thumbs.map((x,i)=>`<i class="${i?'':'on'}" data-i="${i}"></i>`).join(''):''}</div></div></div></div>
+  </div><div class="slide" id="heroSlide">${thumbs.map((x,i)=>`<a href="#/p/${encodeURIComponent(x.id)}" class="${i?'':'on'}" title="${esc(x.title)}"><img ${i?'data-src':'src'}="${esc(rel(x.thumb))+(/^img\/learn-/.test(x.thumb)?'?v=2':'')}" alt="${esc(x.title)}"></a>`).join('')}</div></div></div>
   <div class="in">
     <section class="blk"><div class="bh"><h2>เลือกตามกลุ่มสาระ</h2></div>
       <div class="subjects">${D.subjects.map(s=>`<a class="subj" style="--c:${esc(s.color)}" href="#/browse?subject=${encodeURIComponent(s.name)}"><i>${s.icon}</i><div><b>${esc(short(s))}</b><small>${cnt(s.name)?cnt(s.name)+' รายการ':'เร็ว ๆ นี้'}</small></div></a>`).join('')}</div></section>
