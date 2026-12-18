@@ -424,7 +424,7 @@ function home(){
       <div class="cards">${free.slice(0,8).map(card).join('')}</div></section>
     ${bund.length?`<section class="blk"><div class="bh"><h2>📦 ชุดรวมคุ้มค่า</h2><a href="#/browse?type=bundle">ดูทั้งหมด ›</a></div><div class="cards">${bund.slice(0,4).map(card).join('')}</div></section>`:''}
     <section class="blk"><div class="bh"><h2>ประเภทสื่อ</h2></div>
-      <div class="types">${D.types.map(t=>{const n=it.filter(x=>x.type===t.id).length;return `<a class="type" style="--c:${({worksheet:'#f97316',exam:'#22c55e',sim:'#06b6d4',bundle:'#a855f7'})[t.id]||'#6366f1'}" href="#/browse?type=${t.id}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${n?n+' รายการ':'เร็ว ๆ นี้'}</small></a>`}).join('')}</div></section>
+      <div class="types">${D.types.map(t=>{const n=it.filter(x=>x.type===t.id).length;return `<a class="type" style="--c:${({worksheet:'#f97316',exam:'#22c55e',entrance:'#ef4444',sim:'#06b6d4',bundle:'#a855f7'})[t.id]||'#6366f1'}" href="#/browse?type=${t.id}"><span>${t.icon}</span><b>${esc(t.name)}</b><small>${n?n+' รายการ':'เร็ว ๆ นี้'}</small></a>`}).join('')}</div></section>
     <section class="blk"><div class="bh"><h2>ทำไมครูเลือก ManiDigitalTH</h2></div>
       <div class="why"><div style="--c:#ef4444"><span>🎯</span><b>ตรงตัวชี้วัด</b><p>อ้างอิงหลักสูตรแกนกลาง ใส่แผนการสอนได้เลย</p></div>
       <div style="--c:#22c55e"><span>✅</span><b>พร้อมเฉลย</b><p>ใบงานและข้อสอบมีเฉลยและคำอธิบายทุกข้อ</p></div>
@@ -452,7 +452,7 @@ function browse(q){
   if(st.sort==='lo')L.sort((a,b)=>(a.price??1e9)-(b.price??1e9));
   const link=(k,v)=>'#/browse?'+new URLSearchParams(Object.entries({...st,[k]:st[k]===v?'':v}).filter(([kk,vv])=>vv&&!(kk==='sort'&&vv==='rec'))).toString();
   const opt=(k,v,ic,l,n,c)=>`<a class="opt ${st[k]===v?'on':''} ${n?'':'z'}" style="--c:${c||'#64748b'}" href="${link(k,v)}"><b class="ic">${ic}</b><span class="lb">${l}</span><span class="n">${n}</span></a>`;
-  const TC={worksheet:'#f97316',exam:'#22c55e',sim:'#06b6d4',bundle:'#a855f7',membership:'#eab308'};
+  const TC={worksheet:'#f97316',exam:'#22c55e',entrance:'#ef4444',sim:'#06b6d4',bundle:'#a855f7',membership:'#eab308'};
   const cnt=(k,f)=>D.items.filter(x=>m(x,k)&&f(x)).length;
   const title=st.q?`ผลการค้นหา “${esc(q.q)}”`:st.subject?esc(short(subj(st.subject))):st.type?esc(typ(st.type).name):st.price==='free'?'ของฟรี':st.grade?'สื่อการสอน '+esc(st.grade):'สินค้าทั้งหมด';
   const chips=[['subject',st.subject&&short(subj(st.subject))],['grade',st.grade],['type',st.type&&typ(st.type).name],['price',st.price&&(st.price==='free'?'ฟรี':'ต้องสมัครสมาชิก')],['q',st.q&&'“'+q.q+'”']].filter(c=>c[1]);
@@ -738,6 +738,7 @@ async function load(){
   if(!file) throw new Error('load'); return file;
 }
 load().then(d=>{
+  if(!(d.types||[]).some(t=>t.id==='entrance')) (d.types=d.types||[]).splice(2,0,{id:'entrance',name:'ข้อสอบเข้า',icon:'🎯'});
   D=Object.assign(D,d); FORM=(D.site||{}).form||'';
   $('subnav').innerHTML=`<a href="#/browse" data-s="" style="--c:#ffc94d">ทั้งหมด</a>`+D.subjects.map(s=>`<a style="--c:${esc(s.color)}" href="#/browse?subject=${encodeURIComponent(s.name)}" data-s="${esc(s.name)}">${s.icon} ${esc(short(s))}</a>`).join('');
   promo(); drawCart(); route(); track('view','home');
