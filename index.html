@@ -371,7 +371,7 @@ function card(x){
     <div class="kind"><span>${t.icon} ${esc(t.name)}</span><span>·</span><span>${s.icon} ${esc(short(s))}</span></div>
     <h3><a href="#/p/${encodeURIComponent(x.id)}">${esc(x.title)}</a></h3>
     <div class="chips"><span class="chip">${esc(gradeLabel(x.grades))}</span>${x.topic?`<span class="chip">${esc(x.topic)}</span>`:''}</div>
-    <div class="cfoot">${priceHtml(x)}${act}</div></div></article>`;
+    <div class="cfoot">${x.plan&&x.play?'<span></span>':priceHtml(x)}${act}</div></div></article>`;
 }
 function wire(root){
   root.querySelectorAll('[data-play]').forEach(a=>a.addEventListener('click',()=>track('play',a.dataset.play)));

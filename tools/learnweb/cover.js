@@ -28,7 +28,7 @@ for(const c of C.filter(c=>!process.argv[2]||process.argv.slice(2).includes(c.id
  .bad{position:absolute;right:36px;bottom:26px;display:flex;gap:10px}.bad div{background:#111;color:#fff;font-size:30px;font-weight:700;padding:10px 18px;border-radius:12px}.bad div:first-child{background:#fcd34d;color:#111}
  </style></head><body><div class="top"></div><div class="c1"></div><div class="c2"></div>
  <div class="pill">วิทยาศาสตร์ ${c.grade} · ฉบับเต็ม · ไทย + EN</div><h1>${c.title}</h1><div class="sub">${sub}</div>
- <div class="free"><i>ทดลองเล่น</i><b>ฟรี</b><span>ไม่ต้องสมัคร</span></div>
+
  <div class="lab"><img src="${img(d+'_lab.png')}"></div><div class="q"><img src="${img(d+'_q.png')}"></div>
  <div class="unit">บทที่ ${c.unit}</div><div class="bad"><div>${I.q} ข้อ</div>${I.s?`<div>ซิม ${I.s}</div>`:''}<div>ศัพท์ ${I.v}</div></div></body></html>`;
  await p.setContent(html);await p.waitForTimeout(300);await p.screenshot({path:path.join(__dirname,'out','learn-'+c.id+'.jpg'),type:'jpeg',quality:84});console.log('cover',c.id);}
