@@ -21,7 +21,7 @@ const KIT_GROUPS: Record<string, string[]> = {
   "sciep-m123": ["sci-ep-m1", "sci-ep-m2", "sci-ep-m3"],
   "m4-all10": ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc", "tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"],
 };
-Object.assign(KIT_PREFIX, { "ent4-all": "G4", "tu4-all": "GU", "ent1-all": "GP", "sci-m123": "GS", "sciep-m123": "GE", "m4-all10": "GA" });
+Object.assign(KIT_PREFIX, { "vip1": "V1", "ent4-all": "G4", "tu4-all": "GU", "ent1-all": "GP", "sci-m123": "GS", "sciep-m123": "GE", "m4-all10": "GA" });
 const kitAllows = (codeKit: string, kit: string) => codeKit === kit || (KIT_GROUPS[codeKit] || []).includes(kit);
 
 const KIT_AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -240,6 +240,19 @@ Deno.serve(async (req) => {
     if (!k.activated_at || devs.length !== (k.devices || []).length) await db.from("kit_codes").update(up).eq("code", fmt);
     const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
     const g = String(b.get || "check");
+    // ห้องส่วนตัว VIP (ไม่ขาย): รายการไฟล์ courses/kit/<vip>/index.json · ไฟล์ courses/kit/<vip>/<id>.html
+    if (/^vip\d+$/.test(kit)) {
+      if (g === "file") {
+        const f = String(b.file || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
+        if (!f) return json({ ok: false, error: "file" }, 400);
+        const { data: su, error } = await db.storage.from("courses").createSignedUrl(`kit/${kit}/${f}.html`, 600);
+        if (error || !su?.signedUrl) return json({ ok: false, error: "no_file" }, 404);
+        return json({ ok: true, url: su.signedUrl, until });
+      }
+      const { data: f, error } = await db.storage.from("courses").download(`kit/${kit}/index.json`);
+      if (error || !f) return json({ ok: false, error: "no_file" }, 404);
+      return json({ ok: true, list: JSON.parse(await f.text()), until });
+    }
     if (g === "quiz") {
       const { data: f, error } = await db.storage.from("courses").download(`kit/${kit}/quiz.json`);
       if (error || !f) return json({ ok: false, error: "no_file" }, 404);
