@@ -16,7 +16,8 @@ h2{font:500 19px Kanit,sans-serif;margin:0 0 10px}
 input{font:600 20px Kanit,sans-serif;letter-spacing:1px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;max-width:300px;text-transform:uppercase}
 button{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--pri);color:#fff;cursor:pointer}
 .ol{background:transparent;border:1.5px solid #fff}.err{color:var(--bad);font-weight:600}.mut{color:var(--mut);font-size:14px}
-.it{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.it:first-of-type{border-top:0}.it b{display:block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.tabs button{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.tabs button.on{background:var(--c,var(--pri));color:#fff;border-color:var(--c,var(--pri))}.card.g{border-left:6px solid var(--c)}.card.g h2{color:var(--c)}
+.it{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.it:first-of-type{border-top:0}.it b{display:block}.it button{white-space:nowrap;flex:0 0 auto}
 .lab{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column;height:100dvh}.lab iframe{flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff}
 .lab .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--pri);color:#fff;gap:8px}.lab .bar b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lab .bar button{background:#fff;color:var(--pri)}
 </style>
@@ -33,7 +34,7 @@ button{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding:9px 
 <script src="/config.js"></script>
 <script>
 (function(){
-var KIT='vip1',LS='mdth_kit_'+KIT,SB=MDTH.url,AK=MDTH.anon,code='',blobs={};
+var KIT='vip1',LS='mdth_kit_'+KIT,SB=MDTH.url,AK=MDTH.anon,code='',blobs={},UNTIL='';
 var $=function(s){return document.querySelector(s)};
 function E(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
@@ -45,9 +46,13 @@ async function enter(c){code=String(c||'').trim().toUpperCase();if(!code)return;
   try{var j=await call({get:'list'});ls(LS,code);show(j)}
   catch(e){ls(LS,null);$('#msg').textContent=e.code==='code'?'รหัสไม่ถูกต้อง':e.code==='expired'?'รหัสหมดอายุแล้ว':e.code==='devices'?'ใช้ครบจำนวนเครื่องแล้ว':'เข้าไม่ได้ ลองใหม่อีกครั้ง'}
   $('#go').disabled=false}
-function show(j){var L=j.list||{};$('#login').style.display='none';$('#out').style.display='';var R=$('#room');R.style.display='';
-  R.innerHTML='<p class="mut">'+E(L.title||'')+(j.until?' · ใช้ได้ถึง '+E(th(j.until)):'')+'</p>'+(L.groups||[]).map(function(g){return '<div class="card"><h2>'+E(g.name)+'</h2>'+
-    g.items.map(function(x){return '<div class="it"><div><b>'+E(x.t)+'</b><span class="mut">'+E(x.d||'')+'</span></div><button data-f="'+E(x.id)+'" data-t="'+E(x.t)+'">เปิด ▶</button></div>'}).join('')+'</div>'}).join('')}
+var LIST=null,TAB=ls('mdth_vip1_tab')||'all';
+function show(j){if(j){LIST=j.list||{};UNTIL=j.until||''}var L=LIST;$('#login').style.display='none';$('#out').style.display='';var R=$('#room');R.style.display='';
+  var G=L.groups||[];if(TAB!=='all'&&!G[+TAB])TAB='all';
+  R.innerHTML='<p class="mut">'+E(L.title||'')+(UNTIL?' · ใช้ได้ถึง '+E(th(UNTIL)):'')+'</p><div class="tabs"><button data-tab="all"'+(TAB==='all'?' class="on"':'')+'>ทุกวิชา</button>'+
+    G.map(function(g,i){return '<button data-tab="'+i+'" style="--c:'+E(g.c||'')+'"'+(TAB===String(i)?' class="on"':'')+'>'+E((g.ic||'')+' '+g.name)+' ('+g.items.length+')</button>'}).join('')+'</div>'+
+    G.map(function(g,i){if(TAB!=='all'&&TAB!==String(i))return '';return '<div class="card g" style="--c:'+E(g.c||'#6d28d9')+'"><h2>'+E((g.ic||'')+' '+g.name)+'</h2>'+
+    g.items.map(function(x){return '<div class="it"><div><b>'+E(x.t)+'</b><span class="mut">'+E(x.d||'')+'</span></div><button data-f="'+E(x.id)+'" data-t="'+E(x.t)+'" style="background:'+E(g.c||'')+'">เปิด ▶</button></div>'}).join('')+'</div>'}).join('')}
 var MOB=/iPhone|iPad|iPod|Android|Mobi|Line\/|FBAN|FBAV|Instagram/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 async function open(id,t){$('#labt').textContent=t;$('#lab').style.display='flex';var f=$('#labf');if(blobs[id]){f.removeAttribute('srcdoc');f.src=blobs[id];return}
   f.srcdoc='<p style="font-family:sans-serif;padding:20px">กำลังโหลด…</p>';
@@ -57,6 +62,7 @@ async function open(id,t){$('#labt').textContent=t;$('#lab').style.display='flex
   catch(e){f.removeAttribute('src');f.srcdoc='<p style="font-family:sans-serif;padding:20px;color:#b91c1c">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
   if(b.dataset.f)return open(b.dataset.f,b.dataset.t);
+  if(b.dataset.tab){TAB=b.dataset.tab;ls('mdth_vip1_tab',TAB);show();return}
   if(b.id==='labx'){$('#lab').style.display='none';$('#labf').removeAttribute('srcdoc');$('#labf').src='about:blank';return}
   if(b.id==='out'){ls(LS,null);location.reload()}});
 $('#f').addEventListener('submit',function(e){e.preventDefault();enter($('#code').value)});
