@@ -236,7 +236,7 @@ Deno.serve(async (req) => {
     }
     const up: Record<string, unknown> = { devices: devs };
     let until = k.expires_at;
-    if (!k.activated_at) { until = new Date(now.getTime() + 365 * 864e5).toISOString(); up.activated_at = now.toISOString(); up.expires_at = until; }
+    if (!k.activated_at) { until = /^vip\d+$/.test(String(k.kit)) ? null : new Date(now.getTime() + 365 * 864e5).toISOString(); up.activated_at = now.toISOString(); up.expires_at = until; } // ห้อง VIP ไม่มีวันหมดอายุ
     if (!k.activated_at || devs.length !== (k.devices || []).length) await db.from("kit_codes").update(up).eq("code", fmt);
     const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
     const g = String(b.get || "check");
