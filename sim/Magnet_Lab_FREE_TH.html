@@ -546,5 +546,100 @@ js('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.
 var sb=supabase.createClient(C.url,C.anon,{auth:{persistSession:false}});var ch=sb.channel('live',{config:{presence:{key:Math.random().toString(36).slice(2,12)}}});
 ch.subscribe(function(st){if(st==='SUBSCRIBED'&&!document.hidden)ch.track({sim:sim});});
 document.addEventListener('visibilitychange',function(){if(document.hidden)ch.untrack();else ch.track({sim:sim});});}catch(_){}});});})();</script>
-</body>
+<script>window.MDTH_FREE_TH=1;</script><script>/* ManiDigitalTH free version: view-only. Examples can be loaded and played; controls are locked. */
+(function () {
+  var ALLOW = '#preset, #langSel, #bRun, #restart, #bSound, #mdthNarr, .close, #mClose, span[title="Close"], span[title="ปิด"], #shop, #shop *, #brand, a[href], #bReset, #bCheck, #bShow, #pRun, #bSlow, #bFBD, #bCharges, #bTable, #bLines, #bFil, #bEarth, #bField, #bAngles, #bNormals, #bDark, #reveal, #bRuler, #clap, #pRestart, #pSlow, #pIn, #pOut, #pRec, #pSweep, #pClr, #pCurve, #pRub, #pRub5, #pDis, #pNear, #pAway, #pTouch, #pEarth, #pZero, #pStorm, .mdthFreeBar, .mdthFreeBar *, [data-free-ok], [data-free-ok] *';
+  function TH() { var l = document.getElementById('langSel'); if (l) return l.value === 'th'; return !!window.MDTH_FREE_TH; }
+  var M = window.MDTH_FREE_PMSG ? window.MDTH_FREE_PMSG : window.MDTH_FREE_OPEN_PARTS ? {
+      en: 'This part is in the full version. The free version lets you build with the battery, switch, resistor, variable resistor and bulb.',
+      th: 'ชิ้นส่วนนี้มีในฉบับเต็ม ฉบับฟรีต่อวงจรได้ด้วยแบตเตอรี่ สวิตช์ ตัวต้านทาน ตัวต้านทานปรับค่าได้ และหลอดไฟ' } : {
+      en: 'Free version: choose an example from the list, then use the experiment buttons to run it. The full version lets you change every value and build your own setups.',
+      th: 'ฉบับฟรี: เลือกตัวอย่างจากรายการ แล้วกดปุ่มทดลองเพื่อดูผล ฉบับเต็มปรับค่าได้ทุกค่าและสร้างการทดลองเองได้' };
+  function MSGF() { return window.MDTH_FREE_MSG || (TH() ? M.th : M.en); }
+  function LOCKT() { return TH() ? 'ล็อกไว้ในฉบับฟรี' : 'Locked in the free version'; }
+  var toastEl, tT;
+  function toast() {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'mdthFreeToast';
+      toastEl.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:560px;z-index:99999;background:#1e293b;color:#fde68a;border:1px solid #fbbf24;border-radius:10px;padding:10px 14px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);text-align:center';
+      document.body.appendChild(toastEl); }
+    toastEl.textContent = '🔒 ' + MSGF(); toastEl.style.display = 'block'; clearTimeout(tT); tT = setTimeout(function () { toastEl.style.display = 'none'; }, 3200);
+  }
+  var OPEN = window.MDTH_FREE_OPEN_PARTS; /* parts mode: everything usable except locked parts + DENY */
+  var DENY = window.MDTH_FREE_DENY || '#bSave, #bOpen, #bPng, #bPrint';
+  function lockedPart(el) { var it = el && el.closest && el.closest('.pitem'); if (!it) return null; var l = it.querySelector('[data-type]'); var ty = l ? l.dataset.type : (window.MDTH_FREE_PITEMS ? window.MDTH_FREE_PITEMS[[].indexOf.call(document.querySelectorAll('.pitem'), it)] : null); return (ty && OPEN.indexOf(ty) < 0) ? it : null; }
+  function ok(t) {
+    if (!t || !t.closest) return false;
+    if (OPEN) return !(lockedPart(t) || t.closest(DENY));
+    return t.closest(ALLOW);
+  }
+  function block(e) {
+    if (ok(e.target)) return;
+    if (OPEN && (e.type === 'keydown' || e.type === 'wheel')) return;
+    if (e.type === 'keydown') { var k = e.key; if (k === 'Tab' || k === 'Escape' || /^F\d+$/.test(k)) return; var a = document.activeElement; if (ok(a)) return; }
+    var tag = e.target && e.target.tagName;
+    if (e.type === 'wheel' && !(tag === 'CANVAS' || tag === 'svg' || (e.target.closest && e.target.closest('svg,canvas')))) return; /* allow page scroll */
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart' || e.type === 'keydown' || e.type === 'drop') toast();
+  }
+  ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'touchmove', 'wheel', 'keydown', 'input', 'change', 'dragstart', 'dragover', 'drop', 'contextmenu', 'paste']
+    .forEach(function (t) { window.addEventListener(t, block, { capture: true, passive: false }); });
+  var KEEP = window.MDTH_FREE_KEEP || 2;
+  function trimPresets() {
+    var sel = document.getElementById('preset'); if (!sel) return; var n = 0;
+    Array.prototype.slice.call(sel.options).forEach(function (o) {
+      if (!o.value && /…|\.\.\./.test(o.textContent)) return; n++;
+      if (n > KEEP && !o.dataset.freeCut) { o.dataset.freeCut = '1'; o.disabled = true; o.textContent = '🔒 ' + o.textContent.replace(/^🔒 /, '') + (TH() ? ' (ฉบับเต็ม)' : ' (full version)'); }
+    });
+  }
+  var CSS = '.mdthLk{position:relative!important;opacity:.55;cursor:not-allowed!important}'
+    + '.mdthLkB{position:absolute;top:-7px;right:-7px;z-index:5;width:18px;height:18px;line-height:18px!important;border-radius:50%;background:#fbbf24;color:#1e293b;'
+    + 'font:11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;opacity:1}'
+    + '.mdthLkI{margin-right:4px}'
+    + '.mdthLkP{position:relative!important;cursor:not-allowed!important;overflow:visible!important}.mdthLkP>*:not(.mdthLkB){opacity:.5}button.mdthLkP{color:rgba(127,127,127,.75)!important}';
+  var PARTS = window.MDTH_FREE_PARTS || '#palette > *:not(h3), [draggable="true"]';
+  function badge(el) {
+    if (el.querySelector(':scope > .mdthLkB')) return;
+    var b = document.createElement('span'); b.className = 'mdthLkB'; b.textContent = '🔒'; el.appendChild(b);
+  }
+  function lock() {
+    if (!document.getElementById('mdthLkCss') && document.head) { var st = document.createElement('style'); st.id = 'mdthLkCss'; st.textContent = CSS; document.head.appendChild(st); }
+    trimPresets();
+    document.querySelectorAll(OPEN ? DENY : 'input, select, textarea, button').forEach(function (el) {
+      if (ok(el)) return; if (el.dataset.freeLock) { if (el.tagName === 'BUTTON') badge(el); return; } el.dataset.freeLock = '1'; el.title = LOCKT();
+      el.classList.add('mdthLk');
+      if (el.tagName === 'BUTTON') { el.classList.remove('mdthLk'); el.classList.add('mdthLkP'); badge(el); }
+      else { el.style.opacity = '0.55'; el.style.cursor = 'not-allowed'; }
+    });
+    document.querySelectorAll(PARTS).forEach(function (el) {
+      if (OPEN ? !lockedPart(el) : ok(el)) return; if (el.dataset.freeLock) { badge(el); return; } el.dataset.freeLock = '1'; el.title = LOCKT();
+      el.classList.add('mdthLkP'); badge(el);
+    });
+  }
+  var banEN = null, banEl = null;
+  function banner() {
+    if (!banEl) {
+      var c = document.querySelectorAll('div'); for (var i = 0; i < c.length; i++) { var h = c[i].innerHTML; if (h.indexOf('⭐') === 0 && h.indexOf('The full <b>') > 0) { banEl = c[i]; break; } }
+      if (!banEl) return; banEN = banEl.innerHTML;
+    }
+    if (!banEl.isConnected) return;
+    function setB(h) { if (banEl.innerHTML === h) return; banEl.innerHTML = h; var x = banEl.lastChild; if (x && x.tagName === 'SPAN') x.onclick = function () { banEl.remove(); }; }
+    if (!TH()) { setB(banEN); return; }
+    var nm = (banEN.match(/The full <b>([^<]+)<\/b>/) || [])[1] || '', n = (banEN.match(/has (\d+) examples/) || [])[1];
+    var x = banEN.indexOf('<span'), tail = x >= 0 ? banEN.slice(x) : '';
+    var where = /on Tes/.test(banEN) ? 'ค้นหา <b>ManiDigitalTH</b> บน Tes' : 'ดูได้ที่ <b>' + ((banEN.match(/Get it at <b>([^<]+)<\/b>/) || [])[1] || '') + '</b>';
+    var free = /view-only/.test(banEN) ? '<b>ฉบับฟรี (ดูได้อย่างเดียว)</b>' : '<b>ฉบับฟรี</b>';
+    var th = '⭐ ' + free + ' ฉบับเต็มของ <b>' + nm + '</b> มี' + (n ? 'ตัวอย่าง ' + n + ' ชุด และ' : '') + 'ใบงานแล็บมากกว่า 10 ชุดพร้อมเฉลย ' + where + tail;
+    setB(th);
+  }
+  function relang() {
+    banner();
+    document.querySelectorAll('[data-free-lock]').forEach(function (el) { el.title = LOCKT(); });
+    var sel = document.getElementById('preset'); if (sel) Array.prototype.forEach.call(sel.options, function (o) { if (o.dataset.freeCut) o.textContent = o.textContent.replace(/ \((full version|ฉบับเต็ม)\)$/, TH() ? ' (ฉบับเต็ม)' : ' (full version)'); });
+  }
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'langSel') setTimeout(relang, 50); }, false);
+  setInterval(banner, 1500);
+  new MutationObserver(lock).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState !== 'loading') lock(); else document.addEventListener('DOMContentLoaded', lock);
+})();
+</script></body>
 </html>
