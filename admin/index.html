@@ -933,11 +933,13 @@ async function fbList(){
 }
 function fbForm(r){
   $('fbEdit').innerHTML=`<div class="card" style="background:var(--soft)"><h2 style="margin-top:0">${r.id?'แก้ไขโพสต์':'เพิ่มโพสต์'}</h2>
-    <label><b>วันเวลาโพสต์ (เวลาไทย)</b></label><input type="datetime-local" id="fbW" value="${fbLocal(r.run_at)}">
-    <label><b>ชื่อ (ใช้ในหลังบ้าน)</b></label><input id="fbTi" value="${esc(r.title||'')}">
-    <label><b>แคปชัน</b></label><textarea id="fbCa" rows="7">${esc(r.caption||'')}</textarea><div id="fbChk" style="font-size:13px"></div>
-    <label><b>ลิงก์สินค้า</b> <small class="muted">ต่อท้ายแคปชันให้อัตโนมัติถ้ายังไม่มี</small></label><input id="fbLi" value="${esc(r.link||'')}" placeholder="https://manidigitalth.com/#/p/...">
-    <label><b>คลิป (mp4 แนวตั้ง ≤ 90 วิ)</b> ${r.video_path?'<small class="muted">มีไฟล์แล้ว — เลือกใหม่เพื่อเปลี่ยน</small>':''}</label><input type="file" id="fbV" accept="video/mp4">
+    <div class="form fbf" style="display:flex;flex-direction:column;gap:12px;max-width:760px">
+    <label>วันเวลาโพสต์ (เวลาไทย)<input type="datetime-local" id="fbW" value="${fbLocal(r.run_at)}" style="max-width:260px"></label>
+    <label>ชื่อ (ใช้ในหลังบ้าน)<input id="fbTi" value="${esc(r.title||'')}" placeholder="เช่น TU4 ทดสอบ 1"></label>
+    <label>แคปชัน<textarea id="fbCa" rows="8">${esc(r.caption||'')}</textarea><div id="fbChk" style="font-size:13px;font-weight:400"></div></label>
+    <label>ลิงก์สินค้า <small class="muted" style="font-weight:400">ต่อท้ายแคปชันให้อัตโนมัติถ้ายังไม่มี</small><input id="fbLi" value="${esc(r.link||'')}" placeholder="https://manidigitalth.com/#/p/..."></label>
+    <label>คลิป (mp4 แนวตั้ง ≤ 90 วิ) ${r.video_path?'<small class="muted" style="font-weight:400">มีไฟล์แล้ว — เลือกใหม่เพื่อเปลี่ยน</small>':''}<input type="file" id="fbV" accept="video/mp4"></label>
+    </div>
     <p><button class="btn dark" id="fbSv">บันทึกเป็นร่าง</button> <button class="btn" id="fbCl">ปิด</button></p></div>`;
   const upd=()=>{const c=fbCheck($('fbCa').value);$('fbChk').innerHTML=[...c.e.map(x=>`<div style="color:#b42318">⛔ ${esc(x)}</div>`),...c.w.map(x=>`<div style="color:#8a5a00">⚠️ ${esc(x)}</div>`)].join('')||'<div style="color:#067647">✓ แคปชันผ่านกติกา</div>';};
   $('fbCa').oninput=upd;upd();$('fbCl').onclick=()=>$('fbEdit').innerHTML='';
