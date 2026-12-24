@@ -97,6 +97,15 @@ async function onEvent(ev: any, cfg: Record<string, string>) {
     await reply(ev.replyToken, out);
     return;
   }
+  // ลูกค้าที่มีแค่อีเมล/หน้าดาวน์โหลด: รับลิงก์ MD-XXXXXX @xxxxxxxx (8 ตัวแรกของ dl_token) · ใช้ได้เฉพาะคำสั่งซื้อที่ชำระแล้ว
+  const d = /\b(MD-[A-Z2-9]{6})\b[\s\S]*?@([0-9a-f]{8})\b/i.exec(text);
+  if (d) {
+    const { data: o } = await db.from("orders").select("*").eq("code", d[1].toUpperCase()).maybeSingle();
+    if (!o || o.status !== "paid" || !String(o.dl_token).toLowerCase().startsWith(d[2].toLowerCase())) { await reply(ev.replyToken, ["ไม่พบคำสั่งซื้อนี้ ลองกดปุ่ม \"ส่งลิงก์เข้า LINE\" จากหน้าดาวน์โหลดอีกครั้งครับ"]); return; }
+    await db.from("orders").update({ line_uid: uid }).eq("id", o.id);
+    await reply(ev.replyToken, [await orderText(o)]);
+    return;
+  }
   if (/\bMD-[A-Z2-9]{6}\b/i.test(text)) {
     await reply(ev.replyToken, ["เพื่อความปลอดภัย กรุณากดปุ่ม \"รับลิงก์ทาง LINE\" ในหน้าคำสั่งซื้อบนเว็บ (ระบบจะใส่รหัสยืนยันให้) แล้วกดส่งครับ"]);
   }

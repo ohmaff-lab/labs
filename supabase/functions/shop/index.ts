@@ -398,7 +398,7 @@ Deno.serve(async (req) => {
         files.push({ title: subj ? `📘 ${subj} · ไฟล์ PDF` : parts.length > 1 ? `${it.title} · ไฟล์ ${n + 1}/${parts.length}` : it.title, url: s.data?.signedUrl || null });
       }
     }
-    return json({ ok: true, code: o.code, files });
+    return json({ ok: true, code: o.code, files, line: LINE_TOKEN ? await lineOa() : "" }); // line: ปุ่มรับลิงก์ทาง LINE ในหน้าดาวน์โหลด
   }
 
   // ---------- ผู้ดูแล ----------
