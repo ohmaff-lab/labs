@@ -32,6 +32,10 @@ async function opn(path: string, body?: Record<string, unknown>) {
   if (!r.ok || j.object === "error") throw new Error("Opn: " + (j.message || r.status));
   return j;
 }
+// ชื่อวิชาจากชื่อไฟล์ เช่น 1798…-TU4_Math_5sets.pdf → คณิตศาสตร์ (ไม่ตรง → "" ใช้ชื่อเดิม)
+const SUBJ: [RegExp, string][] = [[/math/i, "คณิตศาสตร์"], [/sci/i, "วิทยาศาสตร์"], [/eng/i, "ภาษาอังกฤษ"], [/thai|_tha/i, "ภาษาไทย"], [/soc/i, "สังคมศึกษา"]];
+function fileSubject(path: string): string { const f = path.split("/").pop() || ""; const m = SUBJ.find(([re]) => re.test(f)); return m ? m[1] : ""; }
+
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -390,7 +394,8 @@ Deno.serve(async (req) => {
       const parts = String(it.paid_file).split("|").map((x) => x.trim()).filter(Boolean); // หลายไฟล์ (ไฟล์ละ ≤ 50 MB) คั่นด้วย |
       for (let n = 0; n < parts.length; n++) {
         const s = await db.storage.from("products").createSignedUrl(parts[n], 3600, { download: parts[n].split("/").pop() });
-        files.push({ title: parts.length > 1 ? `${it.title} · ไฟล์ ${n + 1}/${parts.length}` : it.title, url: s.data?.signedUrl || null });
+        const subj = (it as any).kit_group ? fileSubject(parts[n]) : ""; // ชุดออนไลน์ + PDF: บอกชื่อวิชาจากชื่อไฟล์
+        files.push({ title: subj ? `📘 ${subj} · ไฟล์ PDF` : parts.length > 1 ? `${it.title} · ไฟล์ ${n + 1}/${parts.length}` : it.title, url: s.data?.signedUrl || null });
       }
     }
     return json({ ok: true, code: o.code, files });
