@@ -875,8 +875,6 @@ function settings(){
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message); S.settings.site=v; toast('บันทึกแล้ว ✓');};
 }
 
-start();
-})();
 
 /* ---------- 📣 โพสต์ Facebook (Reels เพจ Mani Digital TH · Edge Function fbpost) ---------- */
 async function fbApi(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/fbpost',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
@@ -948,6 +946,9 @@ function fbForm(r){
     const {error}=r.id?await sb.from('fb_posts').update(rec).eq('id',r.id):await sb.from('fb_posts').insert(rec);b.disabled=false;
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message);toast('บันทึกแล้ว ✓');$('fbEdit').innerHTML='';fbList();};
 }
+
+start();
+})();
 </script>
 </body>
 </html>
