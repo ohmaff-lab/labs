@@ -96,6 +96,27 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
 .empty{color:var(--muted);text-align:center;padding:24px}
 .scroll{overflow-x:auto}
+.fbx{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px -18px rgba(20,33,61,.35);margin:14px 0;overflow:hidden}
+.fbx-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;background:linear-gradient(120deg,var(--brand),#24375f);color:#fff}
+.fbx-h h2{margin:2px 0 0;font-size:19px}.fbx-k{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;font-weight:600}
+.fbx-x{background:rgba(255,255,255,.12);border:0;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer}
+.fbx-b{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;padding:22px}
+.fbx-f section{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:18px}.fbx-f section:last-child{border:0;margin:0;padding:0}
+.fbx-s{display:flex;align-items:center;gap:9px;font-weight:700;margin-bottom:12px}.fbx-s span{width:24px;height:24px;border-radius:50%;background:var(--sun);color:var(--brand);display:grid;place-items:center;font-size:13px}
+.fbx-l{display:flex;flex-direction:column;gap:5px;font-size:13.5px;font-weight:600;margin-bottom:12px}.fbx-l small{font-weight:400;color:var(--muted)}
+.fbx-l input,.fbx-l textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:400;background:#fff;transition:border .15s,box-shadow .15s}
+.fbx-l input:focus,.fbx-l textarea:focus{outline:0;border-color:var(--link);box-shadow:0 0 0 3px rgba(37,99,201,.15)}.fbx-l textarea{resize:vertical;line-height:1.6}
+.fbx-q{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}.fbx-q button,.fbx-m button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}.fbx-q button:hover,.fbx-m button:hover{border-color:var(--link);color:var(--link)}
+.fbx-m{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin:-4px 0 8px}
+.fbx-c{font-size:13px;border-radius:10px;background:var(--soft);padding:8px 12px}.fbx-c .e,.fbx-d .e{color:#b42318}.fbx-c .w,.fbx-d .w{color:#8a5a00}.fbx-c .ok,.fbx-d .ok{color:#067647}
+.fbx-drop{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px dashed #c9d1dc;border-radius:14px;padding:20px;cursor:pointer;background:var(--soft);font-size:13px;color:var(--muted)}.fbx-drop b{color:var(--ink);font-size:14.5px}.fbx-drop:hover{border-color:var(--link)}
+.fbx-p{position:sticky;top:12px;align-self:start;color:var(--muted)}
+.fbx-ph{position:relative;margin:8px auto 0;width:250px;aspect-ratio:9/16;border-radius:26px;background:#0d1117;border:7px solid #1b2333;overflow:hidden}
+.fbx-ph video{width:100%;height:100%;object-fit:cover}.fbx-ov{position:absolute;inset:auto 0 0 0;padding:40px 12px 14px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-size:11.5px}
+.fbx-pg{display:flex;align-items:center;gap:6px;margin-bottom:5px}.fbx-pg i{width:22px;height:22px;border-radius:50%;background:var(--sun);color:var(--brand);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:11px}
+.fbx-pc{white-space:pre-wrap;max-height:110px;overflow:hidden;line-height:1.45;opacity:.95}.fbx-d{text-align:center;font-size:12.5px;margin-top:8px}
+.fbx-a{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px 22px;border-top:1px solid var(--line);background:var(--soft)}
+@media (max-width:900px){.fbx-b{grid-template-columns:1fr}.fbx-p{position:static}}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.form{grid-template-columns:1fr}.who span{display:none}}
 .logo i.lg{background:none;padding:0;overflow:hidden}.logo i.lg img{width:100%;height:100%;display:block;border-radius:inherit}</style>
 </head>
@@ -932,17 +953,38 @@ async function fbList(){
   on('cx',async r=>{if(!confirm('ยกเลิกเวลาที่ตั้งไว้? (ลบวิดีโอที่ยังไม่เผยแพร่ออกจาก Facebook แล้วกลับเป็นร่าง)'))return;const x=await fbApi('cancel',{id:r.id});toast(x.ok?'ยกเลิกแล้ว':'ไม่สำเร็จ: '+(x.error||''));fbList();});
 }
 function fbForm(r){
-  $('fbEdit').innerHTML=`<div class="card" style="background:var(--soft)"><h2 style="margin-top:0">${r.id?'แก้ไขโพสต์':'เพิ่มโพสต์'}</h2>
-    <div class="form fbf" style="display:flex;flex-direction:column;gap:12px;max-width:760px">
-    <label>วันเวลาโพสต์ (เวลาไทย)<input type="datetime-local" id="fbW" value="${fbLocal(r.run_at)}" style="max-width:260px"></label>
-    <label>ชื่อ (ใช้ในหลังบ้าน)<input id="fbTi" value="${esc(r.title||'')}" placeholder="เช่น TU4 ทดสอบ 1"></label>
-    <label>แคปชัน<textarea id="fbCa" rows="8">${esc(r.caption||'')}</textarea><div id="fbChk" style="font-size:13px;font-weight:400"></div></label>
-    <label>ลิงก์สินค้า <small class="muted" style="font-weight:400">ต่อท้ายแคปชันให้อัตโนมัติถ้ายังไม่มี</small><input id="fbLi" value="${esc(r.link||'')}" placeholder="https://manidigitalth.com/#/p/..."></label>
-    <label>คลิป (mp4 แนวตั้ง ≤ 90 วิ) ${r.video_path?'<small class="muted" style="font-weight:400">มีไฟล์แล้ว — เลือกใหม่เพื่อเปลี่ยน</small>':''}<input type="file" id="fbV" accept="video/mp4"></label>
+  $('fbEdit').innerHTML=`<div class="fbx">
+   <div class="fbx-h"><div><div class="fbx-k">${r.id?'แก้ไขโพสต์':'โพสต์ใหม่'} · Reels</div><h2>${r.id?esc(r.title||'แก้ไขโพสต์'):'สร้างโพสต์ลงเพจ Mani Digital TH'}</h2></div><button class="fbx-x" id="fbCl" title="ปิด">✕</button></div>
+   <div class="fbx-b">
+    <div class="fbx-f">
+     <section><div class="fbx-s"><span>1</span>ข้อมูลโพสต์</div>
+      <label class="fbx-l">ชื่อในหลังบ้าน<input id="fbTi" value="${esc(r.title||'')}" placeholder="เช่น TU4 · ทดสอบ 1"><small>ลูกค้าไม่เห็นชื่อนี้</small></label>
+      <label class="fbx-l">วันเวลาโพสต์ (เวลาไทย)<input type="datetime-local" id="fbW" value="${fbLocal(r.run_at)}"></label>
+      <div class="fbx-q"><button type="button" data-m="20">+20 นาที</button><button type="button" data-m="60">+1 ชม.</button><button type="button" data-d="19">พรุ่งนี้ 19:00</button><button type="button" data-d="12">พรุ่งนี้ 12:00</button></div>
+     </section>
+     <section><div class="fbx-s"><span>2</span>แคปชัน</div>
+      <label class="fbx-l">ข้อความ<textarea id="fbCa" rows="9" placeholder="พิมพ์แคปชัน… ตัวเลขจำนวนข้อให้มีคำว่า “ข้อ” · ราคาเขียนแบบ “ราคา ฿499”">${esc(r.caption||'')}</textarea></label>
+      <div class="fbx-m"><span id="fbCnt">0 ตัวอักษร</span><button type="button" id="fbTpl">ใส่แม่แบบ TU4</button></div>
+      <div id="fbChk" class="fbx-c"></div>
+     </section>
+     <section><div class="fbx-s"><span>3</span>ลิงก์และคลิป</div>
+      <label class="fbx-l">ลิงก์สินค้า<input id="fbLi" value="${esc(r.link||'')}" placeholder="https://manidigitalth.com/#/p/..."><small>ถ้าแคปชันยังไม่มีลิงก์ ระบบต่อท้ายให้</small></label>
+      <label class="fbx-drop" id="fbDrop"><input type="file" id="fbV" accept="video/mp4" hidden><b>🎞 เลือกคลิป mp4</b><span id="fbVn">${r.video_path?'มีไฟล์แล้ว · คลิกเพื่อเปลี่ยน':'แนวตั้ง 9:16 · ยาวไม่เกิน 90 วิ'}</span></label>
+     </section>
     </div>
-    <p><button class="btn dark" id="fbSv">บันทึกเป็นร่าง</button> <button class="btn" id="fbCl">ปิด</button></p></div>`;
-  const upd=()=>{const c=fbCheck($('fbCa').value);$('fbChk').innerHTML=[...c.e.map(x=>`<div style="color:#b42318">⛔ ${esc(x)}</div>`),...c.w.map(x=>`<div style="color:#8a5a00">⚠️ ${esc(x)}</div>`)].join('')||'<div style="color:#067647">✓ แคปชันผ่านกติกา</div>';};
-  $('fbCa').oninput=upd;upd();$('fbCl').onclick=()=>$('fbEdit').innerHTML='';
+    <aside class="fbx-p"><div class="fbx-k" style="text-align:center">ตัวอย่างบนมือถือ</div>
+     <div class="fbx-ph"><video id="fbPv" muted playsinline loop></video><div class="fbx-ov"><div class="fbx-pg"><i>M</i><b>Mani Digital TH สื่อการสอนดิจิทัล</b></div><div id="fbPc" class="fbx-pc"></div></div></div>
+     <div id="fbDur" class="fbx-d"></div>
+    </aside>
+   </div>
+   <div class="fbx-a"><span class="muted" style="font-size:13px">บันทึกแล้วยังไม่โพสต์ · กด ▶ หรือ ⏰ ในตารางเพื่อส่ง</span><button class="btn dark" id="fbSv">บันทึกเป็นร่าง</button></div>
+  </div>`;
+  const pv=()=>{const c=$('fbCa').value,l=$('fbLi').value.trim();$('fbPc').textContent=(l&&!c.includes(l)?c+'\n'+l:c)||'แคปชันจะแสดงตรงนี้';$('fbCnt').textContent=c.length.toLocaleString()+' ตัวอักษร';};
+  const upd=()=>{const c=fbCheck($('fbCa').value);$('fbChk').innerHTML=[...c.e.map(x=>`<div class="e">⛔ ${esc(x)}</div>`),...c.w.map(x=>`<div class="w">⚠️ ${esc(x)}</div>`)].join('')||'<div class="ok">✓ แคปชันผ่านกติกา</div>';pv();};
+  $('fbCa').oninput=upd;$('fbLi').oninput=pv;upd();$('fbCl').onclick=()=>$('fbEdit').innerHTML='';
+  document.querySelectorAll('.fbx-q button').forEach(b=>b.onclick=()=>{const d=new Date();if(b.dataset.m)d.setMinutes(d.getMinutes()+ +b.dataset.m);else{d.setDate(d.getDate()+1);d.setHours(+b.dataset.d,0,0,0);}$('fbW').value=fbLocal(d.toISOString());});
+  $('fbTpl').onclick=()=>{if($('fbCa').value.trim()&&!confirm('แทนที่แคปชันเดิม?'))return;$('fbCa').value='แนวข้อสอบเข้า ม.4 เตรียมอุดม (TU) ครบ 5 วิชา 📚\nวิเคราะห์เข้มจากแนวโน้มเนื้อหาที่ออกบ่อย ตรงจุด\n✅ ได้ทั้งไฟล์ PDF + เล่นออนไลน์\nราคา ฿499\n*ไม่เกี่ยวข้องกับโรงเรียนหรือหน่วยงานใด';if(!$('fbLi').value)$('fbLi').value='https://manidigitalth.com/#/p/kit-tu4-pdf';upd();};
+  $('fbV').onchange=()=>{const f=$('fbV').files[0];if(!f)return;$('fbVn').textContent=f.name+' · '+(f.size/1048576).toFixed(1)+' MB';const v=$('fbPv');v.src=URL.createObjectURL(f);v.play().catch(()=>{});v.onloadedmetadata=()=>{const s=v.duration,ok=s<=90,vert=v.videoHeight>v.videoWidth;$('fbDur').innerHTML=`<span class="${ok?'ok':'e'}">${ok?'✓':'⛔'} ยาว ${s.toFixed(1)} วิ</span> · <span class="${vert?'ok':'w'}">${vert?'✓ แนวตั้ง':'⚠️ ไม่ใช่แนวตั้ง'}</span> · ${v.videoWidth}×${v.videoHeight}`;};};
   $('fbSv').onclick=async()=>{const b=$('fbSv');b.disabled=true;const rec={run_at:$('fbW').value?new Date($('fbW').value).toISOString():null,title:$('fbTi').value.trim(),caption:$('fbCa').value,link:$('fbLi').value.trim()||null,updated_at:new Date().toISOString(),status:'draft',error:null};
     const f=$('fbV').files[0];if(f){const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast('กำลังอัปโหลดคลิป…');const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});if(error){b.disabled=false;return toast('อัปโหลดไม่สำเร็จ: '+error.message);}if(r.video_path)await sb.storage.from('fbclips').remove([r.video_path]);rec.video_path=path;rec.clip_name=f.name;}
     const {error}=r.id?await sb.from('fb_posts').update(rec).eq('id',r.id):await sb.from('fb_posts').insert(rec);b.disabled=false;
