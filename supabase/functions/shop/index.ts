@@ -33,8 +33,8 @@ async function opn(path: string, body?: Record<string, unknown>) {
   return j;
 }
 // ชื่อวิชาจากชื่อไฟล์ เช่น 1798…-TU4_Math_5sets.pdf → คณิตศาสตร์ (ไม่ตรง → "" ใช้ชื่อเดิม)
-const SUBJ: [RegExp, string][] = [[/math/i, "คณิตศาสตร์"], [/sci/i, "วิทยาศาสตร์"], [/eng/i, "ภาษาอังกฤษ"], [/thai|_tha/i, "ภาษาไทย"], [/soc/i, "สังคมศึกษา"]];
-function fileSubject(path: string): string { const f = path.split("/").pop() || ""; const m = SUBJ.find(([re]) => re.test(f)); return m ? m[1] : ""; }
+const FILE_SUBJ: [RegExp, string][] = [[/math/i, "คณิตศาสตร์"], [/sci/i, "วิทยาศาสตร์"], [/eng/i, "ภาษาอังกฤษ"], [/thai|_tha/i, "ภาษาไทย"], [/soc/i, "สังคมศึกษา"]];
+function fileSubject(path: string): string { const f = path.split("/").pop() || ""; const m = FILE_SUBJ.find(([re]) => re.test(f)); return m ? m[1] : ""; }
 
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
