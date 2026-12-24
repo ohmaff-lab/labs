@@ -909,7 +909,7 @@ function settings(){
 
 /* ---------- 📣 โพสต์ Facebook (Reels เพจ Mani Digital TH · Edge Function fbpost) ---------- */
 async function fbApi(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/fbpost',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
-const FB_ST={draft:['ร่าง','draft'],scheduled:['ตั้งเวลาแล้ว','published'],posted:['โพสต์แล้ว','published'],error:['ผิดพลาด','hidden'],cancelled:['ยกเลิก','hidden']};
+const FB_ST={draft:['ร่าง','draft'],queued:['⏱ รอโพสต์อัตโนมัติ','published'],posting:['กำลังโพสต์…','draft'],scheduled:['ตั้งเวลาแล้ว','published'],posted:['โพสต์แล้ว','published'],error:['ผิดพลาด','hidden'],cancelled:['ยกเลิก','hidden']};
 function fbCheck(c){const e=[],w=[];['ข้อสอบจริง','ข้อสอบเก่า'].forEach(x=>{if(c.includes(x))e.push(`ห้ามใช้คำ "${x}"`);});
   if(/฿\s*\d/.test(c.replace(/ราคา\s*฿/g,'')))w.push('ราคาควรเขียนว่า "ราคา ฿…"');
   if(/\d+\s*(·|,|\/|$)/m.test(c.replace(/ราคา\s*฿\s*[\d,.]+/g,'').replace(/[\d,]+\s*ข้อ/g,'').replace(/https?:\S+/g,'').replace(/\d{1,2}[:.]\d{2}/g,'').replace(/[\d,]+\s*(บาท|วิ|ชุด|วิชา|เล่ม|ปี|เดือน|วัน|ม\.\d)/g,'')))w.push('มีตัวเลขที่ไม่มีหน่วย — จำนวนข้อต้องมีคำว่า "ข้อ" ต่อท้าย');
@@ -927,7 +927,8 @@ async function fbTab(){
    <div class="card"><div class="bar"><button class="btn dark" id="fbPkB">🛍 เลือกจากสินค้าในร้าน</button> <button class="btn" id="fbAdd" style="margin-left:6px">+ เพิ่มโพสต์เอง</button>
      <label class="btn" style="margin-left:6px">📥 นำเข้าปฏิทิน CSV<input type="file" id="fbCsv" accept=".csv" hidden></label>
      <label class="btn" style="margin-left:6px">🎞 อัปโหลดคลิป (หลายไฟล์ จับคู่ตามชื่อไฟล์)<input type="file" id="fbClips" accept="video/mp4" multiple hidden></label>
-     <span class="right muted" id="fbN"></span></div>
+     <button class="btn dark" id="fbQAll" style="margin-left:6px" disabled>✅ เข้าคิวอัตโนมัติ</button><span class="right muted" id="fbN"></span></div>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">⏱ ระบบตรวจคิวทุก 5 นาที แล้วโพสต์รายการ "รอโพสต์อัตโนมัติ" ที่ถึงเวลาให้เอง และบันทึกผล (ลิงก์โพสต์ / เวลา / ข้อผิดพลาด) ลงตารางนี้</p>
     <div id="fbEdit"></div><div class="scroll"><table id="fbT"></table></div></div>`;
   $('fbPingB').onclick=async()=>{$('fbPing').textContent='กำลังตรวจ…';const r=await fbApi('ping');$('fbPing').innerHTML=r.ok?`✅ เชื่อมเพจ <b>${esc(r.page)}</b> แล้ว (${esc(r.source)})`:`❌ ${esc(r.error||'ไม่สำเร็จ')}`;};
   $('fbAdd').onclick=()=>fbForm({});$('fbPkB').onclick=fbPick;
@@ -938,7 +939,7 @@ async function fbTab(){
     const {error}=await sb.from('fb_posts').insert(ins);toast(error?'นำเข้าไม่สำเร็จ: '+error.message:`นำเข้า ${ins.length} รายการแล้ว ✓`);e.target.value='';fbList();};
   $('fbClips').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const {data:rows}=await sb.from('fb_posts').select('id,clip_name,video_path').is('video_path',null);
     let n=0,skip=[];for(const f of fs){const m=(rows||[]).filter(r=>r.clip_name===f.name);if(!m.length){skip.push(f.name);continue;}
-      const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast(`กำลังอัปโหลด ${f.name}…`);const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});
+      const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast(`กำลังอัปโหลด ${fs.indexOf(f)+1}/${fs.length} · ${f.name}…`);const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});
       if(error){toast('อัปโหลดไม่สำเร็จ: '+error.message);continue;}await sb.from('fb_posts').update({video_path:path}).in('id',m.map(x=>x.id));n+=m.length;}
     toast(`ผูกคลิปแล้ว ${n} รายการ`+(skip.length?` · ไม่พบรายการที่ตรงชื่อ: ${skip.join(', ')}`:''));e.target.value='';fbList();};
   fbList();
@@ -977,22 +978,29 @@ async function fbPick(){
     toast(`เพิ่ม ${rows.length} ร่างเข้าคิวแล้ว ✓ — ใส่คลิปและเวลาในตารางได้เลย`);$('fbEdit').innerHTML='';fbList();};
   draw();
 }
+async function fbRmClip(path,exceptId){if(!path)return;const {data}=await sb.from('fb_posts').select('id').eq('video_path',path).neq('id',exceptId||'00000000-0000-0000-0000-000000000000');if(!(data||[]).length)await sb.storage.from('fbclips').remove([path]);}
 async function fbList(){
   const {data,error}=await sb.from('fb_posts').select('*').order('run_at',{ascending:true,nullsFirst:true});
   if(error){$('fbT').innerHTML=`<tr><td class="muted">โหลดไม่ได้: ${esc(error.message)} — รัน supabase/fbpost.sql แล้วหรือยัง?</td></tr>`;return;}
-  S.fb=data||[];$('fbN').textContent=`${S.fb.length} รายการ · ตั้งเวลาแล้ว ${S.fb.filter(x=>x.status==='scheduled').length} · โพสต์แล้ว ${S.fb.filter(x=>x.status==='posted').length}`;
-  $('fbT').innerHTML=S.fb.length?`<tr><th>เวลา (ไทย)</th><th>โพสต์</th><th>คลิป</th><th>สถานะ</th><th></th></tr>`+S.fb.map(r=>{const [stT,stC]=FB_ST[r.status]||[r.status,'hidden'];const done=['scheduled','posted'].includes(r.status);
+  S.fb=data||[];const cn=k=>S.fb.filter(x=>x.status===k).length;$('fbN').textContent=`${S.fb.length} รายการ · ร่าง ${cn('draft')} · รอโพสต์อัตโนมัติ ${cn('queued')} · โพสต์แล้ว ${cn('posted')} · ผิดพลาด ${cn('error')}`;
+  const ready=S.fb.filter(x=>x.status==='draft'&&x.run_at&&x.video_path&&new Date(x.run_at)>new Date()&&!fbCheck(x.caption||'').e.length);
+  $('fbQAll').textContent=`✅ เข้าคิวอัตโนมัติทั้งหมดที่พร้อม (${ready.length})`;$('fbQAll').disabled=!ready.length;
+  $('fbQAll').onclick=async()=>{if(!confirm(`ให้ระบบโพสต์อัตโนมัติตามเวลา ${ready.length} รายการ?\n(ร่างที่มีเวลาในอนาคต + มีคลิป + แคปชันผ่านกติกา)\nพักทีละรายการได้ด้วยปุ่ม ⏸`))return;const {error}=await sb.from('fb_posts').update({status:'queued',error:null,updated_at:new Date().toISOString()}).in('id',ready.map(x=>x.id));toast(error?'ไม่สำเร็จ: '+error.message:`เข้าคิวแล้ว ${ready.length} รายการ ✓`);fbList();};
+  $('fbT').innerHTML=S.fb.length?`<tr><th>เวลา (ไทย)</th><th>โพสต์</th><th>คลิป</th><th>สถานะ</th><th></th></tr>`+S.fb.map(r=>{const [stT,stC]=FB_ST[r.status]||[r.status,'hidden'];const done=['scheduled','posted','posting','queued'].includes(r.status);
     return `<tr><td style="white-space:nowrap">${fbShow(r.run_at)}</td><td><b>${esc(r.title||'(ไม่มีชื่อ)')}</b><br><small class="muted">${esc((r.caption||'').slice(0,90))}${(r.caption||'').length>90?'…':''}</small>${r.error?`<br><small style="color:#b42318">${esc(r.error)}</small>`:''}</td>
      <td>${r.video_path?'✅':`<span class="muted">${esc(r.clip_name||'ยังไม่มี')}</span>`}</td><td><span class="pill ${stC}">${stT}</span>${r.fb_url?`<br><a href="${esc(r.fb_url)}" target="_blank" rel="noopener" style="font-size:12.5px">เปิดดู ↗</a>`:''}</td>
-     <td style="white-space:nowrap">${done?'':`<button class="btn" data-ed="${r.id}">แก้</button> <button class="btn" data-now="${r.id}" title="โพสต์ทันที">▶ ทดสอบโพสต์</button> <button class="btn dark" data-sch="${r.id}">⏰ ตั้งเวลา</button> <button class="btn" data-del="${r.id}">ลบ</button>`}
-       ${r.fb_video_id?`<button class="btn" data-st="${r.id}">เช็กสถานะ</button>`:''}${r.status==='scheduled'?` <button class="btn" data-cx="${r.id}">ยกเลิกเวลา</button>`:''}</td></tr>`;}).join(''):'<tr><td class="muted">ยังไม่มีคิว — กด "+ เพิ่มโพสต์" หรือ "นำเข้าปฏิทิน CSV"</td></tr>';
+     <td style="white-space:nowrap">${done?'':`<button class="btn" data-ed="${r.id}">แก้</button> <button class="btn" data-now="${r.id}" title="โพสต์ทันที">▶ ทดสอบโพสต์</button> <button class="btn dark" data-q="${r.id}">✅ เข้าคิว</button> <button class="btn" data-del="${r.id}">ลบ</button>`}
+       ${r.fb_video_id?`<button class="btn" data-st="${r.id}">เช็กสถานะ</button>`:''}${r.status==='scheduled'?` <button class="btn" data-cx="${r.id}">ยกเลิกเวลา</button>`:''}${r.status==='queued'?`<button class="btn" data-pz="${r.id}">⏸ พักไว้</button>`:''}${r.status==='posted'&&r.posted_at?`<small class="muted">โพสต์ ${fbShow(r.posted_at)}</small>`:''}</td></tr>`;}).join(''):'<tr><td class="muted">ยังไม่มีคิว — กด "+ เพิ่มโพสต์" หรือ "นำเข้าปฏิทิน CSV"</td></tr>';
   const on=(k,f)=>$('fbT').querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>f(S.fb.find(x=>x.id===b.dataset[k]),b));
   on('ed',r=>fbForm(r));
-  on('del',async r=>{if(!confirm(`ลบ "${r.title||'รายการนี้'}" ออกจากคิว?`))return;if(r.video_path)await sb.storage.from('fbclips').remove([r.video_path]);await sb.from('fb_posts').delete().eq('id',r.id);fbList();});
+  on('del',async r=>{if(!confirm(`ลบ "${r.title||'รายการนี้'}" ออกจากคิว?`))return;await sb.from('fb_posts').delete().eq('id',r.id);await fbRmClip(r.video_path,r.id);fbList();});
   const send=async(r,b,mode)=>{const c=fbCheck(r.caption||'');if(c.e.length)return alert(c.e.join('\n'));if(!r.video_path)return toast('ยังไม่มีไฟล์คลิป');
     const msg=mode==='now'?`โพสต์ Reel "${r.title}" ลงเพจ Mani Digital TH ทันที?`:`ตั้งเวลาโพสต์ "${r.title}" เมื่อ ${fbShow(r.run_at)}?`;if(!confirm(msg+(c.w.length?'\n\n⚠️ '+c.w.join('\n⚠️ '):'')))return;
     b.disabled=true;b.textContent='กำลังส่ง…';const x=await fbApi('publish',{id:r.id,mode});toast(x.ok?(mode==='now'?'โพสต์แล้ว ✓':'ตั้งเวลาแล้ว ✓'):'ไม่สำเร็จ: '+(x.error||''));fbList();};
-  on('now',(r,b)=>send(r,b,'now')); on('sch',(r,b)=>send(r,b,'schedule'));
+  on('now',(r,b)=>send(r,b,'now'));
+  on('q',async r=>{const c=fbCheck(r.caption||'');if(c.e.length)return alert(c.e.join('\n'));if(!r.video_path)return toast('ยังไม่มีไฟล์คลิป');if(!r.run_at||new Date(r.run_at)<=new Date())return toast('ตั้งวันเวลาในอนาคตก่อน');
+    if(!confirm(`ให้ระบบโพสต์ "${r.title}" อัตโนมัติเมื่อ ${fbShow(r.run_at)}?`))return;await sb.from('fb_posts').update({status:'queued',error:null,updated_at:new Date().toISOString()}).eq('id',r.id);toast('เข้าคิวแล้ว ✓');fbList();});
+  on('pz',async r=>{await sb.from('fb_posts').update({status:'draft',updated_at:new Date().toISOString()}).eq('id',r.id).eq('status','queued');toast('พักไว้แล้ว (กลับเป็นร่าง)');fbList();});
   on('st',async r=>{const x=await fbApi('status',{id:r.id});toast(x.ok?'สถานะ: '+(x.fb?.status?.video_status||'-'):'ไม่สำเร็จ: '+(x.error||''));fbList();});
   on('cx',async r=>{if(!confirm('ยกเลิกเวลาที่ตั้งไว้? (ลบวิดีโอที่ยังไม่เผยแพร่ออกจาก Facebook แล้วกลับเป็นร่าง)'))return;const x=await fbApi('cancel',{id:r.id});toast(x.ok?'ยกเลิกแล้ว':'ไม่สำเร็จ: '+(x.error||''));fbList();});
 }
@@ -1030,7 +1038,7 @@ function fbForm(r){
   $('fbTpl').onclick=()=>{if($('fbCa').value.trim()&&!confirm('แทนที่แคปชันเดิม?'))return;$('fbCa').value='แนวข้อสอบเข้า ม.4 เตรียมอุดม (TU) ครบ 5 วิชา 📚\nวิเคราะห์เข้มจากแนวโน้มเนื้อหาที่ออกบ่อย ตรงจุด\n✅ ได้ทั้งไฟล์ PDF + เล่นออนไลน์\nราคา ฿499\n*ไม่เกี่ยวข้องกับโรงเรียนหรือหน่วยงานใด';if(!$('fbLi').value)$('fbLi').value='https://manidigitalth.com/#/p/kit-tu4-pdf';upd();};
   $('fbV').onchange=()=>{const f=$('fbV').files[0];if(!f)return;$('fbVn').textContent=f.name+' · '+(f.size/1048576).toFixed(1)+' MB';const v=$('fbPv');v.src=URL.createObjectURL(f);v.play().catch(()=>{});v.onloadedmetadata=()=>{const s=v.duration,ok=s<=90,vert=v.videoHeight>v.videoWidth;$('fbDur').innerHTML=`<span class="${ok?'ok':'e'}">${ok?'✓':'⛔'} ยาว ${s.toFixed(1)} วิ</span> · <span class="${vert?'ok':'w'}">${vert?'✓ แนวตั้ง':'⚠️ ไม่ใช่แนวตั้ง'}</span> · ${v.videoWidth}×${v.videoHeight}`;};};
   $('fbSv').onclick=async()=>{const b=$('fbSv');b.disabled=true;const rec={run_at:$('fbW').value?new Date($('fbW').value).toISOString():null,title:$('fbTi').value.trim(),caption:$('fbCa').value,link:$('fbLi').value.trim()||null,updated_at:new Date().toISOString(),status:'draft',error:null};
-    const f=$('fbV').files[0];if(f){const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast('กำลังอัปโหลดคลิป…');const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});if(error){b.disabled=false;return toast('อัปโหลดไม่สำเร็จ: '+error.message);}if(r.video_path)await sb.storage.from('fbclips').remove([r.video_path]);rec.video_path=path;rec.clip_name=f.name;}
+    const f=$('fbV').files[0];if(f){const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast('กำลังอัปโหลดคลิป…');const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});if(error){b.disabled=false;return toast('อัปโหลดไม่สำเร็จ: '+error.message);}await fbRmClip(r.video_path,r.id);rec.video_path=path;rec.clip_name=f.name;}
     const {error}=r.id?await sb.from('fb_posts').update(rec).eq('id',r.id):await sb.from('fb_posts').insert(rec);b.disabled=false;
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message);toast('บันทึกแล้ว ✓');$('fbEdit').innerHTML='';fbList();};
 }

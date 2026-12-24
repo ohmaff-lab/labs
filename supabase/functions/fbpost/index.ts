@@ -69,12 +69,33 @@ async function publishReel(row: any, when: number | null) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false }, 405);
+  let b: any = {}; try { b = await req.clone().json(); } catch { /* ว่าง */ }
+  // ⏱ tick: pg_cron เรียกทุก 5 นาที — โพสต์รายการ "queued" ที่ถึงเวลา ครั้งละ 1 รายการ แล้วบันทึกผล (ไม่ต้องล็อกอิน: ทำได้แค่โพสต์สิ่งที่แอดมินอนุมัติเข้าคิวแล้ว)
+  if (b.action === "tick") {
+    const now = new Date().toISOString(), ago = (m: number) => new Date(Date.now() - m * 60000).toISOString();
+    await db.from("fb_posts").update({ status: "error", error: "ค้างสถานะกำลังโพสต์เกิน 20 นาที — ตรวจที่เพจก่อนลองใหม่", updated_at: now }).eq("status", "posting").lt("updated_at", ago(20));
+    await db.from("fb_posts").update({ status: "error", error: "เลยเวลาโพสต์เกิน 12 ชม. (ระบบไม่ได้ทำงานช่วงนั้น) — ตั้งเวลาใหม่", updated_at: now }).eq("status", "queued").lt("run_at", ago(720));
+    const { data: due } = await db.from("fb_posts").select("*").eq("status", "queued").lte("run_at", now).not("video_path", "is", null).order("run_at").limit(1);
+    const row = due?.[0];
+    if (!row) return json({ ok: true, posted: 0 });
+    const { data: claimed } = await db.from("fb_posts").update({ status: "posting", updated_at: now }).eq("id", row.id).eq("status", "queued").select("id");
+    if (!claimed?.length) return json({ ok: true, posted: 0, note: "claimed by another run" });
+    const chk = checkCaption(row.caption || "");
+    if (chk.errors.length) { await db.from("fb_posts").update({ status: "error", error: chk.errors.join(" · "), updated_at: new Date().toISOString() }).eq("id", row.id); return json({ ok: false, id: row.id, error: chk.errors }); }
+    try {
+      const vid = await publishReel(row, null);
+      await db.from("fb_posts").update({ fb_video_id: vid, fb_url: `https://www.facebook.com/reel/${vid}`, status: "posted", error: null, posted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", row.id);
+      return json({ ok: true, posted: 1, id: row.id, vid });
+    } catch (e) {
+      await db.from("fb_posts").update({ status: "error", error: String((e as Error).message).slice(0, 500), updated_at: new Date().toISOString() }).eq("id", row.id);
+      return json({ ok: false, id: row.id, error: String((e as Error).message) });
+    }
+  }
   const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: u } = await db.auth.getUser(t);
   if (!u?.user) return json({ ok: false, error: "auth" }, 401);
   const { data: a } = await db.from("admins").select("role,perms").eq("user_id", u.user.id).maybeSingle();
   if (!a || !(a.role === "owner" || (a.perms || []).includes("news"))) return json({ ok: false, error: "forbidden" }, 403);
-  let b: any = {}; try { b = await req.json(); } catch { /* ว่าง */ }
   const act = String(b.action || "");
   try {
     if (act === "ping") {
@@ -87,7 +108,7 @@ Deno.serve(async (req) => {
     if (!row) return json({ ok: false, error: "ไม่พบรายการ" }, 404);
 
     if (act === "publish") { // mode: now | schedule
-      if (["posted", "scheduled"].includes(row.status)) return json({ ok: false, error: "รายการนี้ส่งไปแล้ว" }, 400);
+      if (["posted", "scheduled", "posting"].includes(row.status)) return json({ ok: false, error: "รายการนี้ส่งไปแล้ว" }, 400);
       const chk = checkCaption(row.caption || "");
       if (chk.errors.length) return json({ ok: false, error: chk.errors.join(" · ") }, 400);
       let when: number | null = null;
