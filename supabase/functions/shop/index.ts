@@ -140,9 +140,10 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
   const redeem = how.startsWith("แลกโค้ด");
   const list = (o.items as any[]).map((i) => `<li>${esc(i.title)}${redeem ? "" : " — " + baht(i.price)}</li>`).join("");
   // บัตรสมาชิกห้องเรียน: เปิดสิทธิ์/ต่ออายุตามแผน (นับต่อจากวันหมดอายุเดิมถ้ายังไม่หมด)
-  let memberHtml = "", fileOnly = true;
+  let memberHtml = "", fileOnly = true, hasFile = false;
   try {
-    const { data: its } = await db.from("items").select("id,plan").in("id", (o.items as any[]).map((i) => i.id));
+    const { data: its } = await db.from("items").select("id,plan,paid_file").in("id", (o.items as any[]).map((i) => i.id));
+    hasFile = (its || []).some((x: any) => !!String(x.paid_file || "").trim()); // ชุดออนไลน์ที่มีไฟล์ PDF ด้วย → ต้องมีปุ่มดาวน์โหลด
     for (const it of its || []) {
       if (!it.plan) continue; fileOnly = false;
       const { data: p } = await db.from("plans").select("id,name,days,kind").eq("id", it.plan).maybeSingle(); if (!p) continue;
@@ -177,13 +178,13 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
   try {
     await mail(o.email, redeem ? `แลกโค้ดสำเร็จ: ${o.code} — ManiDigitalTH` : `ชำระเงินสำเร็จ: คำสั่งซื้อ ${o.code} — ManiDigitalTH`,
       `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p>${redeem ? `<p>แลกโค้ดสำเร็จแล้ว (${esc(how.replace(/^แลกโค้ด\s*/, ""))}) เลขอ้างอิง <b>${o.code}</b> ขอบคุณที่สั่งซื้อครับ</p>` : `<p>ได้รับชำระเงิน <b>${baht(paid ?? o.amount)}</b> สำหรับคำสั่งซื้อ <b>${o.code}</b> แล้ว ขอบคุณครับ</p>`}<ul>${list}</ul>
-       ${kitHtml}${memberHtml}${fileOnly || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
+       ${kitHtml}${memberHtml}${fileOnly || hasFile || (o.items as any[]).length > 1 ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์</a></p>` : ""}
        <p style="font-size:13px;color:#555">ลิงก์นี้ใช้ดาวน์โหลดซ้ำได้ เก็บอีเมลนี้ไว้ · ใบเสร็จ/ใบกำกับภาษี ตอบกลับอีเมลนี้พร้อมชื่อ-ที่อยู่-เลขผู้เสียภาษี</p>`);
   } catch (_) { /* ลูกค้ายังดาวน์โหลดจากหน้าเว็บได้ */ }
   // LINE: ลูกค้าที่ผูกไว้ได้ลิงก์ · ผู้ดูแลได้แจ้งเตือน
   const lines = (o.items as any[]).map((i) => "• " + i.title).join("\n");
   if (o.line_uid) await linePush(o.line_uid, (redeem ? `✅ แลกโค้ดสำเร็จ ${o.code}\n${lines}` : `✅ ชำระเงินสำเร็จ คำสั่งซื้อ ${o.code} (${baht(paid ?? o.amount)})\n${lines}`) +
-    (fileOnly || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/#/dl/${o.dl_token}` : "") +
+    (fileOnly || hasFile || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/#/dl/${o.dl_token}` : "") +
     kitLine +
     (memberHtml ? `\n\n🎓 เข้าห้องเรียน:\n${SITE}/learn/\nเข้าสู่ระบบด้วยอีเมล ${maskMail(o.email)} ระบบจะส่งรหัส 6 หลักไปที่อีเมล` : "") + "\n\nขอบคุณครับ 🙏");
   if (notify) await lineAdmins(redeem ? `🎟 ${how}\n${o.code} · ${lines}\n${o.email}` : `💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
@@ -384,7 +385,7 @@ Deno.serve(async (req) => {
     const kc = (its || []).some((x: any) => x.kit_group) ? await kitCodesFor(o) : [];
     for (const it of its || []) {
       if (it.plan) { files.push({ title: it.title, url: null, member: true }); continue; } // บัตรสมาชิก: เข้าห้องเรียน ไม่มีไฟล์
-      if ((it as any).kit_group) { const k = kc.find((x) => x.title === it.title); files.push({ title: it.title, url: null, kit: k ? { code: k.code, links: k.links } : null }); continue; }
+      if ((it as any).kit_group) { const k = kc.find((x) => x.title === it.title); files.push({ title: it.title, url: null, kit: k ? { code: k.code, links: k.links } : null }); if (!it.paid_file) continue; } // ชุดออนไลน์ + PDF: แสดงรหัส แล้วต่อด้วยไฟล์
       if (!it.paid_file) { files.push({ title: it.title, url: null }); continue; }
       const parts = String(it.paid_file).split("|").map((x) => x.trim()).filter(Boolean); // หลายไฟล์ (ไฟล์ละ ≤ 50 MB) คั่นด้วย |
       for (let n = 0; n < parts.length; n++) {
