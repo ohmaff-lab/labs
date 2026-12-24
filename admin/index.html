@@ -102,7 +102,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -144,7 +144,7 @@ async function start(){
   route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
 async function savePw(id,pw){ try{ if(window.PasswordCredential&&navigator.credentials) await navigator.credentials.store(new PasswordCredential({id,password:pw,name:id})); }catch(e){} }
-function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
+function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='fb')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card"><form id="lf" method="post" action="#" autocomplete="on">
     <label for="em"><b>อีเมล</b></label><input type="email" id="em" name="email" autocomplete="username" placeholder="you@example.com" required>
@@ -181,7 +181,7 @@ function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -877,6 +877,77 @@ function settings(){
 
 start();
 })();
+
+/* ---------- 📣 โพสต์ Facebook (Reels เพจ Mani Digital TH · Edge Function fbpost) ---------- */
+async function fbApi(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/fbpost',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
+const FB_ST={draft:['ร่าง','draft'],scheduled:['ตั้งเวลาแล้ว','published'],posted:['โพสต์แล้ว','published'],error:['ผิดพลาด','hidden'],cancelled:['ยกเลิก','hidden']};
+function fbCheck(c){const e=[],w=[];['ข้อสอบจริง','ข้อสอบเก่า'].forEach(x=>{if(c.includes(x))e.push(`ห้ามใช้คำ "${x}"`);});
+  if(/฿\s*\d/.test(c.replace(/ราคา\s*฿/g,'')))w.push('ราคาควรเขียนว่า "ราคา ฿…"');
+  if(/\d+\s*(·|,|\/|$)/m.test(c.replace(/ราคา\s*฿\s*[\d,.]+/g,'').replace(/[\d,]+\s*ข้อ/g,'').replace(/https?:\S+/g,'').replace(/\d{1,2}[:.]\d{2}/g,'').replace(/[\d,]+\s*(บาท|วิ|ชุด|วิชา|เล่ม|ปี|เดือน|วัน|ม\.\d)/g,'')))w.push('มีตัวเลขที่ไม่มีหน่วย — จำนวนข้อต้องมีคำว่า "ข้อ" ต่อท้าย');
+  if(c.length>2200)w.push('แคปชันยาวเกิน 2,200 ตัวอักษร');return {e,w};}
+const fbLocal=d=>{if(!d)return'';const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,16);};
+const fbShow=d=>d?new Date(d).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}):'—';
+function csvParse(t){const rows=[];let row=[],f='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++;}else q=false;}else f+=c;}
+  else if(c=='"')q=true;else if(c==','){row.push(f);f='';}else if(c=='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f='';}else f+=c;}
+  if(f||row.length){row.push(f);rows.push(row);}const h=rows.shift()||[];return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k.trim(),r[i]??''])));}
+async function fbTab(){
+  $('app').innerHTML=`<h1>📣 โพสต์ Facebook <small class="muted" style="font-size:14px">Reels → เพจ Mani Digital TH เท่านั้น</small></h1>
+   <div class="card"><div class="bar"><b>การเชื่อมต่อ</b><span id="fbPing" class="muted" style="margin-left:8px">ยังไม่ได้ตรวจ</span><button class="btn right" id="fbPingB">ตรวจ token</button></div>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">token เก็บใน Supabase › Edge Functions › Secrets ชื่อ <code>FB_PAGE_TOKEN</code> หรือ <code>FB_USER_TOKEN</code> (ใส่เองใน Dashboard — ไม่ต้องวางในหน้านี้) · ตั้งเวลาได้ 15 นาที–29 วันล่วงหน้า Facebook จะโพสต์ให้เองตรงเวลา</p></div>
+   <div class="card"><div class="bar"><button class="btn dark" id="fbAdd">+ เพิ่มโพสต์</button>
+     <label class="btn" style="margin-left:6px">📥 นำเข้าปฏิทิน CSV<input type="file" id="fbCsv" accept=".csv" hidden></label>
+     <label class="btn" style="margin-left:6px">🎞 อัปโหลดคลิป (หลายไฟล์ จับคู่ตามชื่อไฟล์)<input type="file" id="fbClips" accept="video/mp4" multiple hidden></label>
+     <span class="right muted" id="fbN"></span></div>
+    <div id="fbEdit"></div><div class="scroll"><table id="fbT"></table></div></div>`;
+  $('fbPingB').onclick=async()=>{$('fbPing').textContent='กำลังตรวจ…';const r=await fbApi('ping');$('fbPing').innerHTML=r.ok?`✅ เชื่อมเพจ <b>${esc(r.page)}</b> แล้ว (${esc(r.source)})`:`❌ ${esc(r.error||'ไม่สำเร็จ')}`;};
+  $('fbAdd').onclick=()=>fbForm({});
+  $('fbCsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=csvParse(await f.text()).filter(r=>/FB/i.test(r.channels||'FB')&&(r.market||'TH')==='TH');
+    if(!rows.length)return toast('ไม่พบแถวที่มีช่อง FB');
+    if(!confirm(`นำเข้า ${rows.length} รายการเป็น "ร่าง"? (ยังไม่โพสต์อะไร)`))return;
+    const ins=rows.map(r=>({run_at:r.date?new Date(`${r.date}T${(r.time||'12:00').padStart(5,'0')}:00+07:00`).toISOString():null,title:r.title||r.lab||'',caption:r.caption||'',link:r.link||null,clip_name:(r.clip||'').split(/[\\/]/).pop()||null}));
+    const {error}=await sb.from('fb_posts').insert(ins);toast(error?'นำเข้าไม่สำเร็จ: '+error.message:`นำเข้า ${ins.length} รายการแล้ว ✓`);e.target.value='';fbList();};
+  $('fbClips').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const {data:rows}=await sb.from('fb_posts').select('id,clip_name,video_path').is('video_path',null);
+    let n=0,skip=[];for(const f of fs){const m=(rows||[]).filter(r=>r.clip_name===f.name);if(!m.length){skip.push(f.name);continue;}
+      const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast(`กำลังอัปโหลด ${f.name}…`);const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});
+      if(error){toast('อัปโหลดไม่สำเร็จ: '+error.message);continue;}await sb.from('fb_posts').update({video_path:path}).in('id',m.map(x=>x.id));n+=m.length;}
+    toast(`ผูกคลิปแล้ว ${n} รายการ`+(skip.length?` · ไม่พบรายการที่ตรงชื่อ: ${skip.join(', ')}`:''));e.target.value='';fbList();};
+  fbList();
+}
+async function fbList(){
+  const {data,error}=await sb.from('fb_posts').select('*').order('run_at',{ascending:true,nullsFirst:true});
+  if(error){$('fbT').innerHTML=`<tr><td class="muted">โหลดไม่ได้: ${esc(error.message)} — รัน supabase/fbpost.sql แล้วหรือยัง?</td></tr>`;return;}
+  S.fb=data||[];$('fbN').textContent=`${S.fb.length} รายการ · ตั้งเวลาแล้ว ${S.fb.filter(x=>x.status==='scheduled').length} · โพสต์แล้ว ${S.fb.filter(x=>x.status==='posted').length}`;
+  $('fbT').innerHTML=S.fb.length?`<tr><th>เวลา (ไทย)</th><th>โพสต์</th><th>คลิป</th><th>สถานะ</th><th></th></tr>`+S.fb.map(r=>{const [stT,stC]=FB_ST[r.status]||[r.status,'hidden'];const done=['scheduled','posted'].includes(r.status);
+    return `<tr><td style="white-space:nowrap">${fbShow(r.run_at)}</td><td><b>${esc(r.title||'(ไม่มีชื่อ)')}</b><br><small class="muted">${esc((r.caption||'').slice(0,90))}${(r.caption||'').length>90?'…':''}</small>${r.error?`<br><small style="color:#b42318">${esc(r.error)}</small>`:''}</td>
+     <td>${r.video_path?'✅':`<span class="muted">${esc(r.clip_name||'ยังไม่มี')}</span>`}</td><td><span class="pill ${stC}">${stT}</span>${r.fb_url?`<br><a href="${esc(r.fb_url)}" target="_blank" rel="noopener" style="font-size:12.5px">เปิดดู ↗</a>`:''}</td>
+     <td style="white-space:nowrap">${done?'':`<button class="btn" data-ed="${r.id}">แก้</button> <button class="btn" data-now="${r.id}" title="โพสต์ทันที">▶ ทดสอบโพสต์</button> <button class="btn dark" data-sch="${r.id}">⏰ ตั้งเวลา</button> <button class="btn" data-del="${r.id}">ลบ</button>`}
+       ${r.fb_video_id?`<button class="btn" data-st="${r.id}">เช็กสถานะ</button>`:''}${r.status==='scheduled'?` <button class="btn" data-cx="${r.id}">ยกเลิกเวลา</button>`:''}</td></tr>`;}).join(''):'<tr><td class="muted">ยังไม่มีคิว — กด "+ เพิ่มโพสต์" หรือ "นำเข้าปฏิทิน CSV"</td></tr>';
+  const on=(k,f)=>$('fbT').querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>f(S.fb.find(x=>x.id===b.dataset[k]),b));
+  on('ed',r=>fbForm(r));
+  on('del',async r=>{if(!confirm(`ลบ "${r.title||'รายการนี้'}" ออกจากคิว?`))return;if(r.video_path)await sb.storage.from('fbclips').remove([r.video_path]);await sb.from('fb_posts').delete().eq('id',r.id);fbList();});
+  const send=async(r,b,mode)=>{const c=fbCheck(r.caption||'');if(c.e.length)return alert(c.e.join('\n'));if(!r.video_path)return toast('ยังไม่มีไฟล์คลิป');
+    const msg=mode==='now'?`โพสต์ Reel "${r.title}" ลงเพจ Mani Digital TH ทันที?`:`ตั้งเวลาโพสต์ "${r.title}" เมื่อ ${fbShow(r.run_at)}?`;if(!confirm(msg+(c.w.length?'\n\n⚠️ '+c.w.join('\n⚠️ '):'')))return;
+    b.disabled=true;b.textContent='กำลังส่ง…';const x=await fbApi('publish',{id:r.id,mode});toast(x.ok?(mode==='now'?'โพสต์แล้ว ✓':'ตั้งเวลาแล้ว ✓'):'ไม่สำเร็จ: '+(x.error||''));fbList();};
+  on('now',(r,b)=>send(r,b,'now')); on('sch',(r,b)=>send(r,b,'schedule'));
+  on('st',async r=>{const x=await fbApi('status',{id:r.id});toast(x.ok?'สถานะ: '+(x.fb?.status?.video_status||'-'):'ไม่สำเร็จ: '+(x.error||''));fbList();});
+  on('cx',async r=>{if(!confirm('ยกเลิกเวลาที่ตั้งไว้? (ลบวิดีโอที่ยังไม่เผยแพร่ออกจาก Facebook แล้วกลับเป็นร่าง)'))return;const x=await fbApi('cancel',{id:r.id});toast(x.ok?'ยกเลิกแล้ว':'ไม่สำเร็จ: '+(x.error||''));fbList();});
+}
+function fbForm(r){
+  $('fbEdit').innerHTML=`<div class="card" style="background:var(--soft)"><h2 style="margin-top:0">${r.id?'แก้ไขโพสต์':'เพิ่มโพสต์'}</h2>
+    <label><b>วันเวลาโพสต์ (เวลาไทย)</b></label><input type="datetime-local" id="fbW" value="${fbLocal(r.run_at)}">
+    <label><b>ชื่อ (ใช้ในหลังบ้าน)</b></label><input id="fbTi" value="${esc(r.title||'')}">
+    <label><b>แคปชัน</b></label><textarea id="fbCa" rows="7">${esc(r.caption||'')}</textarea><div id="fbChk" style="font-size:13px"></div>
+    <label><b>ลิงก์สินค้า</b> <small class="muted">ต่อท้ายแคปชันให้อัตโนมัติถ้ายังไม่มี</small></label><input id="fbLi" value="${esc(r.link||'')}" placeholder="https://manidigitalth.com/#/p/...">
+    <label><b>คลิป (mp4 แนวตั้ง ≤ 90 วิ)</b> ${r.video_path?'<small class="muted">มีไฟล์แล้ว — เลือกใหม่เพื่อเปลี่ยน</small>':''}</label><input type="file" id="fbV" accept="video/mp4">
+    <p><button class="btn dark" id="fbSv">บันทึกเป็นร่าง</button> <button class="btn" id="fbCl">ปิด</button></p></div>`;
+  const upd=()=>{const c=fbCheck($('fbCa').value);$('fbChk').innerHTML=[...c.e.map(x=>`<div style="color:#b42318">⛔ ${esc(x)}</div>`),...c.w.map(x=>`<div style="color:#8a5a00">⚠️ ${esc(x)}</div>`)].join('')||'<div style="color:#067647">✓ แคปชันผ่านกติกา</div>';};
+  $('fbCa').oninput=upd;upd();$('fbCl').onclick=()=>$('fbEdit').innerHTML='';
+  $('fbSv').onclick=async()=>{const b=$('fbSv');b.disabled=true;const rec={run_at:$('fbW').value?new Date($('fbW').value).toISOString():null,title:$('fbTi').value.trim(),caption:$('fbCa').value,link:$('fbLi').value.trim()||null,updated_at:new Date().toISOString(),status:'draft',error:null};
+    const f=$('fbV').files[0];if(f){const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast('กำลังอัปโหลดคลิป…');const {error}=await sb.storage.from('fbclips').upload(path,f,{contentType:'video/mp4'});if(error){b.disabled=false;return toast('อัปโหลดไม่สำเร็จ: '+error.message);}if(r.video_path)await sb.storage.from('fbclips').remove([r.video_path]);rec.video_path=path;rec.clip_name=f.name;}
+    const {error}=r.id?await sb.from('fb_posts').update(rec).eq('id',r.id):await sb.from('fb_posts').insert(rec);b.disabled=false;
+    if(error)return toast('บันทึกไม่สำเร็จ: '+error.message);toast('บันทึกแล้ว ✓');$('fbEdit').innerHTML='';fbList();};
+}
 </script>
 </body>
 </html>
