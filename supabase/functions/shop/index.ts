@@ -197,11 +197,27 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
 // ตรวจสลิปกับธนาคารผ่าน EasySlip
 async function verifySlip(image: string, o: any, pay: Record<string, string>): Promise<{ ok: boolean; reason: string; ref?: string }> {
   if (!SLIPKEY) return { ok: false, reason: "ยังไม่เปิดตรวจสลิปอัตโนมัติ" };
-  const r = await fetch("https://api.easyslip.com/v1/verify", { method: "POST", headers: { Authorization: "Bearer " + SLIPKEY, "content-type": "application/json" }, body: JSON.stringify({ image, checkDuplicate: true }) });
-  const j: any = await r.json().catch(() => ({}));
-  if (j?.message === "duplicate_slip") return { ok: false, reason: "สลิปนี้เคยใช้แล้ว" };
-  if (r.status !== 200 || !j?.data) return { ok: false, reason: "ตรวจสลิปไม่ได้ (" + (j?.message || r.status) + ")" };
-  const d = j.data;
+  // v2 (ปัจจุบัน) ก่อน · คีย์ v1 รุ่นเก่า (401) → ลอง v1
+  const H = { Authorization: "Bearer " + SLIPKEY, "content-type": "application/json" };
+  let r = await fetch("https://api.easyslip.com/v2/verify/bank", { method: "POST", headers: H, body: JSON.stringify({ base64: image, checkDuplicate: true, matchAmount: Number(o.amount), remark: String(o.code || "").slice(0, 60) }) });
+  let j: any = await r.json().catch(() => ({}));
+  let d: any = null;
+  if (j?.success && j.data) {
+    const dref = String(j.data.rawSlip?.transRef || "");
+    // ส่งสลิปเดิมซ้ำกับออร์เดอร์เดิม (รอบก่อนตรวจไม่ผ่าน) ไม่นับว่าซ้ำ · ซ้ำข้ามออร์เดอร์ดูจาก slip_ref ด้านล่างอีกชั้น
+    if (j.data.isDuplicate && !(dref && o.slip_ref === dref)) return { ok: false, reason: "สลิปนี้เคยใช้แล้ว", ref: dref };
+    d = j.data.rawSlip || j.data;
+  } else if (r.status === 401) {
+    r = await fetch("https://api.easyslip.com/v1/verify", { method: "POST", headers: H, body: JSON.stringify({ image, checkDuplicate: true }) });
+    j = await r.json().catch(() => ({}));
+    if (j?.message === "duplicate_slip") return { ok: false, reason: "สลิปนี้เคยใช้แล้ว" };
+    if (r.status !== 200 || !j?.data) return { ok: false, reason: "ตรวจสลิปไม่ได้ (" + (j?.message || r.status) + ")" };
+    d = j.data;
+  } else {
+    const c = String(j?.error?.code || j?.message || r.status);
+    const TH: Record<string, string> = { SLIP_NOT_FOUND: "ไม่พบรายการนี้ในระบบธนาคาร (อาจเป็นสลิปปลอมหรือยังไม่เข้าระบบ)", SLIP_PENDING: "ธนาคารยังประมวลผลสลิปไม่เสร็จ", QUOTA_EXCEEDED: "โควตา EasySlip หมด", INVALID_API_KEY: "คีย์ EasySlip ไม่ถูกต้อง", IMAGE_SIZE_TOO_LARGE: "รูปสลิปใหญ่เกินไป", VALIDATION_ERROR: "อ่าน QR ในสลิปไม่ได้" };
+    return { ok: false, reason: "ตรวจสลิปไม่ได้ (" + (TH[c] ? TH[c] + " · " : "") + c + ")" };
+  }
   const ref = String(d.transRef || "");
   if (ref) { const { data: used } = await db.from("orders").select("id").eq("slip_ref", ref).neq("id", o.id).limit(1); if (used?.length) return { ok: false, reason: "สลิปนี้ใช้กับคำสั่งซื้ออื่นแล้ว", ref }; }
   const amt = Number(d.amount?.amount ?? d.amount);
