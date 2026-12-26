@@ -427,6 +427,19 @@ Deno.serve(async (req) => {
 
   // หน้าดาวน์โหลด: ลูกค้าขอให้ส่งลิงก์ไปที่อีเมลของคำสั่งซื้อ (ส่งได้เฉพาะอีเมลเดิม · เว้นอย่างน้อย 2 นาทีจากครั้งก่อน)
   // ตัวตั้งเวลา (pg_cron ทุกนาที): ตรวจซ้ำสลิปที่ค้างเพราะธนาคารยังไม่เสร็จ/EasySlip ช้า แม้ลูกค้าปิดหน้าไปแล้ว · จำกัดด้วยเวลา 40 วิ/30 นาทีใน recheckPending
+  // ปุ่ม "แจ้งปัญหา" (หน้าออร์เดอร์/หน้าดาวน์โหลด) → แจ้งผู้ดูแลทาง LINE + อีเมล · ลูกค้าได้คำตอบทางอีเมลของคำสั่งซื้อ
+  if (a === "report") {
+    const msg = String(b.msg || "").trim().slice(0, 600);
+    if (msg.length < 3 || b.website) return json({ ok: false, error: "msg" }, 400);
+    let o: any = null;
+    if (isUuid(b.t)) ({ data: o } = await db.from("orders").select("code,email,status,amount").eq("dl_token", b.t).maybeSingle());
+    else if (isUuid(b.secret)) ({ data: o } = await db.from("orders").select("code,email,status,amount").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle());
+    if (!o) return json({ ok: false, error: "not_found" }, 404);
+    const ST: Record<string, string> = { pending: "รอชำระ", review: "รอตรวจสลิป", paid: "ชำระแล้ว", rejected: "ไม่ผ่าน" };
+    await lineAdmins(`🆘 ลูกค้าแจ้งปัญหา ${o.code} (${ST[o.status] || o.status} · ${baht(o.amount)})\n${o.email}\n“${msg}”\n${SITE}/admin/#orders`);
+    try { for (const ad of await adminEmails()) await mail(ad, `ลูกค้าแจ้งปัญหา: ${o.code}`, `<p>คำสั่งซื้อ <b>${o.code}</b> · ${ST[o.status] || o.status} · ${baht(o.amount)}</p><p>จาก ${esc(o.email)}</p><blockquote style="border-left:3px solid #f59e0b;padding-left:10px">${esc(msg)}</blockquote><p>ตอบกลับลูกค้าที่อีเมลด้านบน · <a href="${SITE}/admin/#orders">เปิดหลังบ้าน</a></p>`); } catch (_) {}
+    return json({ ok: true });
+  }
   if (a === "recheck_pending") {
     const since = new Date(Date.now() - 30 * 60e3).toISOString();
     const { data: rows } = await db.from("orders").select("code,note").eq("status", "review").gte("slip_at", since).limit(20);

@@ -641,6 +641,17 @@ function lineGuide(oa,msg,linked,what){
     <div class="note" style="margin:4px 0 0;font-size:12.5px">💻 <b>เปิดบนคอมพิวเตอร์?</b> สแกน QR นี้ด้วยมือถือเพื่อเพิ่มเพื่อนร้าน แล้วพิมพ์ข้อความ <code>${esc(msg)}</code> ส่งในแชตร้าน <button type="button" class="btn" style="padding:2px 8px;font-size:12px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(msg).replace(/'/g,'')}').then(()=>{this.textContent='✓ คัดลอกแล้ว'})">คัดลอกข้อความ</button></div>
     <div style="width:120px;margin:6px 0 0;background:#fff;padding:4px;border-radius:8px;border:1px solid var(--line)">${(()=>{try{return qrSvg('https://line.me/R/ti/p/'+encodeURIComponent(oa));}catch(_){return '';}})()}</div></details>`;
 }
+// ปุ่ม 🆘 แจ้งปัญหา (ใช้ในหน้าออร์เดอร์และหน้าดาวน์โหลด) · ส่งถึงทีมงานทาง LINE + อีเมล
+function reportBox(payload){ return `<div class="pbuy" style="margin-top:14px"><details><summary style="cursor:pointer;font-weight:700">🆘 แจ้งปัญหา / ติดต่อทีมงาน</summary>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><p class="note" style="margin:0">เช่น โอนแล้วแต่ยังไม่ได้ไฟล์ · แนบสลิปไม่ได้ · ดาวน์โหลดไม่ได้ · เปิดไฟล์ไม่ได้ — ทีมงานตอบกลับทางอีเมลที่ใช้สั่งซื้อ</p>
+  <select id="rpk" style="font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line)"><option>โอนแล้วแต่ยังไม่ได้ไฟล์</option><option>แนบสลิปไม่ได้ / ตรวจสลิปไม่ผ่าน</option><option>โอนยอดไม่ตรง</option><option>ดาวน์โหลดไม่ได้ / เปิดไฟล์ไม่ได้</option><option>ไม่ได้รับอีเมล</option><option>อื่น ๆ</option></select>
+  <textarea id="rpm" rows="3" maxlength="500" placeholder="อธิบายเพิ่มเติม (ถ้ามี) เช่น โอนจากธนาคารอะไร เวลาเท่าไร" style="font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line)"></textarea>
+  <input id="rpw" name="website" style="display:none" tabindex="-1" autocomplete="off">
+  <button class="btn pri" id="rpgo" type="button">ส่งถึงทีมงาน</button><div class="note" id="rpmsg" style="margin:0"></div></div></details></div>`; }
+function wireReport(payload){ const b=$('rpgo'); if(!b)return; b.onclick=async()=>{ const msg=($('rpk').value+($('rpm').value.trim()?' — '+$('rpm').value.trim():'')); b.disabled=true; b.textContent='กำลังส่ง…';
+  const x=await shopApi({action:'report',msg,website:$('rpw').value,...payload});
+  if(x.ok){ b.textContent='✓ ส่งแล้ว'; $('rpmsg').textContent='ทีมงานได้รับแล้ว จะตอบกลับทางอีเมลที่ใช้สั่งซื้อโดยเร็วที่สุด'; track('report',payload.code||''); }
+  else { b.disabled=false; b.textContent='ส่งถึงทีมงาน'; $('rpmsg').textContent='ส่งไม่สำเร็จ ลองอีกครั้ง หรือทักแชต LINE ร้าน'; } }; }
 let POLL=null;
 async function orderPage(code,k){
   clearTimeout(POLL); document.title='คำสั่งซื้อ '+code+' · ManiDigitalTH';
@@ -686,7 +697,8 @@ async function orderPage(code,k){
       <p class="note">${r.auto?'ระบบตรวจสลิปกับธนาคารอัตโนมัติ ผ่านแล้วส่งลิงก์ดาวน์โหลดทันที':'ทีมงานตรวจสลิปแล้วส่งลิงก์ดาวน์โหลดทางอีเมล'} · ${esc(pay.note||'')}</p></div>`;
   $('view').innerHTML=`<div class="in" style="max-width:640px"><div class="crumbs"><a href="#">หน้าแรก</a> › คำสั่งซื้อ ${esc(o.code)}</div>
     <h1 style="margin-bottom:6px">คำสั่งซื้อ ${esc(o.code)}</h1><p class="note" style="margin:0 0 14px">บุ๊กมาร์กหน้านี้ไว้กลับมาดูสถานะได้</p>
-    ${body}${lineCard}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:Number(o.total)===0&&Number(o.discount)>0?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>แลกโค้ด</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>`;
+    ${body}${lineCard}<div class="pbuy" style="margin-top:14px">${list}${o.coupon?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>คูปอง ${esc(o.coupon)}</span><span>−${baht(o.discount)}</span></div>`:Number(o.total)===0&&Number(o.discount)>0?`<div style="display:flex;justify-content:space-between;color:#15803d"><span>แลกโค้ด</span><span>−${baht(o.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>รวม</b><b>${baht(o.total)}</b></div></div></div>${reportBox()}`;
+  wireReport({code:o.code,secret:k});
   if(st==='pending'){
     if($('qr')){ const payload=payQr(pay,o.amount); try{ $('qr').innerHTML=qrSvg(payload); }catch(_){ $('qr').innerHTML='<p class="note">โหลด QR ไม่สำเร็จ ลองรีเฟรชหน้า</p>'; }
     try{ const svg=$('qr').querySelector('svg'); const img=new Image(); img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(img,0,0,600,600);$('qrsave').href=c.toDataURL('image/png');}; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.outerHTML);}catch(_){} }
@@ -729,6 +741,7 @@ async function dlPage(t){
       if(x.ok){b.textContent='✓ ส่งแล้ว';$('dlmailmsg').textContent='ส่งลิงก์ไปที่ '+(x.mail||r.mail)+' แล้ว';track('dl_email',r.code);}
       else{b.disabled=false;b.textContent='📧 ส่งลิงก์ไปที่อีเมล';$('dlmailmsg').textContent=x.error==='too_soon'?'เพิ่งส่งอีเมลไปเมื่อไม่ถึง 2 นาทีที่แล้ว กรุณาตรวจกล่องจดหมาย (และจดหมายขยะ) ก่อน แล้วลองใหม่ภายหลัง':'ส่งไม่สำเร็จ ลองอีกครั้ง';}};}
   if(r.line){const msg='รับลิงก์ '+r.code+' @'+String(t).slice(0,8);$('view').querySelector('.in').insertAdjacentHTML('beforeend',`<div class="pbuy" style="margin-top:14px;border-color:#06c755;background:#f2fbf5"><h3 style="margin:0"><span style="background:#06c755;color:#fff;border-radius:8px;padding:2px 8px;font-size:14px">LINE</span> รับลิงก์นี้ทาง LINE</h3><p class="note" style="margin:0">กดปุ่ม แอป LINE จะพิมพ์ข้อความให้ กดส่งในแชตร้าน ระบบส่งลิงก์ดาวน์โหลดกลับมาทันที </p><a class="btn" style="background:#06c755;border-color:#06c755;color:#fff" href="https://line.me/R/oaMessage/${encodeURIComponent(r.line)}/?${encodeURIComponent(msg)}" target="_blank" rel="noopener">💬 ส่งลิงก์ดาวน์โหลดเข้า LINE</a>${lineGuide(r.line,msg,false,'ส่งลิงก์ดาวน์โหลดเข้า LINE')}</div>`);}
+  $('view').querySelector('.in').insertAdjacentHTML('beforeend',reportBox()); wireReport({t,code:r.code});
 }
 
 /* download with email */
