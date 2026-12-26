@@ -202,7 +202,7 @@ async function verifySlip(image: string, o: any, pay: Record<string, string>): P
   const call2 = async () => { const rr = await fetch("https://api.easyslip.com/v2/verify/bank", { method: "POST", headers: H, body: JSON.stringify({ base64: image, checkDuplicate: true, matchAmount: Number(o.amount), remark: String(o.code || "").slice(0, 60) }) }); return [rr, await rr.json().catch(() => ({}))] as [Response, any]; };
   let [r, j] = await call2();
   // ลูกค้าแนบสลิปทันทีหลังโอน ธนาคารยังประมวลผลไม่เสร็จ → รอแล้วลองใหม่ (สูงสุด 2 ครั้ง)
-  for (const wait of [5000, 8000]) { if (j?.error?.code !== "SLIP_PENDING") break; await new Promise((res) => setTimeout(res, wait)); [r, j] = await call2(); }
+  for (const wait of [5000, 8000]) { if (j?.error?.code !== "SLIP_PENDING" && r.status < 500) break; await new Promise((res) => setTimeout(res, wait)); [r, j] = await call2(); }
   let d: any = null;
   if (j?.success && j.data) {
     const dref = String(j.data.rawSlip?.transRef || "");
@@ -244,7 +244,7 @@ async function verifySlip(image: string, o: any, pay: Record<string, string>): P
 // ตรวจสลิปซ้ำจากไฟล์ที่เก็บไว้ (ใช้กับ SLIP_PENDING) · กันยิงถี่ด้วยเวลาที่บันทึกใน note
 async function recheckPending(code: string): Promise<boolean> {
   const { data: o } = await db.from("orders").select("*").eq("code", code).maybeSingle();
-  if (!o || o.status !== "review" || !o.slip_path || !/SLIP_PENDING/.test(String(o.note || ""))) return false;
+  if (!o || o.status !== "review" || !o.slip_path || !/SLIP_PENDING|API_SERVER_ERROR|\((5\d\d)\)/.test(String(o.note || ""))) return false;
   const last = Number((/#t=(\d+)/.exec(String(o.note)) || [])[1] || new Date(o.slip_at || 0).getTime());
   if (Date.now() - last < 40e3 || Date.now() - new Date(o.slip_at || 0).getTime() > 30 * 60e3) return false;
   await db.from("orders").update({ note: String(o.note).replace(/\s*#t=\d+/, "") + " #t=" + Date.now() }).eq("id", o.id);
@@ -254,8 +254,8 @@ async function recheckPending(code: string): Promise<boolean> {
   const ext = o.slip_path.split(".").pop(); const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
   const v = await verifySlip(`data:${mime};base64,` + btoa(bin), o, await settings());
   if (v.ok) { await markPaid(o, v.reason + " · ตรวจซ้ำ", v.ref); return true; }
-  await db.from("orders").update({ note: v.reason + (/SLIP_PENDING/.test(v.reason) ? " #t=" + Date.now() : ""), slip_ref: v.ref || null }).eq("id", o.id);
-  if (!/SLIP_PENDING/.test(v.reason)) await lineAdmins(`🧾 สลิปรอตรวจ ${o.code} · ${baht(o.amount)}\n${o.email}\nเหตุผล: ${v.reason}\n${SITE}/admin/#orders`);
+  await db.from("orders").update({ note: v.reason + (/SLIP_PENDING|API_SERVER_ERROR|\((5\d\d)\)/.test(v.reason) ? " #t=" + Date.now() : ""), slip_ref: v.ref || null }).eq("id", o.id);
+  if (!/SLIP_PENDING|API_SERVER_ERROR|\((5\d\d)\)/.test(v.reason)) await lineAdmins(`🧾 สลิปรอตรวจ ${o.code} · ${baht(o.amount)}\n${o.email}\nเหตุผล: ${v.reason}\n${SITE}/admin/#orders`);
   return false;
 }
 
@@ -341,7 +341,7 @@ Deno.serve(async (req) => {
     if (!isUuid(b.secret)) return json({ ok: false }, 400);
     const { data: o } = await db.from("orders").select("code,status,amount,total,subtotal,coupon,discount,items,created_at,dl_token,note").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle();
     // สลิปที่ธนาคารยังประมวลผลไม่เสร็จ (SLIP_PENDING) → ตรวจซ้ำเองระหว่างที่หน้าออร์เดอร์รีเฟรช (ทุก ≥40 วิ ภายใน 30 นาที)
-    if (o && o.status === "review" && /SLIP_PENDING/.test(String(o.note || ""))) { try { if (await recheckPending(o.code)) o.status = "paid"; } catch (_) {} }
+    if (o && o.status === "review" && /SLIP_PENDING|API_SERVER_ERROR|\((5\d\d)\)/.test(String(o.note || ""))) { try { if (await recheckPending(o.code)) o.status = "paid"; } catch (_) {} }
     if (!o) return json({ ok: false, error: "not_found" }, 404);
     const pay = await settings();
     let member = false, files = true;
