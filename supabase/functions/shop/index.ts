@@ -417,9 +417,20 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // หน้าดาวน์โหลด: ลูกค้าขอให้ส่งลิงก์ไปที่อีเมลของคำสั่งซื้อ (ส่งได้เฉพาะอีเมลเดิม · เว้นอย่างน้อย 2 นาทีจากครั้งก่อน)
+  if (a === "dl_email") {
+    if (!isUuid(b.t)) return json({ ok: false }, 400);
+    const { data: o } = await db.from("orders").select("*").eq("dl_token", b.t).maybeSingle();
+    if (!o || o.status !== "paid") return json({ ok: false, error: "not_paid" }, 404);
+    if (!BREVO) return json({ ok: false, error: "mail_off" }, 503);
+    if (Date.now() - new Date(o.paid_at || 0).getTime() < 120e3) return json({ ok: false, error: "too_soon", mail: maskMail(o.email) });
+    await db.from("orders").update({ status: "review" }).eq("id", o.id);
+    await markPaid({ ...o }, o.note || "ส่งอีเมลซ้ำ", o.slip_ref, o.paid_amount ?? undefined, false);
+    return json({ ok: true, mail: maskMail(o.email) });
+  }
   if (a === "download") {
     if (!isUuid(b.t)) return json({ ok: false }, 400);
-    const { data: o } = await db.from("orders").select("code,status,items").eq("dl_token", b.t).maybeSingle();
+    const { data: o } = await db.from("orders").select("code,status,items,email").eq("dl_token", b.t).maybeSingle();
     if (!o || o.status !== "paid") return json({ ok: false, error: "not_paid" }, 404);
     const ids = (o.items as any[]).map((i) => i.id);
     const { data: its } = await db.from("items").select("id,title,paid_file,plan,kit_group").in("id", ids);
@@ -436,7 +447,7 @@ Deno.serve(async (req) => {
         files.push({ title: subj ? `📘 ${subj} · ไฟล์ PDF` : parts.length > 1 ? `${it.title} · ไฟล์ ${n + 1}/${parts.length}` : it.title, url: s.data?.signedUrl || null });
       }
     }
-    return json({ ok: true, code: o.code, files, line: LINE_TOKEN ? await lineOa() : "" }); // line: ปุ่มรับลิงก์ทาง LINE ในหน้าดาวน์โหลด
+    return json({ ok: true, code: o.code, files, mail: BREVO ? maskMail(o.email) : "", line: LINE_TOKEN ? await lineOa() : "" }); // line: ปุ่มรับลิงก์ทาง LINE ในหน้าดาวน์โหลด
   }
 
   // ---------- ผู้ดูแล ----------
