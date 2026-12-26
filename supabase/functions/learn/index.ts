@@ -137,6 +137,18 @@ Deno.serve(async (req) => {
     const listOf = async () => { const { data } = await db.from("kit_codes").select(cols).eq("channel", channel).eq("mp_order", order).order("kit").order("seq"); return data || []; };
     if (a === "pod_ping") return json({ ok: true, kits: Object.keys(KIT_PREFIX) });
     if (!order) return json({ ok: false, error: "order" }, 400);
+    // ยอดขายแพลตฟอร์ม: เก็บข้อมูลออเดอร์จาก BigSeller (ถ้าสคริปต์ส่ง meta มา) · พลาดไม่กระทบการออกรหัส
+    const num = (v: any) => { const n = Number(String(v ?? "").replace(/[^0-9.\-]/g, "")); return isFinite(n) && String(v ?? "").trim() !== "" ? n : null; };
+    const saveMp = async (status?: string) => { try {
+      const m = b.meta || {}; const row: any = { channel, mp_order: order, updated_at: new Date().toISOString() };
+      if (shop) row.shop = shop; if (status) row.status = status;
+      const amt = num(m.amount ?? b.amount); if (amt !== null) row.amount = amt;
+      if (m.tracking) row.tracking = String(m.tracking).slice(0, 60); if (m.carrier) row.carrier = String(m.carrier).slice(0, 60);
+      if (Array.isArray(m.lines)) row.lines = m.lines.slice(0, 50).map((x: any) => ({ sku: String(x?.sku || "").slice(0, 60), qty: Number(x?.qty) || 1 }));
+      if (m.ordered_at && !isNaN(Date.parse(m.ordered_at))) row.ordered_at = new Date(m.ordered_at).toISOString();
+      await db.from("mp_orders").upsert(row, { onConflict: "channel,mp_order" });
+    } catch (_) { /* ยังไม่ได้รัน mp_orders.sql */ } };
+    if (a === "pod_order") { await saveMp(b.status ? String(b.status).slice(0, 20) : undefined); return json({ ok: true }); }
 
     // ออกรหัส: items = รายเล่มที่แตกแพ็ก × จำนวนแล้ว [{kit, sku}] · ออกซ้ำได้รหัสเดิม (เรียงตาม kit + ลำดับ)
     if (a === "pod_issue") {
@@ -159,27 +171,42 @@ Deno.serve(async (req) => {
           // ชนกันเพราะสคริปต์ส่งซ้ำพร้อมกัน → อ่านรหัสที่มีอยู่แล้วตอบกลับแทน
           const again = (await listOf()).filter((r: any) => !r.revoked); const s2: Record<string, number> = {}; const o2: any[] = [];
           for (const it of items) { const kit = String(it.kit); const n = (s2[kit] = (s2[kit] || 0) + 1); const ex = again.find((r: any) => r.kit === kit && r.seq === n); if (!ex) return json({ ok: false, error: error.message }, 500); o2.push({ kit, sku: ex.sku, seq: n, code: ex.code, new: false }); }
-          return json({ ok: true, channel, order, codes: o2 });
+          await saveMp("issued"); return json({ ok: true, channel, order, codes: o2 });
         }
       }
-      return json({ ok: true, channel, order, codes: out });
+      await saveMp("issued"); return json({ ok: true, channel, order, codes: out });
     }
     // บันทึกว่าพิมพ์แล้ว (ไว้แสดงในประวัติ / กันพิมพ์ซ้ำ)
     if (a === "pod_printed") {
       const { error } = await db.from("kit_codes").update({ printed_at: new Date().toISOString() }).eq("channel", channel).eq("mp_order", order).eq("revoked", false).is("printed_at", null);
       if (error) return json({ ok: false, error: error.message }, 500);
-      return json({ ok: true, codes: await listOf() });
+      await saveMp("printed"); return json({ ok: true, codes: await listOf() });
     }
     // ยกเลิกรหัสทุกเล่มของออเดอร์ (ออเดอร์ถูกยกเลิก / คืนเงิน) · ตอบกลับว่ารหัสไหนพิมพ์แล้ว/ลูกค้าใช้แล้ว
     if (a === "pod_cancel") {
       const reason = String(b.reason || "ออเดอร์ถูกยกเลิก").slice(0, 120);
       const { error } = await db.from("kit_codes").update({ revoked: true, revoked_at: new Date().toISOString(), revoke_reason: reason }).eq("channel", channel).eq("mp_order", order).eq("revoked", false);
       if (error) return json({ ok: false, error: error.message }, 500);
-      const rows = await listOf();
+      await saveMp("canceled"); const rows = await listOf();
       return json({ ok: true, codes: rows, printed: rows.some((r: any) => r.printed_at), activated: rows.some((r: any) => r.activated_at) });
     }
     if (a === "pod_list") return json({ ok: true, codes: await listOf() });
     return json({ ok: false, error: "action" }, 400);
+  }
+
+  // ---------- หลังบ้าน: ยอดขายแพลตฟอร์ม (ออเดอร์ MDS จาก BigSeller ผ่านสคริปต์พิมพ์) ----------
+  if (a === "mp_sales" || a === "mp_prices_set") {
+    if (!(await isAdmin(req))) return json({ ok: false, error: "forbidden" }, 403);
+    if (a === "mp_prices_set") {
+      const p: Record<string, number> = {}; for (const [k, v] of Object.entries(b.prices || {})) { const n = Number(v); if (/^MDS-[A-Z0-9-]{2,40}$/.test(k) && isFinite(n) && n >= 0) p[k] = n; }
+      await db.from("settings").upsert({ key: "mp_prices", value: p }); return json({ ok: true, prices: p });
+    }
+    const since = new Date(Date.now() - 120 * 864e5).toISOString();
+    const [{ data: codes }, { data: mo, error: me }, { data: st }] = await Promise.all([
+      db.from("kit_codes").select("kit,sku,seq,channel,shop,mp_order,created_at,printed_at,activated_at,revoked").not("mp_order", "is", null).gte("created_at", since).limit(5000),
+      db.from("mp_orders").select("*").gte("created_at", since).limit(2000),
+      db.from("settings").select("value").eq("key", "mp_prices").maybeSingle()]);
+    return json({ ok: true, codes: codes || [], orders: mo || [], table: !me, prices: (st?.value as any) || {} });
   }
 
   // ---------- ขอรหัสล็อกอิน ----------

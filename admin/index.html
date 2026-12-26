@@ -546,7 +546,7 @@ async function ordBadge(){const {count}=await sb.from('orders').select('*',{coun
 async function orders(){
   $('app').innerHTML=`<h1>คำสั่งซื้อ</h1><div class="kpis" id="ok"></div>
    <div class="bar"><select id="ost"><option value="">ทุกสถานะ</option>${Object.entries(OST).map(([k,[l]])=>`<option value="${k}" ${k==='review'?'':''}>${l}</option>`).join('')}</select><input type="search" id="oq" placeholder="ค้นหาเลขคำสั่งซื้อหรืออีเมล"><button class="btn right" id="ocsv">⬇ CSV</button></div>
-   <div class="card scroll"><table id="ot"></table></div>`;
+   <div class="card scroll"><table id="ot"></table></div><div id="mp"></div>`;
   const {data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false}).limit(1000);
   if(error){$('ot').innerHTML=`<tr><td class="empty">โหลดไม่สำเร็จ: ${esc(error.message)}</td></tr>`;return;}
   const L0=data||[]; const td=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
@@ -554,7 +554,7 @@ async function orders(){
   const bkk=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
   const pToday=paid.filter(o=>bkk(o.paid_at)===td), pMonth=paid.filter(o=>bkk(o.paid_at).slice(0,7)===td.slice(0,7));
   const p30=paid.filter(o=>Date.now()-new Date(o.paid_at)<30*864e5);
-  const cpMonth=Math.round(pMonth.reduce((s,o)=>s+Number(o.discount||0),0)*100)/100;
+  const cpMonth=Math.round(pMonth.reduce((s,o)=>s+Number(o.discount||0),0)*100)/100; window.__webMonth=sum(pMonth);
   $('ok').innerHTML=[['ยอดขายวันนี้ (รับจริง)','฿'+fmt(sum(pToday)),pToday.length+' คำสั่งซื้อ'],['ยอดขายเดือนนี้','฿'+fmt(sum(pMonth)),pMonth.length+' คำสั่งซื้อ'+(cpMonth?' · คูปอง −฿'+fmt(cpMonth):'')],['ยอดขาย 30 วัน','฿'+fmt(sum(p30)),p30.length+' คำสั่งซื้อ'],['รอตรวจสลิป',L0.filter(o=>o.status==='review').length,'กดดูสลิปแล้วอนุมัติ'],['รอชำระ',L0.filter(o=>o.status==='pending').length,'สร้าง QR แล้วยังไม่แนบสลิป']]
     .map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${typeof v==='number'?fmt(v):v}</b><em>${e}</em></div>`).join('');
   const draw=()=>{const st=$('ost').value,q=$('oq').value.trim().toLowerCase();
@@ -574,7 +574,39 @@ async function orders(){
     $('ocsv').onclick=()=>{const rows=[['เวลาสั่ง','คำสั่งซื้อ','อีเมล','ชื่อ','สินค้า','ราคาสินค้า','คูปอง','ส่วนลดคูปอง','ยอดหลังคูปอง','ส่วนลดเศษสตางค์','ยอดรับจริง','สถานะ','ชำระเมื่อ','วิธีชำระ','เลขอ้างอิงสลิป']].concat(L.map(o=>[o.created_at,o.code,o.email,o.name||'',o.items.map(i=>i.title).join(' / '),o.subtotal??o.total,o.coupon||'',o.discount||0,o.total,Math.round((o.total-o.amount)*100)/100,o.status==='paid'?rcv(o):'',OST[o.status][0],o.paid_at||'',o.note||'',o.slip_ref||'']));
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='orders.csv';a.click();};
   };
-  ['ost','oq'].forEach(id=>$(id).oninput=draw); draw(); ordBadge();
+  ['ost','oq'].forEach(id=>$(id).oninput=draw); draw(); ordBadge(); mpSales();
+}
+/* ---------- ยอดขายแพลตฟอร์ม (TikTok / Shopee / Lazada จาก BigSeller ผ่านสคริปต์พิมพ์ตามออเดอร์) ---------- */
+const MPCH={tiktok:'TikTok',shopee:'Shopee',lazada:'Lazada',thaimart:'Thaimart',other:'อื่น ๆ'};
+async function mpSales(){ const box=$('mp'); if(!box)return; box.innerHTML='<h2 style="margin-top:28px">ยอดขายแพลตฟอร์ม</h2><p class="muted">กำลังโหลด…</p>';
+  const r=await learnApi('mp_sales'); if(!r.ok){box.innerHTML=`<h2 style="margin-top:28px">ยอดขายแพลตฟอร์ม</h2><p class="muted">โหลดไม่ได้ (${esc(r.error||'')})</p>`;return;}
+  const P=r.prices||{}; const G={};
+  for(const c of r.codes){ const k=c.channel+'|'+c.mp_order; const g=G[k]||(G[k]={channel:c.channel,mp_order:c.mp_order,shop:c.shop,at:c.created_at,rows:[]}); g.rows.push(c); if(c.created_at<g.at)g.at=c.created_at; }
+  for(const o of r.orders){ const k=o.channel+'|'+o.mp_order; const g=G[k]||(G[k]={channel:o.channel,mp_order:o.mp_order,shop:o.shop,at:o.created_at,rows:[]}); g.mo=o; if(o.shop)g.shop=o.shop; if(o.ordered_at)g.at=o.ordered_at; }
+  const L=Object.values(G).map(g=>{ const live=g.rows.filter(x=>!x.revoked); const by={};
+    for(const x of live){ const b=by[x.sku]||(by[x.sku]={n:0,kits:new Set()}); b.n++; b.kits.add(x.kit); }
+    const lines=g.mo&&g.mo.lines&&g.mo.lines.length?g.mo.lines.map(l=>({sku:l.sku,qty:l.qty})):Object.entries(by).map(([sku,b])=>({sku,qty:Math.round(b.n/Math.max(1,b.kits.size))}));
+    const est=lines.reduce((s,l)=>s+(Number(P[l.sku])||0)*l.qty,0); const real=g.mo&&g.mo.amount!=null?Number(g.mo.amount):null;
+    const canceled=(g.mo&&g.mo.status==='canceled')||(g.rows.length&&!live.length);
+    const printed=live.length&&live.every(x=>x.printed_at); const act=live.filter(x=>x.activated_at).length;
+    return {...g,lines,est,real,amt:real??est,canceled,printed,act,books:live.length}; }).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const bkk=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'}); const td=bkk(Date.now());
+  const ok=L.filter(o=>!o.canceled); const sum=a=>Math.round(a.reduce((s,o)=>s+o.amt,0)*100)/100;
+  const T=ok.filter(o=>bkk(o.at)===td), M=ok.filter(o=>bkk(o.at).slice(0,7)===td.slice(0,7)), D30=ok.filter(o=>Date.now()-new Date(o.at)<30*864e5);
+  const byCh=Object.entries(M.reduce((m,o)=>(m[o.channel]=(m[o.channel]||0)+o.amt,m),{})).map(([c,v])=>MPCH[c]+' ฿'+fmt(Math.round(v))).join(' · ')||'—';
+  const anyEst=ok.some(o=>o.real==null);
+  box.innerHTML=`<h2 style="margin-top:28px">ยอดขายแพลตฟอร์ม <small class="muted" style="font-size:14px;font-weight:400">ออเดอร์ชุดข้อสอบ MDS จาก BigSeller ที่ผ่านระบบพิมพ์ตามออเดอร์</small></h2>
+   <div class="kpis">${[['วันนี้','฿'+fmt(sum(T)),T.length+' ออเดอร์'],['เดือนนี้','฿'+fmt(sum(M)),M.length+' ออเดอร์ · '+byCh],['30 วัน','฿'+fmt(sum(D30)),D30.length+' ออเดอร์'],['ยอดรวมเว็บ + แพลตฟอร์ม (เดือนนี้)','฿'+fmt(Math.round((window.__webMonth||0)+sum(M))),'เว็บ ฿'+fmt(window.__webMonth||0)]].map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${v}</b><em>${esc(e)}</em></div>`).join('')}</div>
+   ${anyEst?'<p class="muted" style="margin:4px 0">* = ยอดประมาณจากราคาอ้างอิง SKU (ยังไม่ได้ยอดจริงจาก BigSeller) · <a href="#" id="mpP">แก้ราคาอ้างอิง</a></p>':'<p class="muted" style="margin:4px 0"><a href="#" id="mpP">แก้ราคาอ้างอิง SKU</a></p>'}
+   ${r.table?'':'<p class="muted">⚠️ ยังไม่ได้รัน supabase/mp_orders.sql (แสดงจากรหัสที่ออกเท่านั้น)</p>'}
+   <div class="card scroll"><table><tr><th>เวลา</th><th>แพลตฟอร์ม / ร้าน</th><th>เลขออเดอร์</th><th>สินค้า</th><th class="n">เล่ม</th><th class="n">ยอด</th><th>สถานะ</th></tr>
+   ${L.length?L.map(o=>`<tr><td><small>${new Date(o.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></td><td>${MPCH[o.channel]||esc(o.channel)}<br><small class="muted">${esc(o.shop||'')}</small></td><td><small>${esc(o.mp_order)}</small>${o.mo&&o.mo.tracking?`<br><small class="muted">พัสดุ ${esc(o.mo.tracking)}</small>`:''}</td>
+     <td><small>${o.lines.map(l=>esc(l.sku)+' × '+l.qty).join('<br>')}</small></td><td class="n">${o.books}</td><td class="n">${o.canceled?'<s>':''}฿${fmt(o.amt)}${o.real==null?'*':''}${o.canceled?'</s>':''}</td>
+     <td>${o.canceled?'<span class="pill hidden">ยกเลิก</span>':o.printed?'<span class="pill published">พิมพ์แล้ว</span>':'<span class="pill draft">รอพิมพ์</span>'}${o.books?`<br><small class="muted">เปิดใช้รหัส ${o.act}/${o.books}</small>`:''}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีออเดอร์แพลตฟอร์มที่ผ่านระบบพิมพ์ · ออเดอร์จะขึ้นหลังสคริปต์ดึงไปออกรหัส (หลังรอบใบปะหน้า)</td></tr>'}</table></div>`;
+  $('mpP').onclick=e=>{e.preventDefault(); const keys=[...new Set([...Object.keys(P),...L.flatMap(o=>o.lines.map(l=>l.sku))])].sort();
+    openDlg('ราคาอ้างอิง SKU (ใช้ประมาณยอดเมื่อยังไม่มียอดจริง)',keys.map(k=>`<label>${esc(k)}<input type="number" min="0" step="1" data-mpk="${esc(k)}" value="${P[k]??''}"></label>`).join('')+'<label class="full">เพิ่ม SKU ใหม่ (MDS-…=ราคา)<input id="mpNew" placeholder="เช่น MDS-TU4-MATH=129"></label>',async()=>{
+      const p={}; document.querySelectorAll('[data-mpk]').forEach(i=>{if(i.value!=='')p[i.dataset.mpk]=Number(i.value);}); const nv=($('mpNew').value||'').trim().match(/^(MDS-[A-Z0-9-]+)\s*=\s*([\d.]+)$/i); if(nv)p[nv[1].toUpperCase()]=Number(nv[2]);
+      const x=await learnApi('mp_prices_set',{prices:p}); if(x.ok){close();toast("บันทึกราคาแล้ว ✓");mpSales();}else toast('บันทึกไม่สำเร็จ');}); };
 }
 
 
