@@ -349,7 +349,13 @@ Deno.serve(async (req) => {
     let member = false, files = true;
     if (o.status === "paid") { const { data: its } = await db.from("items").select("id,plan").in("id", (o.items as any[]).map((i) => i.id)); member = (its || []).some((x) => x.plan); files = (its || []).some((x) => !x.plan); }
     const { data: lk } = await db.from("orders").select("line_uid").eq("code", o.code).maybeSingle(); // แยก query: ถ้ายังไม่ได้รัน line.sql หน้าเว็บยังทำงาน
-    return json({ ok: true, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined, member, files, line_linked: !!(lk as any)?.line_uid }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN, line: LINE_TOKEN ? await lineOa() : "" });
+    // รอตรวจ: บอกลูกค้าว่าแนบสลิปใหม่ได้ไหม · wait = ระบบกำลังลองใหม่เอง · fix = บอกเหตุผล · generic = ไม่บอกรายละเอียด (สลิปซ้ำ)
+    let hint: any = null;
+    if (o.status === "review") { const nt = String(o.note || "");
+      if (!SLIPKEY || /SLIP_PENDING|API_SERVER_ERROR|\((5\d\d)\)|ยังไม่เปิดตรวจ/.test(nt)) hint = { kind: "wait" };
+      else if (/ใช้กับคำสั่งซื้ออื่น|เคยใช้แล้ว/.test(nt)) hint = { kind: "generic" };
+      else hint = { kind: "fix", msg: nt.replace(/\s*#t=\d+/, "").replace(/\s*·\s*[A-Z_]+\)/, ")").slice(0, 160) }; }
+    return json({ ok: true, hint, order: { ...o, dl_token: o.status === "paid" ? o.dl_token : undefined, note: o.status === "rejected" ? o.note : undefined, member, files, line_linked: !!(lk as any)?.line_uid }, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN, line: LINE_TOKEN ? await lineOa() : "" });
   }
 
   if (a === "upload_slip") {
