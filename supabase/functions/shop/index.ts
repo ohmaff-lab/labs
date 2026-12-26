@@ -296,6 +296,8 @@ Deno.serve(async (req) => {
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, subtotal, coupon, discount, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,subtotal,coupon,discount,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
+    // อีเมลลิงก์คำสั่งซื้อ: ลูกค้าเผลอปิดหน้า กลับมาโอน/แนบสลิปได้ (พลาดไม่เป็นไร)
+    try { const link = `${SITE}/#/order/${o.code}?k=${o.secret}`; await mail(email, `คำสั่งซื้อ ${o.code} · ยอดโอน ${baht(o.amount)}`, `<p>ได้รับคำสั่งซื้อ <b>${o.code}</b> แล้ว</p><ul>${(o.items as any[]).map((i) => `<li>${esc(i.title)}</li>`).join("")}</ul><p>ยอดที่ต้องโอน <b>${baht(o.amount)}</b> (โอนให้ตรงทุกสตางค์)</p><p><a href="${link}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">เปิดหน้าคำสั่งซื้อ · สแกน QR / แนบสลิป</a></p><p style="color:#64748b;font-size:13px">เก็บอีเมลนี้ไว้ ถ้าเผลอปิดหน้าเว็บ กดลิงก์ด้านบนเพื่อกลับไปแนบสลิปหรือดาวน์โหลดได้เสมอ · ชำระแล้วระบบจะส่งลิงก์ดาวน์โหลดให้อีกฉบับ</p>`); } catch (_) {}
     return json({ ok: true, order: o, pay: payOut(pay), auto: !!SLIPKEY, opn: !!OPN });
   }
 
@@ -418,6 +420,13 @@ Deno.serve(async (req) => {
   }
 
   // หน้าดาวน์โหลด: ลูกค้าขอให้ส่งลิงก์ไปที่อีเมลของคำสั่งซื้อ (ส่งได้เฉพาะอีเมลเดิม · เว้นอย่างน้อย 2 นาทีจากครั้งก่อน)
+  // ตัวตั้งเวลา (pg_cron ทุกนาที): ตรวจซ้ำสลิปที่ค้างเพราะธนาคารยังไม่เสร็จ/EasySlip ช้า แม้ลูกค้าปิดหน้าไปแล้ว · จำกัดด้วยเวลา 40 วิ/30 นาทีใน recheckPending
+  if (a === "recheck_pending") {
+    const since = new Date(Date.now() - 30 * 60e3).toISOString();
+    const { data: rows } = await db.from("orders").select("code,note").eq("status", "review").gte("slip_at", since).limit(20);
+    let paid = 0; for (const r of rows || []) { if (/SLIP_PENDING|API_SERVER_ERROR|\((5\d\d)\)/.test(String(r.note || ""))) { try { if (await recheckPending(r.code)) paid++; } catch (_) {} } }
+    return json({ ok: true, checked: (rows || []).length, paid });
+  }
   if (a === "dl_email") {
     if (!isUuid(b.t)) return json({ ok: false }, 400);
     const { data: o } = await db.from("orders").select("*").eq("dl_token", b.t).maybeSingle();

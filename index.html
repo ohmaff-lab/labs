@@ -385,7 +385,12 @@ function wire(root){
 /* routing */
 function parse(){ const h=location.hash.replace(/^#\/?/,''); const [p,qs]=h.split('?'); return {path:p||'',q:Object.fromEntries(new URLSearchParams(qs||''))}; }
 function go(path,q){ const s=new URLSearchParams(Object.entries(q||{}).filter(([,v])=>v)).toString(); location.hash='#/'+path+(s?'?'+s:''); }
-function route(){
+// ปุ่มลอย "คำสั่งซื้อล่าสุด" (จากเครื่องนี้ ภายใน 7 วัน) · กันลูกค้าเผลอปิดหน้าแล้วหาหน้าแนบสลิป/ดาวน์โหลดไม่เจอ
+function myOrderChip(){ let el=document.getElementById('myord'); const p=parse().path||''; const o=(LS.get('mdth-orders',[])||[]).find(x=>x&&x.code&&Date.now()-x.at<7*864e5);
+  if(!o||p.startsWith('order/')){ if(el)el.remove(); return; }
+  if(!el){ el=document.createElement('a'); el.id='myord'; el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:60;background:#1e293b;color:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px #0004'; document.body.appendChild(el); }
+  el.href='#/order/'+o.code+'?k='+encodeURIComponent(o.k); el.textContent='🧾 คำสั่งซื้อของฉัน '+o.code; }
+function route(){ try{ setTimeout(myOrderChip,0); }catch(_){}
   const {path,q}=parse(); const v=$('view');
   document.querySelectorAll('#subnav a').forEach(a=>a.classList.toggle('on',path==='browse'&&a.dataset.s===(q.subject||'')&&!!q.subject));
   if(path.startsWith('p/')) product(decodeURIComponent(path.slice(2)));
