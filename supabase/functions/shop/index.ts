@@ -193,7 +193,7 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
   // LINE: ลูกค้าที่ผูกไว้ได้ลิงก์ · ผู้ดูแลได้แจ้งเตือน
   const lines = (o.items as any[]).map((i) => "• " + i.title).join("\n");
   if (o.line_uid) await linePush(o.line_uid, (redeem ? `✅ แลกโค้ดสำเร็จ ${o.code}\n${lines}` : `✅ ชำระเงินสำเร็จ คำสั่งซื้อ ${o.code} (${baht(paid ?? o.amount)})\n${lines}`) +
-    (fileOnly || hasFile || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/#/dl/${o.dl_token}` : "") +
+    (fileOnly || hasFile || (o.items as any[]).length > 1 ? `\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${SITE}/?openExternalBrowser=1#/dl/${o.dl_token}` : "") +
     kitLine +
     (memberHtml ? `\n\n🎓 เข้าห้องเรียน:\n${SITE}/learn/\nเข้าสู่ระบบด้วยอีเมล ${maskMail(o.email)} ระบบจะส่งรหัส 6 หลักไปที่อีเมล` : "") + "\n\nขอบคุณครับ 🙏");
   if (notify) await lineAdmins(redeem ? `🎟 ${how}\n${o.code} · ${lines}\n${o.email}` : `💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
