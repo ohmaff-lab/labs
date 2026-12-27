@@ -53,9 +53,14 @@ const KG: Record<string, { p: string; kits: string[] }> = {
   "sciep-m123": { p: "GE", kits: ["sci-ep-m1", "sci-ep-m2", "sci-ep-m3"] },
   "m4-all10": { p: "GA", kits: ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc", "tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"] },
 };
+const SIM_NAMES: Record<string, string> = { static: "Static Lab ไฟฟ้าสถิต", wave: "Wave Lab คลื่นและเสียง", optics: "Optics Lab แสง", logic: "Logic Lab ลอจิกเกต", magnet: "Magnet Lab แม่เหล็ก", motion: "Motion Lab แรงและการเคลื่อนที่", energy: "Energy Lab พลังงานไฟฟ้า", iv: "I–V Lab กระแส–แรงดัน", motor: "Motor Lab มอเตอร์และหม้อแปลง", junior: "Circuit Lab Junior วงจรเบื้องต้น", circuit: "Circuit Lab วงจรไฟฟ้า" };
+const SIM_PFX: Record<string, string> = { static: "LS", wave: "LW", optics: "LO", logic: "LG", magnet: "LM", motion: "LN", energy: "LE", iv: "LV", motor: "LR", junior: "LJ", circuit: "LC" };
+for (const n of Object.keys(SIM_NAMES)) KG["sim-" + n] = { p: SIM_PFX[n], kits: ["sim-" + n] };
+KG["sim-all"] = { p: "LA", kits: Object.keys(SIM_NAMES).map((n) => "sim-" + n) };
 const kitLabel = (k: string) => {
   const m = k.match(/^(ent4|tu4|ent1)-(\w+)$/); if (m) return ({ ent4: "เข้า ม.4", tu4: "เข้า ม.4 TU", ent1: "เข้า ม.1 สาธิต" } as any)[m[1]] + " · " + (SUBJ[m[2]] || m[2]);
   const g = k.match(/^sci-(ep-)?m(\d)$/); if (g) return (g[1] ? "เก่งวิทย์ EP" : "เก่งวิทย์") + " ม." + g[2];
+  const sm = k.match(/^sim-([a-z]+)$/); if (sm && SIM_NAMES[sm[1]]) return "แล็บจำลอง · " + SIM_NAMES[sm[1]];
   return k;
 };
 const KAL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

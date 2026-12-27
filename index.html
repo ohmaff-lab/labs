@@ -526,7 +526,7 @@ function product(id){
       <div class="pbuy">${buy}</div>
       <p class="desc">${esc(x.desc)}</p>
       <dl class="facts"><dt>ประเภท</dt><dd>${t.icon} ${esc(t.name)}</dd><dt>กลุ่มสาระ</dt><dd>${s.icon} ${esc(s.name)}</dd>${x.topic?`<dt>เรื่อง</dt><dd>${esc(x.topic)}</dd>`:''}<dt>ระดับชั้น</dt><dd>${esc(gradeLabel(x.grades))}</dd></dl>
-      ${x.type==='sim'?`<ul class="feats"><li>เปิดบนเว็บได้ทันที หรือดาวน์โหลดใช้ออฟไลน์</li><li>มีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…”</li><li>พิมพ์ใบบันทึกผลได้ มีช่องชื่อ ชั้น และค่าที่วัด</li><li>ใช้ได้ทั้งคอม แท็บเล็ต มือถือ</li></ul>`:''}
+      ${x.type==='sim'&&x.kit_group?`<ul class="feats"><li>ชำระเงินแล้ว ระบบส่งรหัสให้อัตโนมัติ (หน้าเว็บ · อีเมล · LINE)</li><li>เล่นตัวเต็มออนไลน์ด้วยรหัส ใช้ได้ 1 ปีนับจากเปิดครั้งแรก · ไม่เกิน 3 เครื่อง</li><li>แถมใบงาน + เฉลย เป็นไฟล์ PDF (ไทย–อังกฤษ)</li><li>ใช้ได้ทั้งคอม แท็บเล็ต มือถือ</li></ul>`:x.type==='sim'?`<ul class="feats"><li>เปิดบนเว็บได้ทันที หรือดาวน์โหลดใช้ออฟไลน์</li><li>มีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…”</li><li>พิมพ์ใบบันทึกผลได้ มีช่องชื่อ ชั้น และค่าที่วัด</li><li>ใช้ได้ทั้งคอม แท็บเล็ต มือถือ</li></ul>`:''}
     </div></div>
    ${rel2.length?`<section class="blk"><div class="bh"><h2>สื่ออื่นในกลุ่มสาระเดียวกัน</h2></div><div class="cards">${rel2.map(card).join('')}</div></section>`:''}
   </div>`;

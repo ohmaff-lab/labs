@@ -2,6 +2,7 @@
 // send_code: ส่งรหัสล็อกอิน 6 หลักทางอีเมล (Brevo) · me: สิทธิ์ของฉัน · data: ข้อมูลเต็มของบท (สมาชิกเท่านั้น)
 // free: ชุดทดลองฟรีตามค่าที่ตั้งในหลังบ้าน · devices/forget: จัดการเครื่อง · admin_*: หลังบ้าน (สิทธิ์ learn)
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { unzipSync, zipSync } from "npm:fflate@0.8.2";
 
 const SITE = "https://manidigitalth.com";
 const SENDER = { name: "ManiDigitalTH", email: "hello@manidigitalth.com" };
@@ -22,6 +23,12 @@ const KIT_GROUPS: Record<string, string[]> = {
   "m4-all10": ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc", "tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"],
 };
 Object.assign(KIT_PREFIX, { "vip1": "V1", "ent4-all": "G4", "tu4-all": "GU", "ent1-all": "GP", "sci-m123": "GS", "sciep-m123": "GE", "m4-all10": "GA" });
+// แล็บจำลองตัวเต็ม (ขายในไทยแบบรหัส เล่นออนไลน์ 1 ปี 3 เครื่อง · ไม่ส่งไฟล์ HTML): kit = sim-<name> · ไฟล์ courses/kit/_sim/<name>.html
+const SIMS: Record<string, string> = { static: "Static_Lab", wave: "Wave_Lab", optics: "Optics_Lab", logic: "Logic_Lab", magnet: "Magnet_Lab", motion: "Motion_Lab", energy: "Energy_Lab", iv: "IV_Lab", motor: "Motor_Lab", junior: "Circuit_Lab_Junior", circuit: "Circuit_Lab" };
+const SIM_PFX: Record<string, string> = { static: "LS", wave: "LW", optics: "LO", logic: "LG", magnet: "LM", motion: "LN", energy: "LE", iv: "LV", motor: "LR", junior: "LJ", circuit: "LC" };
+for (const n of Object.keys(SIMS)) KIT_PREFIX["sim-" + n] = SIM_PFX[n];
+KIT_PREFIX["sim-all"] = "LA";
+KIT_GROUPS["sim-all"] = Object.keys(SIMS).map((n) => "sim-" + n);
 const kitAllows = (codeKit: string, kit: string) => codeKit === kit || (KIT_GROUPS[codeKit] || []).includes(kit);
 
 const KIT_AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -267,6 +274,16 @@ Deno.serve(async (req) => {
     if (!k.activated_at || devs.length !== (k.devices || []).length) await db.from("kit_codes").update(up).eq("code", fmt);
     const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
     const g = String(b.get || "check");
+    // แล็บจำลองตัวเต็มแบบรหัส: get=file → ลิงก์ชั่วคราว 10 นาที
+    const sm = kit.match(/^sim-([a-z]+)$/);
+    if (sm && SIMS[sm[1]]) {
+      if (g === "file") {
+        const { data: su, error } = await db.storage.from("courses").createSignedUrl(`kit/_sim/${sm[1]}.html`, 600);
+        if (error || !su?.signedUrl) return json({ ok: false, error: "no_file" }, 404);
+        return json({ ok: true, url: su.signedUrl, until });
+      }
+      return json({ ok: true, until, sim: sm[1] });
+    }
     // ห้องส่วนตัว VIP (ไม่ขาย): รายการไฟล์ courses/kit/<vip>/index.json · ไฟล์ courses/kit/<vip>/<id>.html
     if (/^vip\d+$/.test(kit)) {
       if (g === "file") {
@@ -397,6 +414,24 @@ Deno.serve(async (req) => {
     if (b.reset_devices) up.devices = [];
     if (b.note != null) up.note = String(b.note).slice(0, 200);
     await db.from("kit_codes").update(up).eq("code", code); return json({ ok: true });
+  }
+  // แยกไฟล์ zip ตัวเต็มเดิม (products/<name>-full/*.zip) → ซิม HTML ไปที่ courses/kit/_sim/<name>.html (ส่วนตัว) + zip ใบงาน PDF อย่างเดียว
+  if (a === "admin_sim_split") {
+    const name = String(b.name || "").replace(/[^a-z]/g, ""); const S = SIMS[name];
+    if (!S) return json({ ok: false, error: "name" }, 400);
+    const { data: it } = await db.from("items").select("paid_file").eq("id", name + "-full").maybeSingle();
+    const src = String(b.src || it?.paid_file || "").split("|")[0];
+    if (!/\.zip$/i.test(src)) return json({ ok: false, error: "src", src }, 400);
+    const { data: f, error } = await db.storage.from("products").download(src);
+    if (error || !f) return json({ ok: false, error: "dl", msg: error?.message }, 500);
+    const files = unzipSync(new Uint8Array(await f.arrayBuffer()));
+    let html: Uint8Array | null = null; const pdf: Record<string, Uint8Array> = {};
+    for (const [p, u] of Object.entries(files)) { if (/\.html?$/i.test(p)) html = u; else if (/\.pdf$/i.test(p)) pdf[p] = u; }
+    if (!html) return json({ ok: false, error: "no_html" }, 500);
+    const up1 = await db.storage.from("courses").upload(`kit/_sim/${name}.html`, html, { contentType: "text/html; charset=utf-8", upsert: true });
+    const dst = `${name}-full/${S}_Worksheets_TH-EN.zip`;
+    const up2 = await db.storage.from("products").upload(dst, zipSync(pdf, { level: 0 }), { contentType: "application/zip", upsert: true });
+    return json({ ok: !up1.error && !up2.error, html: html.length, pdfs: Object.keys(pdf).length, dst, e1: up1.error?.message || null, e2: up2.error?.message || null });
   }
   if (a === "admin_devices") { await db.from("member_devices").delete().eq("email", String(b.email || "").toLowerCase()); return json({ ok: true }); }
   return json({ ok: false, error: "action" }, 400);
