@@ -581,8 +581,8 @@ const MPCH={tiktok:'TikTok',shopee:'Shopee',lazada:'Lazada',thaimart:'Thaimart',
 async function mpSales(){ const box=$('mp'); if(!box)return; box.innerHTML='<h2 style="margin-top:28px">ยอดขายแพลตฟอร์ม</h2><p class="muted">กำลังโหลด…</p>';
   const r=await learnApi('mp_sales'); if(!r.ok){box.innerHTML=`<h2 style="margin-top:28px">ยอดขายแพลตฟอร์ม</h2><p class="muted">โหลดไม่ได้ (${esc(r.error||'')})</p>`;return;}
   const P=r.prices||{}; const G={};
-  for(const c of r.codes){ const k=c.channel+'|'+c.mp_order; const g=G[k]||(G[k]={channel:c.channel,mp_order:c.mp_order,shop:c.shop,at:c.created_at,rows:[]}); g.rows.push(c); if(c.created_at<g.at)g.at=c.created_at; }
-  for(const o of r.orders){ const k=o.channel+'|'+o.mp_order; const g=G[k]||(G[k]={channel:o.channel,mp_order:o.mp_order,shop:o.shop,at:o.created_at,rows:[]}); g.mo=o; if(o.shop)g.shop=o.shop; if(o.ordered_at)g.at=o.ordered_at; }
+  for(const c of r.codes.filter(c=>c.channel&&c.channel!=='web')){ const k=c.channel+'|'+c.mp_order; const g=G[k]||(G[k]={channel:c.channel,mp_order:c.mp_order,shop:c.shop,at:c.created_at,rows:[]}); g.rows.push(c); if(c.created_at<g.at)g.at=c.created_at; }
+  for(const o of r.orders.filter(o=>o.channel!=='web')){ const k=o.channel+'|'+o.mp_order; const g=G[k]||(G[k]={channel:o.channel,mp_order:o.mp_order,shop:o.shop,at:o.created_at,rows:[]}); g.mo=o; if(o.shop)g.shop=o.shop; if(o.ordered_at)g.at=o.ordered_at; }
   const L=Object.values(G).map(g=>{ const live=g.rows.filter(x=>!x.revoked); const by={};
     for(const x of live){ const b=by[x.sku]||(by[x.sku]={n:0,kits:new Set()}); b.n++; b.kits.add(x.kit); }
     const lines=g.mo&&g.mo.lines&&g.mo.lines.length?g.mo.lines.map(l=>({sku:l.sku,qty:l.qty})):Object.entries(by).map(([sku,b])=>({sku,qty:Math.round(b.n/Math.max(1,b.kits.size))}));
@@ -593,7 +593,7 @@ async function mpSales(){ const box=$('mp'); if(!box)return; box.innerHTML='<h2 
   const bkk=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'}); const td=bkk(Date.now());
   const ok=L.filter(o=>!o.canceled); const sum=a=>Math.round(a.reduce((s,o)=>s+o.amt,0)*100)/100;
   const T=ok.filter(o=>bkk(o.at)===td), M=ok.filter(o=>bkk(o.at).slice(0,7)===td.slice(0,7)), D30=ok.filter(o=>Date.now()-new Date(o.at)<30*864e5);
-  const byCh=Object.entries(M.reduce((m,o)=>(m[o.channel]=(m[o.channel]||0)+o.amt,m),{})).map(([c,v])=>MPCH[c]+' ฿'+fmt(Math.round(v))).join(' · ')||'—';
+  const byCh=Object.entries(M.reduce((m,o)=>(m[o.channel]=(m[o.channel]||0)+o.amt,m),{})).map(([c,v])=>(MPCH[c]||c)+' ฿'+fmt(Math.round(v))).join(' · ')||'—';
   const anyEst=ok.some(o=>o.real==null);
   box.innerHTML=`<h2 style="margin-top:28px">ยอดขายแพลตฟอร์ม <small class="muted" style="font-size:14px;font-weight:400">ออเดอร์ชุดข้อสอบ MDS จาก BigSeller ที่ผ่านระบบพิมพ์ตามออเดอร์</small></h2>
    <div class="kpis">${[['วันนี้','฿'+fmt(sum(T)),T.length+' ออเดอร์'],['เดือนนี้','฿'+fmt(sum(M)),M.length+' ออเดอร์ · '+byCh],['30 วัน','฿'+fmt(sum(D30)),D30.length+' ออเดอร์'],['ยอดรวมเว็บ + แพลตฟอร์ม (เดือนนี้)','฿'+fmt(Math.round((window.__webMonth||0)+sum(M))),'เว็บ ฿'+fmt(window.__webMonth||0)]].map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b style="font-size:24px">${v}</b><em>${esc(e)}</em></div>`).join('')}</div>
