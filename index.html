@@ -346,6 +346,14 @@ let cart=LS.get('mdth-cart',[]);
 
 const CFG=window.MDTH||{}; const SB=(CFG.url&&CFG.anon&&window.supabase)?supabase.createClient(CFG.url,CFG.anon,{auth:{persistSession:false}}):null;
 const REF=(()=>{try{const r=new URLSearchParams(location.search).get('ref');if(r)sessionStorage.setItem('mdth-ref',r.slice(0,40));return sessionStorage.getItem('mdth-ref')||'';}catch(_){return ''}})();
+/* เก็บค่าวัดผลโฆษณา: utm_* (คลิกล่าสุด 30 วัน) + fbclid → fbc · ส่งไปกับคำสั่งซื้อเพื่อ Conversions API */
+const TRK=(()=>{try{const q=new URLSearchParams(location.search),now=Date.now();let t=LS.get('mdth-trk',null);if(t&&now-(t.at||0)>30*864e5)t=null;t=t||{};
+  const u={};['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(k=>{const v=q.get(k);if(v)u[k]=v.slice(0,100)});
+  if(Object.keys(u).length){['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(k=>delete t[k]);Object.assign(t,u);t.at=now;t.land=location.pathname+location.search.slice(0,300);}
+  const fc=q.get('fbclid');if(fc){t.fbc='fb.1.'+now+'.'+fc.slice(0,500);t.at=now;}
+  LS.set('mdth-trk',t);return t;}catch(_){return {}}})();
+function trk(){const c=k=>{const m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)'));return m?decodeURIComponent(m[1]):''};
+  const t=Object.assign({},TRK);delete t.at;const fbp=c('_fbp'),fbc=c('_fbc')||t.fbc||'';if(fbp)t.fbp=fbp;if(fbc)t.fbc=fbc;return t;}
 function fbx(ev,data,id){ try{ if(location.protocol!=='https:'||!window.fbq)return; id?fbq('track',ev,data||{},{eventID:id}):fbq('track',ev,data||{}); }catch(_){} }
 let FBLAST=location.hash;
 function track(ev,id){ if(location.protocol!=='https:')return;
@@ -545,7 +553,7 @@ function product(id){
 }
 function page(t,html){ document.title=t+' · ManiDigitalTH'; $('view').innerHTML=`<div class="in" style="max-width:760px"><div class="crumbs"><a href="#">หน้าแรก</a> › ${esc(t)}</div><h1>${esc(t)}</h1>${html}</div>`; }
 const HELP=`<h3>แล็บจำลอง (ซิม)</h3><p>กด “▶ เล่น” เพื่อใช้บนเว็บทันที หรือ “⬇ ดาวน์โหลด” เก็บไฟล์ไว้ในเครื่อง เปิดด้วย Chrome หรือ Edge ได้แม้ไม่มีอินเทอร์เน็ต แต่ละซิมมีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…” · 🖨 พิมพ์ ออกใบบันทึกผล · 💾 บันทึก เก็บงานไว้เปิดต่อ</p><h3>ใบงาน และ ข้อสอบออนไลน์</h3><p>กำลังทยอยเพิ่มทุกวิชา ใบงานพิมพ์ได้พร้อมเฉลย ข้อสอบออนไลน์ทำได้บนมือถือและตรวจคะแนนอัตโนมัติ</p>`;
-const PRIV=`<p>เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น ตัวซิมไม่เก็บข้อมูลส่วนตัว</p><p>เมื่อคุณกรอกอีเมลเพื่อรับไฟล์ เราเก็บชื่อ (ถ้ากรอก) อีเมล และรายการที่ดาวน์โหลด เพื่อส่งไฟล์ และส่งข่าวสารเฉพาะเมื่อคุณติ๊กยินยอม ยกเลิกรับข่าวได้ทุกเมื่อจากลิงก์ในอีเมล เราไม่ขายหรือส่งต่อข้อมูลให้ผู้อื่น</p><p>เว็บใช้ Meta Pixel (คุกกี้ของ Facebook) เพื่อวัดผลโฆษณา เช่น จำนวนคนที่เปิดหน้าสินค้าและสั่งซื้อจากโฆษณา โดยส่งเฉพาะรหัสสินค้าและยอดเงิน ไม่ส่งอีเมลหรือชื่อของคุณ · ปิดการติดตามได้จากการตั้งค่าโฆษณาใน Facebook หรือบล็อกคุกกี้บุคคลที่สามในเบราว์เซอร์</p>`;
+const PRIV=`<p>เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น ตัวซิมไม่เก็บข้อมูลส่วนตัว</p><p>เมื่อคุณกรอกอีเมลเพื่อรับไฟล์ เราเก็บชื่อ (ถ้ากรอก) อีเมล และรายการที่ดาวน์โหลด เพื่อส่งไฟล์ และส่งข่าวสารเฉพาะเมื่อคุณติ๊กยินยอม ยกเลิกรับข่าวได้ทุกเมื่อจากลิงก์ในอีเมล เราไม่ขายหรือส่งต่อข้อมูลให้ผู้อื่น</p><p>เว็บใช้ Meta Pixel (คุกกี้ของ Facebook) เพื่อวัดผลโฆษณา เช่น จำนวนคนที่เปิดหน้าสินค้าและสั่งซื้อจากโฆษณา โดยหน้าเว็บส่งเฉพาะรหัสสินค้าและยอดเงิน · เมื่อชำระเงินสำเร็จ ระบบส่งอีเมล เบอร์โทร (ถ้ากรอก) และชื่อ ในรูปแบบเข้ารหัสทางเดียว (SHA-256) ที่ย้อนกลับเป็นข้อมูลเดิมไม่ได้ ไปยัง Meta เพื่อจับคู่ผลโฆษณา · ปิดการติดตามได้จากการตั้งค่าโฆษณาใน Facebook หรือบล็อกคุกกี้บุคคลที่สามในเบราว์เซอร์</p>`;
 
 /* cart */
 function drawCart(){
@@ -593,6 +601,7 @@ function checkout(){
    <form id="cf" class="pbuy" novalidate>
      <label style="font-weight:600">อีเมลสำหรับรับไฟล์<input type="email" id="ce" required maxlength="120" value="${esc(v.e||'')}" placeholder="you@example.com" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
      <label style="font-weight:600">ชื่อ (ไม่บังคับ)<input type="text" id="cn" maxlength="80" value="${esc(v.n||'')}" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
+     <label style="font-weight:600">เบอร์โทร (ไม่บังคับ)<input type="tel" id="cp" maxlength="20" inputmode="tel" value="${esc(v.p||'')}" placeholder="08x-xxx-xxxx" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px"></label>
      <input class="hp" type="text" id="cw" tabindex="-1" autocomplete="off" aria-hidden="true">
      <div class="err" id="cerr" style="color:#b91c1c;font-size:14px"></div>
      <button class="btn pri" id="cgo">สร้าง QR พร้อมเพย์สำหรับชำระเงิน</button>
@@ -606,8 +615,8 @@ function checkout(){
   $('cc').oninput=()=>{ if(CP&&$('cc').value.trim().toUpperCase()!==CP.code){CP=null;$('ccmsg').textContent='';showCp();} };
   $('cf').onsubmit=async e=>{e.preventDefault();const em=$('ce').value.trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){$('cerr').textContent='กรุณากรอกอีเมลให้ถูกต้อง';return;}
-    $('cgo').disabled=true;$('cgo').textContent='กำลังสร้างคำสั่งซื้อ…';LS.set('mdth-lead',{e:em,n:$('cn').value.trim()});
-    const r=await shopApi({action:'create_order',email:em,name:$('cn').value.trim(),items:items.map(x=>x.id),coupon:CP?CP.code:'',website:$('cw').value,ref:REF});
+    $('cgo').disabled=true;$('cgo').textContent='กำลังสร้างคำสั่งซื้อ…';LS.set('mdth-lead',{e:em,n:$('cn').value.trim(),p:$('cp').value.trim()});
+    const r=await shopApi({action:'create_order',email:em,name:$('cn').value.trim(),items:items.map(x=>x.id),coupon:CP?CP.code:'',website:$('cw').value,ref:REF,phone:$('cp').value.trim(),track:trk()});
     if(!r.ok){$('cgo').disabled=false;$('cgo').textContent='สร้าง QR พร้อมเพย์สำหรับชำระเงิน';$('cerr').textContent=r.error==='coupon'?('คูปอง: '+(r.message||'ใช้ไม่ได้')):r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลังครับ':'สร้างคำสั่งซื้อไม่สำเร็จ ลองอีกครั้ง';return;}
     fbx('InitiateCheckout',{content_ids:items.map(x=>x.id),content_type:'product',num_items:items.length,value:Number(r.order.total)||0,currency:'THB'},'ic-'+r.order.code);
     const o=r.order; const mine=LS.get('mdth-orders',[]); mine.unshift({code:o.code,k:o.secret,at:Date.now()}); LS.set('mdth-orders',mine.slice(0,20));

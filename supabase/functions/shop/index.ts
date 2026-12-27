@@ -13,6 +13,9 @@ const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || 
 const SLIPKEY = Deno.env.get("EASYSLIP_API_KEY") || "";
 const OPN = Deno.env.get("OPN_SECRET_KEY") || "";
 const LINE_TOKEN = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") || "";
+// Meta Conversions API: ส่ง Purchase จากหลังบ้าน (event_id = pur-<code> ตรงกับ Pixel หน้าเว็บ → Meta ตัดซ้ำ) · Secret META_CAPI_TOKEN
+const CAPI_TOKEN = Deno.env.get("META_CAPI_TOKEN") || "";
+const PIXEL_ID = "1454413588154254";
 // LINE push (นับโควตาข้อความของ OA: ฟรี 300/เดือน) · พลาดไม่เป็นไร ลูกค้ายังมีอีเมลและหน้าเว็บ
 async function linePush(to: string | string[], text: string) {
   const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
@@ -143,6 +146,35 @@ async function upgradeBase(email: string, upPlan: string) {
   const until = base.reduce((a, b) => (new Date(b.expires_at) > new Date(a.expires_at) ? b : a)).expires_at;
   return { ok: true, until };
 }
+async function sha256(v: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join(""); }
+function normPhone(v: unknown) { let d = String(v || "").replace(/\D/g, ""); if (d.startsWith("0") && d.length === 10) d = "66" + d.slice(1); return /^66\d{9}$/.test(d) ? d : ""; }
+async function capiTestCode() { try { const { data } = await db.from("settings").select("value").eq("key", "meta").maybeSingle(); return String((data?.value as any)?.test_code || ""); } catch (_) { return ""; } }
+// ส่ง Purchase เข้า Meta (พลาดไม่กระทบลูกค้า) · บันทึกผลใน orders.capi_status
+async function sendCapi(code: string): Promise<string> {
+  if (!CAPI_TOKEN) return "no_token";
+  const { data: o } = await db.from("orders").select("*").eq("code", code).maybeSingle();
+  if (!o || o.status !== "paid") return "not_paid";
+  const value = Number(o.paid_amount ?? o.amount ?? o.total) || 0;
+  if (!(value > 0) || String(o.ref || "").startsWith("redeem:")) return "skip";
+  const t = (o.track || {}) as Record<string, string>;
+  const ud: Record<string, unknown> = { em: [await sha256(String(o.email).trim().toLowerCase())], external_id: [await sha256(String(o.email).trim().toLowerCase())], country: [await sha256("th")] };
+  const ph = normPhone(o.phone); if (ph) ud.ph = [await sha256(ph)];
+  const nm = String(o.name || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (nm[0]) ud.fn = [await sha256(nm[0])]; if (nm.length > 1) ud.ln = [await sha256(nm[nm.length - 1])];
+  if (t.ip) ud.client_ip_address = t.ip; if (t.ua) ud.client_user_agent = t.ua; if (t.fbp) ud.fbp = t.fbp; if (t.fbc) ud.fbc = t.fbc;
+  const items = (o.items || []) as any[];
+  const ev = { event_name: "Purchase", event_time: Math.floor(new Date(o.paid_at || Date.now()).getTime() / 1000), event_id: "pur-" + o.code, action_source: "website", event_source_url: SITE + "/#/order/" + o.code, user_data: ud,
+    custom_data: { currency: "THB", value, order_id: o.code, content_type: "product", content_ids: items.map((i) => i.id), num_items: items.length, ...(t.utm_content ? { utm_content: t.utm_content } : {}), ...(t.utm_campaign ? { utm_campaign: t.utm_campaign } : {}) } };
+  const body: Record<string, unknown> = { data: [ev] }; const tc = await capiTestCode(); if (tc) body.test_event_code = tc;
+  let st = "";
+  try {
+    const r = await fetch(`https://graph.facebook.com/v21.0/${PIXEL_ID}/events?access_token=${encodeURIComponent(CAPI_TOKEN)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    st = r.ok ? "sent" + (tc ? ":test" : "") : "failed:" + String((j as any)?.error?.message || r.status).slice(0, 180);
+  } catch (e) { st = "failed:" + String(e).slice(0, 180); }
+  await db.from("orders").update({ capi_status: st, capi_at: new Date().toISOString() }).eq("id", o.id);
+  return st;
+}
 async function markPaid(o: any, how: string, ref?: string, paid?: number, notify = true) {
   const { error } = await db.from("orders").update({ status: "paid", paid_at: new Date().toISOString(), note: how, slip_ref: ref || null, paid_amount: paid ?? o.amount }).eq("id", o.id).neq("status", "paid");
   if (error) throw error;
@@ -197,6 +229,7 @@ async function markPaid(o: any, how: string, ref?: string, paid?: number, notify
     kitLine +
     (memberHtml ? `\n\n🎓 เข้าห้องเรียน:\n${SITE}/learn/\nเข้าสู่ระบบด้วยอีเมล ${maskMail(o.email)} ระบบจะส่งรหัส 6 หลักไปที่อีเมล` : "") + "\n\nขอบคุณครับ 🙏");
   if (notify) await lineAdmins(redeem ? `🎟 ${how}\n${o.code} · ${lines}\n${o.email}` : `💰 ชำระสำเร็จ ${o.code} · ${baht(paid ?? o.amount)}\n${lines}\n${o.email}\nวิธี: ${how}`);
+  if (notify && !redeem) { try { await sendCapi(o.code); } catch (_) { /* ส่งซ้ำได้จากหลังบ้าน */ } }
 }
 
 // ตรวจสลิปกับธนาคารผ่าน EasySlip
@@ -264,6 +297,14 @@ async function recheckPending(code: string): Promise<boolean> {
   return false;
 }
 
+// ค่าวัดผลโฆษณาจากหน้าเว็บ (utm/fbp/fbc) + IP/UA ของลูกค้า · เก็บเฉพาะคีย์ที่รู้จัก
+function trackOf(t: any, req: Request) {
+  const o: Record<string, string> = {}; const src = t && typeof t === "object" ? t : {};
+  for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbp", "fbc", "land"]) { const v = String(src[k] || "").trim(); if (v) o[k] = v.slice(0, k === "fbc" ? 600 : 300); }
+  const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim(); if (ip) o.ip = ip.slice(0, 60);
+  const ua = req.headers.get("user-agent") || ""; if (ua) o.ua = ua.slice(0, 400);
+  return o;
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false }, 405);
@@ -299,7 +340,7 @@ Deno.serve(async (req) => {
     const maxS = Math.min(500, Math.round((total - 1) * 100)); // เหลือจ่ายอย่างน้อย 1 บาท
     for (let i = 0; i < 200 && maxS >= 1; i++) { const c = Math.round((total - (1 + Math.floor(Math.random() * maxS)) / 100) * 100) / 100; if (!taken.has(c.toFixed(2))) { amount = c; break; } }
     const code = "MD-" + Array.from(crypto.getRandomValues(new Uint8Array(6))).map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
-    const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, subtotal, coupon, discount, total, amount, ref: String(b.ref || "").slice(0, 40) || null }).select("code,secret,amount,total,subtotal,coupon,discount,items,created_at").single();
+    const { data: o, error } = await db.from("orders").insert({ code, email, name: String(b.name || "").trim().slice(0, 80) || null, items, subtotal, coupon, discount, total, amount, ref: String(b.ref || "").slice(0, 40) || null, phone: normPhone(b.phone) || null, track: trackOf(b.track, req) }).select("code,secret,amount,total,subtotal,coupon,discount,items,created_at").single();
     if (error) return json({ ok: false, error: "db" }, 500);
     // อีเมลลิงก์คำสั่งซื้อ: ลูกค้าเผลอปิดหน้า กลับมาโอน/แนบสลิปได้ (พลาดไม่เป็นไร)
     try { const link = `${SITE}/#/order/${o.code}?k=${o.secret}`; await mail(email, `คำสั่งซื้อ ${o.code} · ยอดโอน ${baht(o.amount)}`, `<p>ได้รับคำสั่งซื้อ <b>${o.code}</b> แล้ว</p><ul>${(o.items as any[]).map((i) => `<li>${esc(i.title)}</li>`).join("")}</ul><p>ยอดที่ต้องโอน <b>${baht(o.amount)}</b> (โอนให้ตรงทุกสตางค์)</p><p><a href="${link}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">เปิดหน้าคำสั่งซื้อ · สแกน QR / แนบสลิป</a></p><p style="color:#64748b;font-size:13px">เก็บอีเมลนี้ไว้ ถ้าเผลอปิดหน้าเว็บ กดลิงก์ด้านบนเพื่อกลับไปแนบสลิปหรือดาวน์โหลดได้เสมอ · ชำระแล้วระบบจะส่งลิงก์ดาวน์โหลดให้อีกฉบับ</p>`); } catch (_) {}
@@ -527,6 +568,7 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
   if (a === "resend") { if (o.status !== "paid") return json({ ok: false, error: "not_paid" }, 400); await db.from("orders").update({ status: "review" }).eq("id", o.id); await markPaid({ ...o }, o.note || "ส่งอีเมลซ้ำ", o.slip_ref, undefined, false); return json({ ok: true }); }
+  if (a === "capi_send") return json({ ok: true, capi: await sendCapi(o.code) });
   if (a === "slip_url") { if (!o.slip_path) return json({ ok: false, error: "no_slip" }, 404); const s = await db.storage.from("slips").createSignedUrl(o.slip_path, 600); return json({ ok: true, url: s.data?.signedUrl }); }
   return json({ ok: false, error: "action" }, 400);
 });
