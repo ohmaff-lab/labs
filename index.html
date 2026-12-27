@@ -6,6 +6,10 @@
 <script>/* เปิดจากแชท LINE: เบราว์เซอร์ในแอป LINE ดาวน์โหลดไฟล์/รูป QR ไม่ได้ → ให้ LINE เปิดหน้านี้ในเบราว์เซอร์ของเครื่อง (Chrome/Safari) */
 (function(){try{var u=navigator.userAgent||'',h=location.href;if(/\bLine\//i.test(u)&&!/[?&]openExternalBrowser=1/.test(h)){var i=h.indexOf('#'),b=i<0?h:h.slice(0,i),f=i<0?'':h.slice(i);location.replace(b+(b.indexOf('?')<0?'?':'&')+'openExternalBrowser=1'+f)}}catch(e){}})();
 </script>
+<script>/* Meta Pixel: วัดผลโฆษณา Facebook (PageView / ViewContent / InitiateCheckout / Purchase) — ไม่ส่งอีเมลหรือชื่อ */
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+if(location.protocol==='https:'){fbq('init','1454413588154254');fbq('track','PageView');}
+</script>
 <title>ManiDigitalTH · สื่อการสอนครบทุกวิชา ป.1–ม.6</title>
 <meta name="description" content="ใบงาน ข้อสอบออนไลน์ และแล็บจำลองภาษาไทย ครบทุกกลุ่มสาระ ป.1–ม.6 ตรงตัวชี้วัด พร้อมเฉลย มีของฟรีให้ดาวน์โหลด">
 <meta property="og:title" content="ManiDigitalTH · สื่อการสอนครบทุกวิชา ป.1–ม.6">
@@ -342,6 +346,8 @@ let cart=LS.get('mdth-cart',[]);
 
 const CFG=window.MDTH||{}; const SB=(CFG.url&&CFG.anon&&window.supabase)?supabase.createClient(CFG.url,CFG.anon,{auth:{persistSession:false}}):null;
 const REF=(()=>{try{const r=new URLSearchParams(location.search).get('ref');if(r)sessionStorage.setItem('mdth-ref',r.slice(0,40));return sessionStorage.getItem('mdth-ref')||'';}catch(_){return ''}})();
+function fbx(ev,data,id){ try{ if(location.protocol!=='https:'||!window.fbq)return; id?fbq('track',ev,data||{},{eventID:id}):fbq('track',ev,data||{}); }catch(_){} }
+let FBLAST=location.hash;
 function track(ev,id){ if(location.protocol!=='https:')return;
   if(SB){ SB.rpc('track',{p_ev:ev,p_item:id||null,p_ref:REF||null}).then(()=>{},()=>{}); return; }
   if(!/^https:\/\/script\.google\.com\//.test(FORM))return; try{navigator.sendBeacon(FORM,new URLSearchParams({ev,sim:id||''}));}catch(_){} }
@@ -394,6 +400,7 @@ function myOrderChip(){ let el=document.getElementById('myord'); const p=parse()
   if(!el){ el=document.createElement('a'); el.id='myord'; el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:60;background:#1e293b;color:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px #0004'; document.body.appendChild(el); }
   el.href='#/order/'+o.code+'?k='+encodeURIComponent(o.k); el.textContent='🧾 คำสั่งซื้อของฉัน '+o.code; }
 function route(){ try{ setTimeout(myOrderChip,0); }catch(_){}
+  if(location.hash!==FBLAST){FBLAST=location.hash;fbx('PageView');}
   const {path,q}=parse(); const v=$('view');
   document.querySelectorAll('#subnav a').forEach(a=>a.classList.toggle('on',path==='browse'&&a.dataset.s===(q.subject||'')&&!!q.subject));
   if(path.startsWith('p/')) product(decodeURIComponent(path.slice(2)));
@@ -504,6 +511,7 @@ function product(id){
   const x=D.items.find(i=>i.id===id); if(!x){$('view').innerHTML='<div class="in"><div class="empty" style="margin:40px 0"><b>ไม่พบสินค้านี้</b><a class="btn" href="#">กลับหน้าแรก</a></div></div>';return;}
   const s=subj(x.subject), t=typ(x.type);
   document.title=x.title+' · ManiDigitalTH';
+  fbx('ViewContent',{content_ids:[x.id],content_type:'product',content_name:x.title,value:priced(x)?x.price:0,currency:'THB'});
   let buy='';
   if(x.plan){ // ฉบับเต็มในห้องเรียนออนไลน์ (สมาชิกรายปี) — ทดลองเล่นฟรีบางหัวข้อ
     buy=`<div class="pr">${baht(x.price)} <small style="font-size:15px;color:var(--muted);font-weight:500">/ ปี · ปลดล็อกทุกบท ม.3</small></div>
@@ -537,7 +545,7 @@ function product(id){
 }
 function page(t,html){ document.title=t+' · ManiDigitalTH'; $('view').innerHTML=`<div class="in" style="max-width:760px"><div class="crumbs"><a href="#">หน้าแรก</a> › ${esc(t)}</div><h1>${esc(t)}</h1>${html}</div>`; }
 const HELP=`<h3>แล็บจำลอง (ซิม)</h3><p>กด “▶ เล่น” เพื่อใช้บนเว็บทันที หรือ “⬇ ดาวน์โหลด” เก็บไฟล์ไว้ในเครื่อง เปิดด้วย Chrome หรือ Edge ได้แม้ไม่มีอินเทอร์เน็ต แต่ละซิมมีตัวอย่างพร้อมใช้ในเมนู “📂 ตัวอย่าง…” · 🖨 พิมพ์ ออกใบบันทึกผล · 💾 บันทึก เก็บงานไว้เปิดต่อ</p><h3>ใบงาน และ ข้อสอบออนไลน์</h3><p>กำลังทยอยเพิ่มทุกวิชา ใบงานพิมพ์ได้พร้อมเฉลย ข้อสอบออนไลน์ทำได้บนมือถือและตรวจคะแนนอัตโนมัติ</p>`;
-const PRIV=`<p>เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น ตัวซิมไม่เก็บข้อมูลส่วนตัว</p><p>เมื่อคุณกรอกอีเมลเพื่อรับไฟล์ เราเก็บชื่อ (ถ้ากรอก) อีเมล และรายการที่ดาวน์โหลด เพื่อส่งไฟล์ และส่งข่าวสารเฉพาะเมื่อคุณติ๊กยินยอม ยกเลิกรับข่าวได้ทุกเมื่อจากลิงก์ในอีเมล เราไม่ขายหรือส่งต่อข้อมูลให้ผู้อื่น</p>`;
+const PRIV=`<p>เว็บนับจำนวนผู้เข้าชมและผู้เล่นแบบไม่ระบุตัวตนเท่านั้น ตัวซิมไม่เก็บข้อมูลส่วนตัว</p><p>เมื่อคุณกรอกอีเมลเพื่อรับไฟล์ เราเก็บชื่อ (ถ้ากรอก) อีเมล และรายการที่ดาวน์โหลด เพื่อส่งไฟล์ และส่งข่าวสารเฉพาะเมื่อคุณติ๊กยินยอม ยกเลิกรับข่าวได้ทุกเมื่อจากลิงก์ในอีเมล เราไม่ขายหรือส่งต่อข้อมูลให้ผู้อื่น</p><p>เว็บใช้ Meta Pixel (คุกกี้ของ Facebook) เพื่อวัดผลโฆษณา เช่น จำนวนคนที่เปิดหน้าสินค้าและสั่งซื้อจากโฆษณา โดยส่งเฉพาะรหัสสินค้าและยอดเงิน ไม่ส่งอีเมลหรือชื่อของคุณ · ปิดการติดตามได้จากการตั้งค่าโฆษณาใน Facebook หรือบล็อกคุกกี้บุคคลที่สามในเบราว์เซอร์</p>`;
 
 /* cart */
 function drawCart(){
@@ -601,6 +609,7 @@ function checkout(){
     $('cgo').disabled=true;$('cgo').textContent='กำลังสร้างคำสั่งซื้อ…';LS.set('mdth-lead',{e:em,n:$('cn').value.trim()});
     const r=await shopApi({action:'create_order',email:em,name:$('cn').value.trim(),items:items.map(x=>x.id),coupon:CP?CP.code:'',website:$('cw').value,ref:REF});
     if(!r.ok){$('cgo').disabled=false;$('cgo').textContent='สร้าง QR พร้อมเพย์สำหรับชำระเงิน';$('cerr').textContent=r.error==='coupon'?('คูปอง: '+(r.message||'ใช้ไม่ได้')):r.error==='payment_not_ready'?'ระบบชำระเงินยังไม่เปิด ลองใหม่ภายหลังครับ':'สร้างคำสั่งซื้อไม่สำเร็จ ลองอีกครั้ง';return;}
+    fbx('InitiateCheckout',{content_ids:items.map(x=>x.id),content_type:'product',num_items:items.length,value:Number(r.order.total)||0,currency:'THB'},'ic-'+r.order.code);
     const o=r.order; const mine=LS.get('mdth-orders',[]); mine.unshift({code:o.code,k:o.secret,at:Date.now()}); LS.set('mdth-orders',mine.slice(0,20));
     cart=[];LS.set('mdth-cart',cart);drawCart(); track('cart',o.code); go('order/'+o.code,{k:o.secret}); };
 }
@@ -672,6 +681,7 @@ async function orderPage(code,k){
     ${lineGuide(lineOa,lineMsg,o.line_linked,st==='paid'?(o.member&&o.files===false?'ส่งลิงก์ห้องเรียนเข้า LINE':'ส่งลิงก์ดาวน์โหลดเข้า LINE'):'รับลิงก์ทาง LINE')}</div>`;
   const list=o.items.map(i=>`<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.title)}</span><span>${baht(i.price)}</span></div>`).join('');
   let body='';
+  if(st==='paid'&&Number(o.total)>0&&!LS.get('mdth-fbp-'+o.code,0)){LS.set('mdth-fbp-'+o.code,1);fbx('Purchase',{content_ids:(o.items||[]).map(i=>i.id).filter(Boolean),content_type:'product',num_items:(o.items||[]).length,value:Number(o.amount||o.total)||0,currency:'THB'},'pur-'+o.code);}
   if(st==='paid') body=`<div class="pbuy" style="text-align:center"><div style="font-size:42px">✅</div><h2 style="margin:0">${Number(o.total)===0?'แลกโค้ดสำเร็จ':'ชำระเงินเรียบร้อย'}</h2>
     ${o.member?`<p class="note">เปิดสิทธิ์สมาชิกให้อีเมลที่ใช้สั่งซื้อแล้ว · เข้าห้องเรียนด้วยอีเมลนี้ ระบบจะส่งรหัสเข้าสู่ระบบไปที่อีเมล</p><a class="btn pri" href="/learn/#login">🎓 เข้าห้องเรียนของฉัน</a>`:''}
     ${o.files!==false?`<p class="note">ส่งลิงก์ดาวน์โหลดไปที่อีเมลแล้ว หรือดาวน์โหลดได้เลยตอนนี้</p><a class="btn ${o.member?'':'pri'}" href="#/dl/${esc(o.dl_token)}">⬇ ไปหน้าดาวน์โหลด</a>`:''}</div>`;
