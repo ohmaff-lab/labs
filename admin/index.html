@@ -135,7 +135,7 @@ tr.sub td{font-size:13px;background:#fafbfc}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#ads" data-t="ads" title="ผลโฆษณา Meta + คำแนะนำ (อ่านอย่างเดียว)">📊 โฆษณา</a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#chat" data-t="chat" title="บอทตอบลูกค้า LINE / Messenger + ส่งต่อทีมงาน">💬 แชท</a><a href="#ads" data-t="ads" title="ผลโฆษณา Meta + คำแนะนำ (อ่านอย่างเดียว)">📊 โฆษณา</a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -177,7 +177,7 @@ async function start(){
   route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
 async function savePw(id,pw){ try{ if(window.PasswordCredential&&navigator.credentials) await navigator.credentials.store(new PasswordCredential({id,password:pw,name:id})); }catch(e){} }
-function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='fb')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
+function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='fb')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders');if(t==='chat')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card"><form id="lf" method="post" action="#" autocomplete="on">
     <label for="em"><b>อีเมล</b></label><input type="email" id="em" name="email" autocomplete="username" placeholder="you@example.com" required>
@@ -214,7 +214,7 @@ function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab,ads:adsTab}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab,ads:adsTab,chat:chatTab}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -394,6 +394,51 @@ async function adsTab(){
   if(left!=null&&dailyB&&left/dailyB<7)AL.push(['bad',`ยอดเงินเหลือ ${baht(left)} พออีกราว ${Math.max(0,Math.floor(left/dailyB))} วัน — ควรเติมเงิน`]);
   const noUtm=OR.filter(o=>o.day>=d1&&o.day<=d2&&o.paidAd&&!adNames.has(o.ad)).length;if(noUtm&&!S.adsC)AL.push(['hidden',`มี ${noUtm} ออเดอร์มาจากโฆษณาแต่ไม่รู้ว่าคลิปไหน (นับรวมในการ์ดแล้ว)`]);
   $('adAlerts').innerHTML=AL.length?`<div class="card" style="margin-bottom:14px;padding:12px 16px">${AL.map(([c,t])=>`<div style="margin:4px 0"><span class="pill ${c}">${c==='bad'?'ด่วน':c==='draft'?'ควรดู':'ข้อมูล'}</span> ${esc(t)}</div>`).join('')}</div>`:(R.length?'<div class="card" style="margin-bottom:14px;padding:10px 16px"><span class="pill published">ปกติ</span> ไม่มีอะไรผิดปกติ</div>':'');
+}
+
+/* ---------- 💬 แชท (บอทตอบลูกค้า LINE / Messenger + ส่งต่อทีมงาน) ---------- */
+async function chatFn(action,extra){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...(extra||{})})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
+async function chatTab(){
+  clearInterval(S.chatT);
+  $('app').innerHTML=`<h1>💬 แชทลูกค้า <small class="muted" style="font-size:14px;font-weight:400">บอทตอบจากคู่มือร้าน · ไม่แน่ใจ/ลูกค้าขอ → ส่งต่อทีมงาน + แจ้งเตือน LINE ผู้ดูแล</small></h1>
+   <div class="bar"><span id="chSt" class="muted" style="font-size:13px">กำลังตรวจสถานะ…</span><button class="btn right" id="chRef">🔄 รีเฟรช</button></div>
+   <div class="grid2" style="grid-template-columns:1fr 2fr"><div class="card" style="padding:10px"><h2 style="margin:4px 6px 10px">บทสนทนา</h2><div id="chList" class="scroll" style="max-height:560px;overflow-y:auto"></div></div>
+     <div class="card" id="chView"><p class="muted">เลือกบทสนทนาทางซ้าย</p></div></div>
+   <div class="grid2" style="margin-top:14px"><details class="card" id="chCfgBox"><summary><b>ตั้งค่าบอท + คู่มือร้าน</b></summary><form class="form" id="chCfg" style="margin-top:12px"></form></details>
+     <div class="card"><h2>ทดลองถามบอท</h2><div id="chTest" style="min-height:80px;max-height:300px;overflow-y:auto;font-size:14px"></div>
+       <form id="chTF" style="display:flex;gap:8px;margin-top:8px"><input id="chTI" placeholder="พิมพ์เหมือนลูกค้า เช่น ชุด ม.4 มีกี่ข้อ" style="flex:1"><button class="btn dark">ส่ง</button><button class="btn" type="button" id="chTR">ล้าง</button></form></div></div>`;
+  const {data:c}=await sb.from('chat_config').select('*').eq('id',1).maybeSingle();const K=c||{};
+  $('chCfg').innerHTML=`<label style="grid-column:1/-1"><input type="checkbox" name="enabled" ${K.enabled!==false?'checked':''}> เปิดบอทตอบอัตโนมัติ</label>
+    <label><input type="checkbox" name="line_on" ${K.line_on!==false?'checked':''}> ตอบใน LINE</label><label><input type="checkbox" name="fb_on" ${K.fb_on!==false?'checked':''}> ตอบใน Messenger</label>
+    <label>เวลาทำการทีมงาน<input name="hours" value="${esc(K.hours||'09:00–21:00')}"></label><label>หลังส่งต่อ บอทเงียบ (ชั่วโมง)<input name="human_hours" type="number" min="1" max="72" value="${K.human_hours||12}"></label>
+    <label>คำตอบ AI สูงสุดต่อวัน<input name="daily_limit" type="number" min="10" max="5000" value="${K.daily_limit||300}"></label><label>โมเดล<input name="model" value="${esc(K.model||'gemini-2.5-flash')}"></label>
+    <label style="grid-column:1/-1">คู่มือร้าน (บอทตอบจากข้อความนี้ + รายการสินค้าที่เผยแพร่อัตโนมัติ)<textarea name="kb" rows="16" style="font-size:13px">${esc(K.kb||'')}</textarea></label>
+    <div style="grid-column:1/-1"><button class="btn dark">บันทึก</button></div>`;
+  $('chCfg').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const v={enabled:!!f.get('enabled'),line_on:!!f.get('line_on'),fb_on:!!f.get('fb_on'),hours:f.get('hours'),human_hours:+f.get('human_hours')||12,daily_limit:+f.get('daily_limit')||300,model:(f.get('model')||'').trim()||'gemini-2.5-flash',kb:f.get('kb'),updated_at:new Date().toISOString()};
+    const {error}=await sb.from('chat_config').update(v).eq('id',1);toast(error?'บันทึกไม่สำเร็จ: '+error.message:'บันทึกแล้ว ✓');};
+  chatFn('ping').then(r=>{if(!$('chSt'))return;$('chSt').innerHTML=r.ok?[`Gemini ${r.gemini?'✅':'❌'}`,`LINE ${r.line?'✅':'❌'}`,`Messenger ${r.fbPage&&r.appSecret?'✅':r.fbPage?'⚠ รอ FB_APP_SECRET':'❌'}`,K.enabled===false?'<b style="color:var(--red)">บอทปิดอยู่</b>':'บอทเปิดอยู่'].join(' · '):'ยังเรียกฟังก์ชัน chat ไม่ได้';});
+  // ทดลอง
+  const tAdd=(who,t,x)=>{const d=document.createElement('div');d.style.cssText='margin:6px 0;padding:8px 10px;border-radius:10px;white-space:pre-wrap;'+(who==='u'?'background:var(--soft);margin-left:20%':'background:#eef5ff;margin-right:20%');d.textContent=t+(x?`\n— ${x}`:'');$('chTest').appendChild(d);$('chTest').scrollTop=1e6;};
+  $('chTF').onsubmit=async e=>{e.preventDefault();const t=$('chTI').value.trim();if(!t)return;$('chTI').value='';tAdd('u',t);const r=await chatFn('test',{text:t});tAdd('b',r.reply||(r.ok?'(ไม่ตอบ: ทีมงานดูแลอยู่ — กด "ล้าง")':'ผิดพลาด: '+(r.error||'')),r.handoff?'ส่งต่อทีมงาน: '+r.handoff:'');};
+  $('chTR').onclick=async()=>{await chatFn('test',{text:'สวัสดีครับ',reset:1});$('chTest').innerHTML='';toast('ล้างบทสนทนาทดลองแล้ว');};
+  // รายการ
+  const draw=async()=>{const {data:th}=await sb.from('chat_threads').select('*').neq('channel','test').order('last_at',{ascending:false}).limit(200);const T=th||[];
+    $('chList').innerHTML=T.length?T.map(t=>`<a href="#chat" data-th="${esc(t.id)}" style="display:block;padding:8px;border-radius:10px;text-decoration:none;color:inherit;${S.chatSel===t.id?'background:var(--soft)':''}"><b>${t.channel==='line'?'🟢 LINE':'🔵 Messenger'} · ${esc(t.name||t.uid.slice(-6))}</b> ${t.mode==='human'?'<span class="pill draft">ทีมงาน</span>':'<span class="pill published">บอท</span>'} ${t.unread?`<span class="pill bad">${t.unread}</span>`:''}<br><small class="muted">${esc((t.last_text||'').slice(0,60))} · ${new Date(t.last_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></a>`).join(''):'<p class="muted" style="padding:8px">ยังไม่มีลูกค้าทักมา</p>';
+    $('chList').querySelectorAll('[data-th]').forEach(a=>a.onclick=e=>{e.preventDefault();S.chatSel=a.dataset.th;view();draw();});};
+  const view=async()=>{const id=S.chatSel;if(!id)return;const [{data:t},{data:ms}]=await Promise.all([sb.from('chat_threads').select('*').eq('id',id).maybeSingle(),sb.from('chat_messages').select('*').eq('thread_id',id).order('created_at').limit(300)]);if(!t)return;
+    if(t.unread)await sb.from('chat_threads').update({unread:0}).eq('id',id);
+    const lab={user:'ลูกค้า',bot:'🤖 บอท',admin:'👤 ทีมงาน',system:'ระบบ'};
+    $('chView').innerHTML=`<div class="bar"><h2 style="margin:0">${t.channel==='line'?'LINE':'Messenger'} · ${esc(t.name||t.uid)}</h2>${t.mode==='human'?`<span class="pill draft">ทีมงานดูแล ถึง ${t.human_until?new Date(t.human_until).toLocaleString('th-TH',{timeStyle:'short',dateStyle:'short'}):'—'}</span>`:'<span class="pill published">บอทตอบ</span>'}
+      <span class="right"></span><button class="btn" id="chM">${t.mode==='human'?'🤖 ให้บอทตอบต่อ':'👤 ทีมงานรับเอง'}</button></div>${t.handoff_reason?`<p class="muted" style="font-size:13px">ส่งต่อเพราะ: ${esc(t.handoff_reason)}</p>`:''}
+      <div id="chMs" style="max-height:420px;overflow-y:auto;font-size:14px">${(ms||[]).map(m=>`<div style="margin:6px 0;padding:8px 10px;border-radius:10px;white-space:pre-wrap;${m.role==='user'?'background:var(--soft);margin-right:20%':'background:#eef5ff;margin-left:20%'}"><small class="muted">${lab[m.role]||m.role} · ${new Date(m.created_at).toLocaleString('th-TH',{timeStyle:'short',dateStyle:'short'})}${m.meta?.handoff?' · ส่งต่อทีมงาน':''}</small><br>${esc(m.text)}</div>`).join('')}</div>
+      <form id="chSF" style="display:flex;gap:8px;margin-top:10px"><textarea id="chSI" rows="2" placeholder="พิมพ์ตอบลูกค้า (บอทจะเงียบ 12 ชม. หลังทีมงานตอบ)" style="flex:1"></textarea><button class="btn dark">ส่ง</button></form>
+      <p class="muted" style="font-size:12.5px">${t.channel==='line'?'ตอบจากที่นี่ใช้โควตาข้อความ LINE (ฟรี 300/เดือน) · ตอบในแอป LINE OA ไม่ใช้โควตา':'Messenger ตอบได้ภายใน 24 ชม. หลังลูกค้าทักล่าสุด · ตอบใน Meta Business Suite ก็ได้ (บอทจะเงียบเอง)'}</p>`;
+    $('chMs').scrollTop=1e6;
+    $('chM').onclick=async()=>{await chatFn('mode',{thread:id,mode:t.mode==='human'?'bot':'human'});view();draw();};
+    $('chSF').onsubmit=async e=>{e.preventDefault();const x=$('chSI').value.trim();if(!x)return;const r=await chatFn('send',{thread:id,text:x});toast(r.ok?'ส่งแล้ว ✓':'ส่งไม่สำเร็จ: '+(r.error||''));if(r.ok){$('chSI').value='';view();draw();}};};
+  $('chRef').onclick=()=>{draw();view();};
+  draw();view();
+  S.chatT=setInterval(()=>{if(S.tab!=='chat')return clearInterval(S.chatT);draw();},20000);
 }
 
 /* ---------- สินค้า ---------- */

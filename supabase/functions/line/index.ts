@@ -1,6 +1,7 @@
 // ManiDigitalTH — LINE OA (Supabase Edge Function "line") · ปิด Verify JWT
 // 1) Webhook จาก LINE Messaging API (มี X-Line-Signature): ลูกค้าส่ง "รับลิงก์ MD-XXXXXX #xxxxxxxx" → ผูก LINE กับคำสั่งซื้อ แล้วตอบสถานะ/ลิงก์
 //    ผู้ดูแลส่ง "admin 123456" → รับแจ้งเตือนออร์เดอร์/สลิป · ข้อความตอบกลับ (Reply API) ไม่นับโควตาข้อความของ OA
+// ข้อความทั่วไปของลูกค้า → ส่งต่อให้ฟังก์ชัน chat (บอท AI) ตอบ แล้ว reply กลับ (ไม่นับโควตา)
 // 2) หลังบ้าน (Bearer ของผู้ดูแล): status · admin_code · admin_clear · test
 // Secrets: LINE_CHANNEL_SECRET, LINE_CHANNEL_ACCESS_TOKEN (ผู้ใช้ใส่เองใน Supabase → Edge Functions → Secrets)
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -106,10 +107,18 @@ async function onEvent(ev: any, cfg: Record<string, string>) {
     await reply(ev.replyToken, [await orderText(o)]);
     return;
   }
+  // ข้อความอื่น (รวมเลขคำสั่งซื้อที่ไม่มีรหัสยืนยัน): ส่งให้บอทตอบ (ฟังก์ชัน chat) · ผู้ดูแลที่เชื่อม LINE ไว้ไม่ถูกบอทตอบ
+  const { data: isAdm } = await db.from("line_admins").select("uid").eq("uid", uid).maybeSingle();
+  if (isAdm) return;
+  try {
+    const r = await fetch(URL_ + "/functions/v1/chat", { method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + KEY }, body: JSON.stringify({ action: "answer", channel: "line", uid, text }) });
+    const j = await r.json().catch(() => ({}));
+    if (j?.reply) { await reply(ev.replyToken, [j.reply]); return; }
+    if (j?.ok) return; // ทีมงานดูแลอยู่ / ปิดบอท → ไม่ตอบ
+  } catch (_) { /* บอทขัดข้อง → ใช้ข้อความเดิม */ }
   if (/\bMD-[A-Z2-9]{6}\b/i.test(text)) {
     await reply(ev.replyToken, ["เพื่อความปลอดภัย กรุณากดปุ่ม \"รับลิงก์ทาง LINE\" ในหน้าคำสั่งซื้อบนเว็บ (ระบบจะใส่รหัสยืนยันให้) แล้วกดส่งครับ"]);
   }
-  // ข้อความอื่น: ไม่ตอบอัตโนมัติ ให้ทีมงานตอบเองใน LINE OA Manager
 }
 
 Deno.serve(async (req) => {
