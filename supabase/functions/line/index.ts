@@ -115,9 +115,15 @@ async function onEvent(ev: any, cfg: Record<string, string>) {
     const j = await r.json().catch(() => ({}));
     if (j?.reply) {
       const q: string[] = Array.isArray(j.quick) ? j.quick.slice(0, 13) : [];
-      const msg: any = { type: "text", text: String(j.reply).slice(0, 4900) };
-      if (q.length) msg.quickReply = { items: q.map((t) => ({ type: "action", action: { type: "message", label: String(t).slice(0, 20), text: String(t).slice(0, 300) } })) };
-      await line("/v2/bot/message/reply", { replyToken: ev.replyToken, messages: [msg] }); return;
+      const msgs: any[] = [{ type: "text", text: String(j.reply).slice(0, 4900) }]; // ข้อความปกติ (ลิงก์กดได้)
+      if (q.length) { // การ์ด Flex ปุ่มสี ให้ลูกค้าแตะแทนพิมพ์
+        const COL = ["#1d4ed8", "#ea580c", "#16a34a", "#7c3aed", "#0891b2", "#db2777"];
+        const btn = q.slice(0, 6).map((t, i) => ({ type: "button", style: "primary", height: "sm", color: /แอดมิน/.test(t) ? "#64748b" : COL[i % COL.length], action: { type: "message", label: String(t).slice(0, 40), text: String(t).slice(0, 300) } }));
+        msgs.push({ type: "flex", altText: "เลือกได้เลยครับ: " + q.join(" / ").slice(0, 300), contents: { type: "bubble", size: "kilo", body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "12px", contents: [{ type: "text", text: "แตะเลือกได้เลยครับ 👇", size: "sm", color: "#64748b" }, ...btn] } } });
+      }
+      const rr = await line("/v2/bot/message/reply", { replyToken: ev.replyToken, messages: msgs });
+      if (!rr.ok && msgs.length > 1) await line("/v2/bot/message/reply", { replyToken: ev.replyToken, messages: [msgs[0]] }); // การ์ดมีปัญหา → ส่งข้อความอย่างเดียว
+      return;
     }
     if (j?.ok) return; // ทีมงานดูแลอยู่ / ปิดบอท → ไม่ตอบ
   } catch (_) { /* บอทขัดข้อง → ใช้ข้อความเดิม */ }
