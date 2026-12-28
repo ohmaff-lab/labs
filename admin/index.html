@@ -56,6 +56,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .pill.published{background:var(--green-soft);color:var(--green-ink)}
 .pill.draft{background:#fff4d6;color:#6b4b00}
 .pill.hidden{background:var(--soft);color:var(--muted)}
+.pill.bad{background:#fde8e6;color:#8a1f12}
+tr.sub td{font-size:13px;background:#fafbfc}
 .bar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .bar input[type=search],.bar select{border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:#fff}
 .bar input[type=search]{flex:1;min-width:180px;max-width:360px}
@@ -133,7 +135,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#ads" data-t="ads" title="ผลโฆษณา Meta + คำแนะนำ (อ่านอย่างเดียว)">📊 โฆษณา</a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -212,7 +214,7 @@ function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab,ads:adsTab}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -264,6 +266,134 @@ function liveDraw(){
   $('liveN').textContent=n;
   const name=id=>(S.items.find(x=>x.id===id)||{}).title||id;
   $('liveBy').innerHTML=n?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([s,c])=>`<span>${esc(name(s))} · ${c}</span>`).join(''):'<span>ยังไม่มีคนเล่น</span>';
+}
+
+/* ---------- 📊 โฆษณา (Meta Ads) — อ่านอย่างเดียว ระบบเสนอ ผู้ดูแลกดเองใน Ads Manager ---------- */
+const bkk=d=>new Date(d).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+const dAdd=(ymd,n)=>{const d=new Date(ymd+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const baht=n=>'฿'+Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:0});
+const pct=(a,b)=>b?(a/b*100).toFixed(2)+'%':'—';
+const ST_TH={ACTIVE:['ใช้งานอยู่','published'],PAUSED:['หยุดชั่วคราว','hidden'],CAMPAIGN_PAUSED:['แคมเปญหยุด','hidden'],ADSET_PAUSED:['ชุดหยุด','hidden'],IN_PROCESS:['กำลังประมวลผล','draft'],PENDING_REVIEW:['รอตรวจสอบ','draft'],DISAPPROVED:['ไม่อนุมัติ','bad'],WITH_ISSUES:['มีปัญหา','bad'],PREAPPROVED:['ผ่านเบื้องต้น','draft'],ARCHIVED:['เก็บถาวร','hidden'],DELETED:['ลบแล้ว','hidden']};
+const stPill=(s,start)=>{if(s==='ACTIVE'&&start&&new Date(start)>new Date())return '<span class="pill draft">กำหนดเวลาแล้ว</span>';const [t,c]=ST_TH[s]||[s||'—','hidden'];return `<span class="pill ${c}">${esc(t)}</span>`;};
+async function adsFn(action){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/ads',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
+async function adsTab(){
+  S.adsP=S.adsP||'7'; S.adsC=S.adsC??'';
+  $('app').innerHTML=`<h1>📊 โฆษณา <small class="muted" style="font-size:14px;font-weight:400">Meta · อ่านอย่างเดียว · ระบบเสนอ คุณกดเองใน Ads Manager</small></h1>
+   <div class="bar"><div class="seg" id="adP"><button data-p="1">เมื่อวาน</button><button data-p="7">7 วัน</button><button data-p="30">30 วัน</button></div>
+     <select id="adC" style="max-width:320px"></select><span class="right muted" id="adSync" style="font-size:13px"></span></div>
+   <div id="adAlerts"></div><div class="kpis" id="adK"></div>
+   <div class="card" style="margin-bottom:14px"><div class="bar"><h2 style="margin:0">แนวโน้มรายวัน (30 วัน)</h2><div class="legend right" style="margin:0"><span><i style="background:#93c5fd"></i>ใช้จ่าย</span><span><i style="background:var(--c2)"></i>ออเดอร์จริงจากโฆษณา</span><span><i style="background:var(--c3)"></i>ต้นทุน/ออเดอร์</span></div></div>
+     <svg class="chart" id="adChart" viewBox="0 0 600 220" preserveAspectRatio="none"></svg></div>
+   <div class="card" style="margin-bottom:14px"><h2>ชุดโฆษณา · คำแนะนำ</h2><div class="scroll"><table id="adT"></table></div>
+     <p class="muted" style="font-size:12.5px;margin:8px 0 0">กติกา: วิ่งไม่ถึง 7 วัน = ยังไม่แตะ · ต้นทุน/ออเดอร์จริง ≤ เป้า → เพิ่มงบ 20% · ≤ เป้า×1.5 → คงไว้ · ≤ เป้า×2 → ปิดคลิปแย่สุด · เกินกว่านั้น → ลด/ย้ายงบ · คลิกชื่อชุดเพื่อดูรายคลิป · *ความถี่เป็นค่าประมาณ (อิมเพรสชัน ÷ การเข้าถึงรายวันรวมกัน)</p></div>
+   <div class="grid2"><div class="card"><h2>อันดับคลิป</h2><div class="scroll"><table id="adL"></table></div></div>
+     <div class="card"><h2>กรวยการขาย</h2><div id="adF"></div></div></div>
+   <details class="card" style="margin-top:14px" id="adCfgBox"><summary><b>ตั้งค่า · เชื่อมบัญชีโฆษณา</b></summary><form class="form" id="adCfg" style="margin-top:12px"></form><p class="muted" id="adTok" style="font-size:13px"></p></details>`;
+  const today=bkk(Date.now()), from30=dAdd(today,-29);
+  const [{data:cfg},{data:rows},{data:objs},{data:ords}]=await Promise.all([
+    sb.from('ads_config').select('*').eq('id',1).maybeSingle(),
+    sb.from('ad_daily').select('*').gte('day',dAdd(today,-89)).order('day').limit(20000),
+    sb.from('ad_objects').select('*').limit(5000),
+    sb.from('orders').select('code,total,paid_at,track,items').eq('status','paid').gte('paid_at',new Date(Date.now()-91*864e5).toISOString()).limit(5000)]);
+  const K=cfg||{}, R=rows||[], O=objs||[], OR=(ords||[]).map(o=>({...o,day:bkk(o.paid_at),ad:(o.track||{}).utm_content||'',paidAd:/facebook|fb|ig|meta/i.test((o.track||{}).utm_source||'')&&/paid|cpc|ads?/i.test((o.track||{}).utm_medium||'')}));
+  const target=Number(K.target_cpa||170);
+  // ---- ตั้งค่า ----
+  $('adCfg').innerHTML=`<label>เลขบัญชีโฆษณา<input name="account" value="${esc(K.account||'')}" placeholder="act_…" autocomplete="off"></label>
+    <label>ยอดเติมเงินล่าสุด (บาท)<input name="topup" type="number" min="0" step="1" value="${K.topup??''}"></label>
+    <label>วันที่เติม<input name="topup_at" type="date" value="${K.topup_at||''}"></label>
+    <label>เป้าต้นทุนต่อออเดอร์ (บาท)<input name="target_cpa" type="number" min="1" step="1" value="${target}"></label>
+    <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" type="submit">บันทึก</button><button class="btn" type="button" id="adNow">🔄 ดึงข้อมูลตอนนี้</button></div>`;
+  $('adCfg').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const v={account:(f.get('account')||'').trim()||null,topup:f.get('topup')?Number(f.get('topup')):null,topup_at:f.get('topup_at')||null,target_cpa:Number(f.get('target_cpa')||170),updated_at:new Date().toISOString()};
+    if(v.account&&!/^(act_)?\d{5,20}$/.test(v.account))return toast('เลขบัญชีโฆษณาไม่ถูกรูปแบบ');const {error}=await sb.from('ads_config').update(v).eq('id',1);toast(error?'บันทึกไม่สำเร็จ: '+error.message:'บันทึกแล้ว ✓');if(!error)adsTab();};
+  $('adNow').onclick=async()=>{$('adNow').disabled=true;$('adNow').textContent='กำลังดึง…';const r=await adsFn('sync_now');toast(r.ok?`ดึงแล้ว ${r.rows} แถว ✓`:'ดึงไม่สำเร็จ: '+(r.error||''));adsTab();};
+  adsFn('ping').then(r=>{if($('adTok'))$('adTok').textContent=r.ok?(r.tokens.length?'Secret ที่พบ: '+r.tokens.join(', ')+(K.token_src?` · ใช้ได้: ${K.token_src}`:''):'ยังไม่มี token — ใส่ Secret ชื่อ META_ADS_TOKEN (สิทธิ์ ads_read) ใน Supabase › Edge Functions › Secrets'):'ยังเรียกฟังก์ชัน ads ไม่ได้ (ยังไม่ deploy?)';});
+  $('adSync').innerHTML=K.synced_at?`อัปเดต ${new Date(K.synced_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}${K.sync_error?' · <span style="color:var(--red)">ผิดพลาด</span>':''}`:'ยังไม่เคยดึงข้อมูล';
+  if(!K.account||!R.length)$('adCfgBox').open=true;
+  // ---- ช่วงเวลา + ตัวกรองแคมเปญ ----
+  const P=S.adsP, d1=P==='1'?dAdd(today,-1):dAdd(today,-(+P-1)), d2=P==='1'?dAdd(today,-1):today, nDays=P==='1'?1:+P;
+  document.querySelectorAll('#adP button').forEach(b=>{b.classList.toggle('on',b.dataset.p===P);b.onclick=()=>{S.adsP=b.dataset.p;adsTab();};});
+  const camps=O.filter(o=>o.level==='campaign'&&(R.some(r=>r.campaign_id===o.id)||['ACTIVE','IN_PROCESS'].includes(o.effective_status)));
+  $('adC').innerHTML=`<option value="">ทุกแคมเปญ</option>`+camps.map(c=>`<option value="${esc(c.id)}" ${S.adsC===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  $('adC').onchange=e=>{S.adsC=e.target.value;adsTab();};
+  const inC=r=>!S.adsC||r.campaign_id===S.adsC;
+  const RP=R.filter(r=>r.day>=d1&&r.day<=d2&&inC(r));
+  const adNames=new Set(R.filter(inC).map(r=>r.ad_name));
+  const ordOf=o=>S.adsC?adNames.has(o.ad):(o.paidAd||adNames.has(o.ad));
+  const OP=OR.filter(o=>o.day>=d1&&o.day<=d2&&ordOf(o));
+  const sum=(a,k)=>a.reduce((s,r)=>s+Number(r[k]||0),0);
+  const spend=sum(RP,'spend'), rev=sum(OP,'total'), nO=OP.length, metaP=sum(RP,'purchases');
+  // ยอดคงเหลือ = เติม − ใช้จ่ายทุกแคมเปญตั้งแต่วันเติม
+  const spentSince=K.topup_at?sum(R.filter(r=>r.day>=K.topup_at),'spend'):null;
+  const left=K.topup!=null&&spentSince!=null?Number(K.topup)-spentSince:null;
+  const actSets=O.filter(o=>o.level==='adset'&&o.effective_status==='ACTIVE'&&(!o.end_time||new Date(o.end_time)>new Date()));
+  const dailyB=actSets.reduce((s,o)=>s+Number(o.daily_budget||0),0);
+  const cpa=nO?spend/nO:null;
+  $('adK').innerHTML=[
+    ['ใช้จ่าย',baht(spend),`${nDays} วัน · อิมเพรสชัน ${fmt(sum(RP,'impressions'))}`],
+    ['ออเดอร์จริงจากโฆษณา',fmt(nO),`Meta นับ ${fmt(metaP)} · ยอดขาย ${baht(rev)}`],
+    ['ต้นทุนต่อออเดอร์',cpa==null?'—':baht(cpa),`เป้า ≤ ${baht(target)}`,cpa==null?'':cpa<=target?'var(--green-ink)':cpa<=target*1.5?'#6b4b00':'var(--red)'],
+    ['ROAS จริง',spend?(rev/spend).toFixed(2)+'×':'—','ยอดขาย ÷ ค่าโฆษณา'],
+    ['ยอดเงินคงเหลือ',left==null?'—':baht(left),left==null?'ใส่ยอดเติมในตั้งค่า':dailyB?`พอ ~${Math.max(0,Math.floor(left/dailyB))} วัน (งบ ${baht(dailyB)}/วัน)`:'ไม่มีชุดที่ใช้งานอยู่']
+  ].map(([l,v,e,c])=>`<div class="kpi"><small>${l}</small><b${c?` style="color:${c}"`:''}>${v}</b><em>${e}</em></div>`).join('');
+  // ---- กราฟ 30 วัน ----
+  const days=[];for(let i=29;i>=0;i--)days.push(dAdd(today,-i));
+  const sp=days.map(d=>sum(R.filter(r=>r.day===d&&inC(r)),'spend')), od=days.map(d=>OR.filter(o=>o.day===d&&ordOf(o)).length);
+  const W=600,H=200,bw=W/days.length,mS=Math.max(50,...sp),mO=Math.max(3,...od),y=(v,m)=>H-v/m*(H-16)+5;
+  let g='';for(let k=0;k<=4;k++){const yy=5+k*(H-10)/4;g+=`<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#eef0f3"/>`;}
+  g+=sp.map((v,i)=>`<rect x="${i*bw+bw*.15}" y="${y(v,mS)}" width="${bw*.7}" height="${Math.max(0,H+5-y(v,mS))}" fill="#93c5fd"><title>${days[i]} ใช้จ่าย ${baht(v)} · ออเดอร์ ${od[i]}</title></rect>`).join('');
+  g+=`<polyline fill="none" stroke="var(--c2)" stroke-width="2.4" vector-effect="non-scaling-stroke" points="${od.map((v,i)=>(i*bw+bw/2)+','+y(v,mO)).join(' ')}"/>`;
+  const cp=days.map((d,i)=>od[i]?sp[i]/od[i]:null),mC=Math.max(target*2,...cp.filter(Boolean));
+  g+=cp.map((v,i)=>v==null?'':`<circle cx="${i*bw+bw/2}" cy="${y(Math.min(v,mC),mC)}" r="3" fill="var(--c3)"><title>${days[i]} ต้นทุน/ออเดอร์ ${baht(v)}</title></circle>`).join('');
+  g+=`<line x1="0" x2="${W}" y1="${y(target,mC)}" y2="${y(target,mC)}" stroke="var(--c3)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" opacity=".6"/>`;
+  g+=`<text x="2" y="14" font-size="11" fill="#8a93a3">${baht(mS)}</text><text x="2" y="218" font-size="11" fill="#8a93a3">${days[0].slice(5)}</text><text x="${W-2}" y="218" font-size="11" fill="#8a93a3" text-anchor="end">${days[29].slice(5)}</text>`;
+  $('adChart').innerHTML=g;
+  // ---- ตารางชุดโฆษณา ----
+  const agg=list=>{const s=sum(list,'spend'),im=sum(list,'impressions'),rc=sum(list,'reach'),lc=sum(list,'link_clicks');return {s,im,lc,v3:sum(list,'video3s'),lpv:sum(list,'lpv'),mp:sum(list,'purchases'),freq:rc?im/rc:null};};
+  const ordFor=names=>OP.filter(o=>names.has(o.ad));
+  const setIds=[...new Set(RP.map(r=>r.adset_id))];
+  O.filter(o=>o.level==='adset'&&inC(o)&&['ACTIVE','IN_PROCESS','PENDING_REVIEW','WITH_ISSUES'].includes(o.effective_status)).forEach(o=>{if(!setIds.includes(o.id))setIds.push(o.id);});
+  const firstDay=id=>{const ds=R.filter(r=>r.adset_id===id&&r.spend>0).map(r=>r.day).sort();return ds[0]||null;};
+  const rec=(id,a,no,ads)=>{const fd=firstDay(id);const age=fd?Math.round((new Date(today)-new Date(fd))/864e5)+1:0;const ob=O.find(o=>o.id===id)||{};
+    if(ob.effective_status&&!['ACTIVE'].includes(ob.effective_status))return ['—','hidden'];
+    if(ob.start_time&&new Date(ob.start_time)>new Date())return ['รอเริ่มวิ่ง','draft'];
+    if(age<7)return [`กำลังเรียนรู้ (วันที่ ${age||1}/7) · ยังไม่แตะ`,'draft'];
+    const c=no?a.s/no:Infinity, b=Number(ob.daily_budget||0);
+    if(c<=target)return [`เพิ่มงบ 20%${b?` → ${baht(Math.round(b*1.2))}/วัน`:''}`,'published'];
+    if(c<=target*1.5)return ['คงไว้ ดูต่อ 3–4 วัน','hidden'];
+    if(c<=target*2){const worst=ads.filter(x=>x.a.s>0).sort((p,q)=>(q.cpa??1e9)-(p.cpa??1e9))[0];return [`ปิดคลิปแย่สุด${worst?': '+worst.name:''}`,'draft'];}
+    return [no?'ลด/ย้ายงบไปชุดที่ดีกว่า':'7 วันยังไม่มีออเดอร์ → ลด/ย้ายงบ','bad'];};
+  const adRows=sid=>{const ids=[...new Set(R.filter(r=>r.adset_id===sid).map(r=>r.ad_id))];return ids.map(id=>{const l=RP.filter(r=>r.ad_id===id);const name=(R.find(r=>r.ad_id===id)||{}).ad_name||id;const a=agg(l);const no=ordFor(new Set([name])).length;const ob=O.find(o=>o.id===id)||{};return {id,name,a,no,cpa:no?a.s/no:null,ob};}).sort((p,q)=>q.a.s-p.a.s);};
+  const head=`<tr><th>ชุด / คลิป</th><th>สถานะ</th><th class="n">งบ/วัน</th><th class="n">ใช้จ่าย</th><th class="n">CTR</th><th class="n">CPM</th><th class="n">ความถี่*</th><th class="n">ออเดอร์จริง</th><th class="n">Meta นับ</th><th class="n">ต้นทุน/ออเดอร์</th><th>คำแนะนำ</th></tr>`;
+  const line=(nm,st,b,a,no,extra,cls)=>`<tr class="${cls||''}">${nm}<td>${st}</td><td class="n">${b?baht(b):''}</td><td class="n">${baht(a.s)}</td><td class="n">${pct(a.lc,a.im)}</td><td class="n">${a.im?baht(a.s/a.im*1000):'—'}</td><td class="n">${a.freq?a.freq.toFixed(2):'—'}</td><td class="n"><b>${fmt(no)}</b></td><td class="n">${fmt(a.mp)}</td><td class="n">${no?baht(a.s/no):'—'}</td><td>${extra}</td></tr>`;
+  S.adsOpen=S.adsOpen||{};
+  $('adT').innerHTML=setIds.length?head+setIds.map(sid=>{const ob=O.find(o=>o.id===sid)||{};const l=RP.filter(r=>r.adset_id===sid);const a=agg(l);const ads=adRows(sid);const no=ordFor(new Set(ads.map(x=>x.name))).length;const [t,c]=rec(sid,a,no,ads);
+      const nm=ob.name||(l[0]||{}).adset_name||sid;
+      return line(`<td><a href="#ads" data-op="${esc(sid)}">${S.adsOpen[sid]?'▾':'▸'} ${esc(nm)}</a></td>`,stPill(ob.effective_status,ob.start_time),ob.daily_budget,a,no,`<span class="pill ${c}">${esc(t)}</span>`)
+        +(S.adsOpen[sid]?ads.map(x=>line(`<td style="padding-left:26px">${esc(x.name)}</td>`,stPill(x.ob.effective_status),null,x.a,x.no,x.a.im?`<span class="muted" style="font-size:12.5px">ดู 3 วิ ${pct(x.a.v3,x.a.im)}</span>`:'','sub')).join(''):'');}).join('')
+    :'<tr><td class="empty">ยังไม่มีข้อมูลในช่วงนี้ — ดึงข้อมูลครั้งแรกจากปุ่มในตั้งค่าด้านล่าง</td></tr>';
+  $('adT').querySelectorAll('[data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();S.adsOpen[a.dataset.op]=!S.adsOpen[a.dataset.op];adsTab();});
+  // ---- อันดับคลิป ----
+  const allAds=[...new Set(RP.map(r=>r.ad_id))].map(id=>{const l=RP.filter(r=>r.ad_id===id);const name=l[0].ad_name;const a=agg(l);const no=ordFor(new Set([name])).length;return {name,set:l[0].adset_name,a,no};}).filter(x=>x.a.s>0);
+  allAds.sort((p,q)=>(q.no-p.no)||((p.no?p.a.s/p.no:1e9)-(q.no?q.a.s/q.no:1e9))||(q.a.lc/q.a.im-p.a.lc/p.a.im));
+  $('adL').innerHTML=allAds.length?`<tr><th>#</th><th>คลิป</th><th class="n">ดู 3 วิ</th><th class="n">CTR</th><th class="n">ออเดอร์</th><th class="n">ต้นทุน/ออเดอร์</th></tr>`+allAds.slice(0,15).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}<br><small class="muted">${esc(x.set||'')}</small></td><td class="n">${pct(x.a.v3,x.a.im)}</td><td class="n">${pct(x.a.lc,x.a.im)}</td><td class="n"><b>${x.no}</b></td><td class="n">${x.no?baht(x.a.s/x.no):'—'}</td></tr>`).join(''):'<tr><td class="empty">ยังไม่มีข้อมูล</td></tr>';
+  // ---- กรวย ----
+  const F=[['คลิกลิงก์',sum(RP,'link_clicks')],['เปิดหน้าเว็บ',sum(RP,'lpv')],['ใส่ตะกร้า (Meta)',sum(RP,'atc')],['เริ่มชำระเงิน (Meta)',sum(RP,'ic')],['จ่ายแล้ว (ออเดอร์จริง)',nO]];const f0=Math.max(1,F[0][1]);
+  $('adF').innerHTML=F.map(([l,v],i)=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${l}</span><span><b>${fmt(v)}</b>${i?` <small class="muted">${pct(v,F[i-1][1])}</small>`:''}</span></div><div style="height:9px;background:var(--soft);border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.max(v?2:0,v/f0*100)}%;background:${i===4?'var(--c2)':'#93c5fd'}"></div></div></div>`).join('')
+    +`<p class="muted" style="font-size:12.5px;margin-top:10px">ตัวเลข % คืออัตราผ่านจากขั้นก่อนหน้า · ถ้าคลิกเยอะแต่ไปหลุดที่ขั้นหน้าเว็บ ให้แก้ที่หน้าแลนดิ้ง ไม่ใช่ที่โฆษณา</p>`;
+  // ---- แจ้งเตือน ----
+  const AL=[];
+  if(K.sync_error)AL.push(['bad','ดึงข้อมูลไม่สำเร็จ: '+K.sync_error]);
+  else if(K.synced_at&&Date.now()-new Date(K.synced_at)>7*36e5)AL.push(['draft','ข้อมูลไม่ได้อัปเดตเกิน 7 ชั่วโมง']);
+  O.filter(o=>o.level==='ad'&&inC(o)&&['DISAPPROVED','WITH_ISSUES'].includes(o.effective_status)).forEach(o=>AL.push(['bad',`โฆษณา ${o.name} ${o.effective_status==='DISAPPROVED'?'ไม่ผ่านการอนุมัติ':'มีปัญหา'}`]));
+  const yd=dAdd(today,-1);
+  actSets.filter(o=>inC(o)&&(!o.start_time||new Date(o.start_time)<new Date(yd+'T00:00:00+07:00'))).forEach(o=>{if(!R.some(r=>r.adset_id===o.id&&r.day===yd&&r.spend>0))AL.push(['draft',`ชุด ${o.name} ไม่ได้ใช้เงินเมื่อวาน (โฆษณาอาจวิ่งไม่ออก)`]);});
+  const byAd={};R.filter(r=>inC(r)&&r.day>=dAdd(today,-7)).forEach(r=>{(byAd[r.ad_id]=byAd[r.ad_id]||{n:r.ad_name,a:[],b:[]})[r.day>=dAdd(today,-2)?'a':'b'].push(r);});
+  Object.values(byAd).forEach(x=>{const A=agg(x.a),B=agg(x.b);if(A.im>=800&&B.im>=800){const ca=A.lc/A.im,cb=B.lc/B.im;if(cb&&ca<cb*.65)AL.push(['draft',`${x.n} CTR ลดลง ${Math.round((1-ca/cb)*100)}% (3 วันล่าสุด) — คลิปอาจเริ่มเบื่อ`]);}});
+  const a7=R.filter(r=>inC(r)&&r.day>=dAdd(today,-6));const f7={};a7.forEach(r=>{const k=r.adset_id;(f7[k]=f7[k]||{n:r.adset_name,im:0,rc:0});f7[k].im+=r.impressions;f7[k].rc+=r.reach;});
+  Object.values(f7).forEach(x=>{if(x.rc&&x.im/x.rc>3)AL.push(['draft',`ชุด ${x.n} ความถี่ ${(x.im/x.rc).toFixed(1)} (>3) — ควรเพิ่มคลิปใหม่`]);});
+  if(left!=null&&dailyB&&left/dailyB<7)AL.push(['bad',`ยอดเงินเหลือ ${baht(left)} พออีกราว ${Math.max(0,Math.floor(left/dailyB))} วัน — ควรเติมเงิน`]);
+  const noUtm=OR.filter(o=>o.day>=d1&&o.day<=d2&&o.paidAd&&!adNames.has(o.ad)).length;if(noUtm&&!S.adsC)AL.push(['hidden',`มี ${noUtm} ออเดอร์มาจากโฆษณาแต่ไม่รู้ว่าคลิปไหน (นับรวมในการ์ดแล้ว)`]);
+  $('adAlerts').innerHTML=AL.length?`<div class="card" style="margin-bottom:14px;padding:12px 16px">${AL.map(([c,t])=>`<div style="margin:4px 0"><span class="pill ${c}">${c==='bad'?'ด่วน':c==='draft'?'ควรดู':'ข้อมูล'}</span> ${esc(t)}</div>`).join('')}</div>`:(R.length?'<div class="card" style="margin-bottom:14px;padding:10px 16px"><span class="pill published">ปกติ</span> ไม่มีอะไรผิดปกติ</div>':'');
 }
 
 /* ---------- สินค้า ---------- */
