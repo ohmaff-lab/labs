@@ -40,14 +40,27 @@ async function lineApi(path: string, body?: unknown) {
   return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) as any };
 }
 let ptCache = "";
+async function gj(u: string) { const r = await fetch(u); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status); return j; }
+// FB_CHAT_TOKEN = User token (แม้แบบสั้นจาก Graph API Explorer) → แลกเป็น token ยาวด้วย FB_APP_SECRET → Page token (ไม่หมดอายุ) เก็บใน chat_secrets
+async function derivePageToken(force = false): Promise<string> {
+  if (!force) { const { data } = await db.from("chat_secrets").select("v").eq("k", "page_token").maybeSingle(); if (data?.v) return data.v; }
+  const base = CHAT_TOKEN || USER_TOKEN;
+  if (!base) throw new Error("ยังไม่มี FB_CHAT_TOKEN / FB_PAGE_TOKEN / FB_USER_TOKEN");
+  let user = base;
+  if (CHAT_TOKEN && APP_SECRET) {
+    try { const app = await gj(`${GRAPH}/app?access_token=${encodeURIComponent(base)}`);
+      const ex = await gj(`${GRAPH}/oauth/access_token?grant_type=fb_exchange_token&client_id=${app.id}&client_secret=${encodeURIComponent(APP_SECRET)}&fb_exchange_token=${encodeURIComponent(base)}`);
+      if (ex.access_token) user = ex.access_token; } catch (_) { /* อาจเป็น token ยาวอยู่แล้ว */ }
+  }
+  const j = await gj(`${GRAPH}/${PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(user)}`);
+  if (!j.access_token) throw new Error("ขอ Page token ไม่ได้ (token ต้องมีสิทธิ์ของเพจ Mani Digital TH)");
+  await db.from("chat_secrets").upsert({ k: "page_token", v: j.access_token, updated_at: now() });
+  return j.access_token;
+}
 async function pageToken(): Promise<string> {
   if (PAGE_TOKEN) return PAGE_TOKEN;
   if (ptCache) return ptCache;
-  const base = CHAT_TOKEN || USER_TOKEN;
-  if (!base) throw new Error("ยังไม่มี FB_CHAT_TOKEN / FB_PAGE_TOKEN / FB_USER_TOKEN");
-  const r = await fetch(`${GRAPH}/${PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(base)}`);
-  const j = await r.json(); if (!j.access_token) throw new Error(j.error?.message || "ขอ Page token ไม่ได้");
-  return (ptCache = j.access_token);
+  return (ptCache = await derivePageToken());
 }
 async function fbSend(psid: string, text: string, tag = "mdth-bot") {
   const t = await pageToken();
@@ -224,10 +237,11 @@ Deno.serve(async (req) => {
   if (!a || !(a.role === "owner" || (a.perms || []).includes("orders"))) return json({ ok: false, error: "forbidden" }, 403);
   try {
     if (b.action === "ping") {
-      let fb = "", fbOk = false; try { await pageToken(); fbOk = true; } catch (e) { fb = (e as Error).message; }
+      let fb = "", fbOk = false; try { if (b.refresh) { ptCache = ""; await derivePageToken(true); } await pageToken(); fbOk = true; } catch (e) { fb = (e as Error).message; }
       return json({ ok: true, gemini: GKEYS.length, line: !!LINE_TOKEN, fbPage: fbOk, fbErr: fb, appSecret: !!APP_SECRET, chatToken: !!CHAT_TOKEN, webhook: URL_ + "/functions/v1/chat", verify: VERIFY });
     }
     if (b.action === "fb_subscribe" || b.action === "fb_status") { // ผูกเพจกับแอปเพื่อรับข้อความ (pages_manage_metadata)
+      if (b.refresh) { ptCache = ""; await derivePageToken(true); }
       const pt = await pageToken();
       if (b.action === "fb_subscribe") { const r = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,message_echoes&access_token=${encodeURIComponent(pt)}`, { method: "POST" }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status); }
       const r2 = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?access_token=${encodeURIComponent(pt)}`); const j2 = await r2.json();

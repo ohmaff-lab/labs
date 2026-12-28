@@ -55,3 +55,9 @@ grant select, update on public.chat_config, public.chat_threads to authenticated
 grant select on public.chat_messages to authenticated;
 grant all on public.chat_config, public.chat_threads, public.chat_messages to service_role;
 grant usage, select on sequence public.chat_messages_id_seq to service_role;
+
+-- เก็บ Page token ที่ฟังก์ชันแลกมาเอง (จาก FB_CHAT_TOKEN แบบสั้น → token ยาว → Page token ไม่หมดอายุ) · service_role เท่านั้น
+create table if not exists public.chat_secrets (k text primary key, v text not null, updated_at timestamptz not null default now());
+alter table public.chat_secrets enable row level security;
+revoke all on public.chat_secrets from anon, authenticated;
+grant all on public.chat_secrets to service_role;
