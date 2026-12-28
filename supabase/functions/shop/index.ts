@@ -146,6 +146,51 @@ async function upgradeBase(email: string, upPlan: string) {
   const until = base.reduce((a, b) => (new Date(b.expires_at) > new Date(a.expires_at) ? b : a)).expires_at;
   return { ok: true, until };
 }
+// อีเมลแนะนำวิธีเข้าห้องเรียนด้วยรหัส (ใช้รหัสที่ออกให้ออเดอร์นี้แล้วเท่านั้น ไม่สร้างใหม่)
+async function kitRemindMail(o: any, nth = 1): Promise<{ subject: string; html: string; codes: number } | null> {
+  const { data: kc } = await db.from("kit_codes").select("code,kit,activated_at,revoked").eq("channel", "web").eq("mp_order", o.code).eq("revoked", false);
+  if (!kc?.length) return null;
+  const ids = (o.items as any[]).map((i) => i.id);
+  const { data: its } = await db.from("items").select("id,title,kit_group,paid_file").in("id", ids);
+  let blocks = ""; let hasFile = false;
+  for (const it of its || []) {
+    if ((it as any).paid_file) hasFile = true;
+    const g = String((it as any).kit_group || ""); const grp = KG[g]; if (!grp) continue;
+    const c = kc.find((x) => x.kit === g); if (!c) continue;
+    blocks += `<div style="border:1px solid #cfe6d8;border-radius:12px;padding:12px 14px;margin:12px 0"><p style="margin:0 0 6px"><b>${esc(it.title)}</b></p><p style="margin:0 0 8px">รหัสห้องเรียน (ใช้ได้ทุกวิชาในชุด): <b style="font-family:monospace;font-size:18px;letter-spacing:1px">${esc(c.code)}</b></p><p style="margin:0 0 4px;font-size:14px">กดชื่อวิชาด้านล่าง ระบบใส่รหัสให้อัตโนมัติ:</p><ul style="margin:0;padding-left:20px">${grp.kits.map((k: string) => `<li><a href="${SITE}/kit/${k}/?c=${c.code}">${esc(kitLabel(k))}</a></li>`).join("")}</ul></div>`;
+  }
+  if (!blocks) return null;
+  const html = `<p>สวัสดีครับ${o.name ? " คุณ" + esc(o.name) : ""}</p>
+    <p>ขอบคุณที่สั่งซื้อ <b>${esc(o.code)}</b> ครับ ${nth >= 3 ? "อีเมลนี้เป็นการแจ้งเตือนครั้งสุดท้าย ทีมงานเห็นว่ายังไม่ได้เปิดใช้" : "ทีมงานเห็นว่ายังไม่ได้เปิดใช้"}<b>ห้องเรียนออนไลน์</b>ที่มากับชุดนี้ จึงส่งวิธีเข้าใช้งานมาให้อีกครั้ง</p>
+    ${blocks}
+    <p><b>วิธีใช้ 3 ขั้น</b></p>
+    <ol style="padding-left:20px;margin-top:0"><li>กดชื่อวิชาที่ต้องการฝึก (เปิดบนมือถือ แท็บเล็ต หรือคอมพิวเตอร์ก็ได้)</li><li>เลือกชุดข้อสอบ แล้วเริ่มทำได้เลย ตอบผิดระบบบอกเฉลยพร้อมคำอธิบายทันที</li><li>ทำซ้ำได้ไม่จำกัด เก็บคะแนนไว้ดูพัฒนาการ</li></ol>
+    <p style="font-size:14px;color:#555">รหัสใช้ได้ 1 ปีนับจากวันแรกที่เปิดใช้ · สูงสุด 3 เครื่อง (เช่น มือถือลูก + แท็บเล็ต + คอมพิวเตอร์)</p>
+    ${hasFile ? `<p><a href="${SITE}/#/dl/${o.dl_token}" style="display:inline-block;background:#3fc98a;color:#073a24;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold">⬇ ดาวน์โหลดไฟล์ PDF อีกครั้ง</a></p>` : ""}
+    <p>ติดปัญหาตรงไหน ตอบกลับอีเมลนี้ได้เลยครับ ทีมงานยินดีช่วย 🙏</p>`;
+  return { subject: `${nth >= 3 ? "(แจ้งเตือนครั้งสุดท้าย) " : ""}วิธีเข้าห้องเรียนออนไลน์ · คำสั่งซื้อ ${o.code} — ManiDigitalTH`, html, codes: kc.length };
+}
+// เตือนตามรอบ: วันที่ 1, 3, 7 หลังชำระ (สูงสุด 3 ครั้ง) · หยุดทันทีเมื่อเปิดใช้รหัสแล้ว หรือครบ 3 ครั้ง
+const REMIND_DAYS = [1, 3, 7];
+async function remindUnused(): Promise<string[]> {
+  const now = Date.now();
+  const { data: os } = await db.from("orders").select("*").eq("status", "paid").gt("total", 0).lt("remind_count", REMIND_DAYS.length)
+    .lte("paid_at", new Date(now - REMIND_DAYS[0] * 864e5).toISOString()).gte("paid_at", new Date(now - 30 * 864e5).toISOString()).limit(100);
+  const sent: string[] = [];
+  for (const o of os || []) {
+    if (String(o.ref || "").startsWith("redeem:")) continue;
+    const n = Number(o.remind_count) || 0;
+    if (now - new Date(o.paid_at).getTime() < REMIND_DAYS[n] * 864e5) continue; // ยังไม่ถึงรอบถัดไป
+    if (o.remind_at && now - new Date(o.remind_at).getTime() < 20 * 3600e3) continue; // กันส่งถี่เกิน (อย่างน้อยห่าง ~1 วัน)
+    const { data: kc } = await db.from("kit_codes").select("activated_at").eq("channel", "web").eq("mp_order", o.code).eq("revoked", false);
+    if (!kc?.length || kc.some((k) => k.activated_at)) continue; // ไม่มีรหัส หรือเปิดใช้แล้ว → หยุด
+    const m = await kitRemindMail(o, n + 1); if (!m) continue;
+    try { await mail(o.email, m.subject, m.html); await db.from("orders").update({ remind_at: new Date().toISOString(), remind_count: n + 1 }).eq("id", o.id); sent.push(o.code + "#" + (n + 1)); } catch (_) { /* รอบหน้าลองใหม่ */ }
+    if (sent.length >= 30) break;
+  }
+  if (sent.length) await lineAdmins(`📧 อีเมลเตือนวิธีเข้าห้องเรียน ${sent.length} ฉบับ: ${sent.join(", ")} (#=ครั้งที่)`);
+  return sent;
+}
 async function sha256(v: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join(""); }
 function normPhone(v: unknown) { let d = String(v || "").replace(/\D/g, ""); if (d.startsWith("0") && d.length === 10) d = "66" + d.slice(1); return /^66\d{9}$/.test(d) ? d : ""; }
 async function capiTestCode() { try { const { data } = await db.from("settings").select("value").eq("key", "meta").maybeSingle(); return String((data?.value as any)?.test_code || ""); } catch (_) { return ""; } }
@@ -502,10 +547,20 @@ Deno.serve(async (req) => {
     await markPaid({ ...o }, o.note || "ส่งอีเมลซ้ำ", o.slip_ref, o.paid_amount ?? undefined, false);
     return json({ ok: true, mail: maskMail(o.email) });
   }
+  // ลูกค้ากดลิงก์ไฟล์/วิชาในหน้าดาวน์โหลด → นับ (ไม่บล็อกการดาวน์โหลด)
+  if (a === "dl_click") {
+    if (!isUuid(b.t)) return json({ ok: false }, 400);
+    const { data: o } = await db.from("orders").select("id,dl_clicks,status").eq("dl_token", b.t).maybeSingle();
+    if (o && o.status === "paid") await db.from("orders").update({ dl_clicks: (Number(o.dl_clicks) || 0) + 1, dl_last_at: new Date().toISOString() }).eq("id", o.id);
+    return json({ ok: true });
+  }
+  // เตือนลูกค้าที่ยังไม่เปิดใช้รหัสห้องเรียน วันที่ 1/3/7 หลังชำระ (เรียกจาก pg_cron วันละครั้ง · ไม่ต้องล็อกอิน เพราะเรียกซ้ำไม่ส่งเกินรอบ)
+  if (a === "remind_unused") return json({ ok: true, sent: await remindUnused() });
   if (a === "download") {
     if (!isUuid(b.t)) return json({ ok: false }, 400);
-    const { data: o } = await db.from("orders").select("code,status,items,email").eq("dl_token", b.t).maybeSingle();
+    const { data: o } = await db.from("orders").select("id,code,status,items,email,dl_views").eq("dl_token", b.t).maybeSingle();
     if (!o || o.status !== "paid") return json({ ok: false, error: "not_paid" }, 404);
+    if (!b.admin) { try { await db.from("orders").update({ dl_views: (Number((o as any).dl_views) || 0) + 1, dl_last_at: new Date().toISOString() }).eq("id", (o as any).id); } catch (_) {} } // นับการเปิดหน้าดาวน์โหลด
     const ids = (o.items as any[]).map((i) => i.id);
     const { data: its } = await db.from("items").select("id,title,paid_file,plan,kit_group").in("id", ids);
     const files = [];
@@ -568,6 +623,7 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
   if (a === "resend") { if (o.status !== "paid") return json({ ok: false, error: "not_paid" }, 400); await db.from("orders").update({ status: "review" }).eq("id", o.id); await markPaid({ ...o }, o.note || "ส่งอีเมลซ้ำ", o.slip_ref, undefined, false); return json({ ok: true }); }
+  if (a === "kit_remind") { const n = Number(o.remind_count) || 0; const m = await kitRemindMail(o, n + 1); if (!m) return json({ ok: false, error: "no_codes" }, 400); if (b.dry) return json({ ok: true, to: maskMail(o.email), subject: m.subject, html: m.html, codes: m.codes, nth: n + 1 }); await mail(o.email, m.subject, m.html); await db.from("orders").update({ remind_at: new Date().toISOString(), remind_count: n + 1 }).eq("id", o.id); return json({ ok: true, sent: maskMail(o.email), nth: n + 1 }); }
   if (a === "capi_send") return json({ ok: true, capi: await sendCapi(o.code) });
   if (a === "slip_url") { if (!o.slip_path) return json({ ok: false, error: "no_slip" }, 404); const s = await db.storage.from("slips").createSignedUrl(o.slip_path, 600); return json({ ok: true, url: s.data?.signedUrl }); }
   return json({ ok: false, error: "action" }, 400);
