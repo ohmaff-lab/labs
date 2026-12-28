@@ -420,7 +420,9 @@ async function chatTab(){
   chatFn('ping').then(r=>{if(!$('chSt'))return;$('chSt').innerHTML=r.ok?[`Gemini ${r.gemini?'✅':'❌'}`,`LINE ${r.line?'✅':'❌'}`,`Messenger ${r.fbPage&&r.appSecret?'✅':r.fbPage?'⚠ รอ FB_APP_SECRET':'❌'}`,K.enabled===false?'<b style="color:var(--red)">บอทปิดอยู่</b>':'บอทเปิดอยู่'].join(' · '):'ยังเรียกฟังก์ชัน chat ไม่ได้';});
   // ทดลอง
   const tAdd=(who,t,x)=>{const d=document.createElement('div');d.style.cssText='margin:6px 0;padding:8px 10px;border-radius:10px;white-space:pre-wrap;'+(who==='u'?'background:var(--soft);margin-left:20%':'background:#eef5ff;margin-right:20%');d.textContent=t+(x?`\n— ${x}`:'');$('chTest').appendChild(d);$('chTest').scrollTop=1e6;};
-  $('chTF').onsubmit=async e=>{e.preventDefault();const t=$('chTI').value.trim();if(!t)return;$('chTI').value='';tAdd('u',t);const r=await chatFn('test',{text:t});tAdd('b',r.reply||(r.ok?'(ไม่ตอบ: ทีมงานดูแลอยู่ — กด "ล้าง")':'ผิดพลาด: '+(r.error||'')),r.handoff?'ส่งต่อทีมงาน: '+r.handoff:'');};
+  $('chTF').onsubmit=async e=>{e.preventDefault();const t=$('chTI').value.trim();if(!t)return;$('chTI').value='';tAdd('u',t);const r=await chatFn('test',{text:t});tAdd('b',r.reply||(r.ok?'(ไม่ตอบ: ทีมงานดูแลอยู่ — กด "ล้าง")':'ผิดพลาด: '+(r.error||'')),r.handoff?'ส่งต่อทีมงาน: '+r.handoff:'');
+    if((r.quick||[]).length){const q=document.createElement('div');q.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px';r.quick.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='padding:4px 10px;font-size:13px;border-radius:999px';b.textContent=x;b.onclick=()=>{q.remove();$('chTI').value=x;$('chTF').requestSubmit();};q.appendChild(b);});$('chTest').appendChild(q);}
+    $('chTest').scrollTop=1e6;};
   $('chTR').onclick=async()=>{await chatFn('test',{text:'สวัสดีครับ',reset:1});$('chTest').innerHTML='';toast('ล้างบทสนทนาทดลองแล้ว');};
   // รายการ
   const draw=async()=>{const {data:th}=await sb.from('chat_threads').select('*').neq('channel','test').order('last_at',{ascending:false}).limit(200);const T=th||[];

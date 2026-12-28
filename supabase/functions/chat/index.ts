@@ -63,9 +63,11 @@ async function pageToken(): Promise<string> {
   if (ptCache) return ptCache;
   return (ptCache = await derivePageToken());
 }
-async function fbSend(psid: string, text: string, tag = "mdth-bot") {
+async function fbSend(psid: string, text: string, tag = "mdth-bot", quick: string[] = []) {
   const t = await pageToken();
-  const r = await fetch(`${GRAPH}/${PAGE_ID}/messages?access_token=${encodeURIComponent(t)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipient: { id: psid }, messaging_type: "RESPONSE", message: { text: text.slice(0, 1990), metadata: tag } }) });
+  const message: any = { text: text.slice(0, 1990), metadata: tag };
+  if (quick.length) message.quick_replies = quick.slice(0, 13).map((q) => ({ content_type: "text", title: q.slice(0, 20), payload: "Q:" + q.slice(0, 900) }));
+  const r = await fetch(`${GRAPH}/${PAGE_ID}/messages?access_token=${encodeURIComponent(t)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipient: { id: psid }, messaging_type: "RESPONSE", message }) });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status);
 }
 async function notifyAdmins(text: string) {
@@ -90,6 +92,9 @@ async function log(tid: string, role: string, text: string, meta: unknown = null
 }
 
 const HUMAN_RE = /(คุยกับ(คน|แอดมิน|เจ้าหน้าที่|ทีมงาน)|ขอสาย|ติดต่อแอดมิน|แอดมิน(อยู่ไหม|ครับ|คะ|ค่ะ)?$|^แอดมิน|เจ้าหน้าที่|คืนเงิน|ร้องเรียน|โกง|ไม่ได้รับ(ไฟล์|ลิงก์|ของ)|โอน(เงิน)?แล้ว.*(ไม่|ยัง))/;
+// ปุ่มให้ลูกค้ากดแทนพิมพ์ (LINE quickReply / Messenger quick_replies · ไม่เกิน 20 ตัวอักษร)
+const DEF_QUICK = ["🎒 สอบเข้า ม.1", "🏆 เตรียมอุดม ม.4", "📘 สอบเข้า ม.4", "🔬 เก่งวิทย์ ม.1-3", "📝 ลองทำข้อสอบฟรี", "💬 คุยกับแอดมิน"];
+const cleanQuick = (a: any) => (Array.isArray(a) ? a : []).map((x) => String(x || "").replace(/\s+/g, " ").trim()).filter((x) => x && x.length <= 20 && !/ข้อสอบ(จริง|เก่า)/.test(x)).filter((x, i, arr) => arr.indexOf(x) === i).slice(0, 6);
 const todayTH = () => new Date().toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "long", year: "numeric" });
 const kbClean = (kb: string) => kb.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n").trim();
 const PROMPT = (kb: string, cat: string, first: boolean) => `คุณคือ "ผู้ช่วยอัตโนมัติของร้าน ManiDigitalTH" ทำหน้าที่เป็นพนักงานขายที่ดี: เป็นมิตร กระตือรือร้น จริงใจ และช่วยลูกค้า (ส่วนใหญ่เป็นผู้ปกครอง) เลือกชุดที่ตรงกับลูกที่สุด ตอบเป็นภาษาไทย ลงท้ายด้วย "ครับ" กระชับ อ่านง่ายบนมือถือ (ไม่เกิน 7 บรรทัด ใช้อีโมจิได้ 1–2 ตัว)
@@ -111,7 +116,8 @@ ${first ? 'นี่คือข้อความแรกของลูกค
 - เขียนราคาแบบ "ราคา ฿…" (ตัวเลขจากรายการสินค้า) และจำนวนข้อมีคำว่า "ข้อ"
 - ตั้ง handoff=true เมื่อ: ไม่มีข้อมูลพอจะตอบ, เรื่องเงิน/โอนแล้วยังไม่ได้ของ/คืนเงิน/ร้องเรียน, ลูกค้าไม่พอใจ, ลูกค้าขอคุยกับคน, ขอใบเสร็จ/ใบกำกับภาษี, ซื้อจำนวนมาก/โรงเรียน · เมื่อ handoff=true ให้ reply บอกสั้นๆ ว่าส่งเรื่องให้ทีมงานแล้ว
 - คำถามที่ไม่เกี่ยวกับร้าน: ตอบสั้นๆ อย่างสุภาพแล้วชวนกลับมาที่สินค้า
-ตอบเป็น JSON เท่านั้น: {"reply":"ข้อความถึงลูกค้า","handoff":false,"reason":"สั้นๆ ถ้า handoff"}
+- ลดการพิมพ์ของลูกค้า: ใส่ "quick" = ปุ่มคำตอบสั้นๆ 2–5 ปุ่ม (แต่ละปุ่มไม่เกิน 20 ตัวอักษร) ที่ลูกค้าน่าจะกดต่อ ขึ้นต้นแต่ละปุ่มด้วยอีโมจิ 1 ตัวให้ดูเป็นสีสัน เขียนเป็นคำพูดของลูกค้า เช่น ถามชั้น → ["ป.6 สอบเข้า ม.1","ม.3 สอบเข้า ม.4","ม.1-ม.3 เรียนวิทย์"] · แนะนำชุดแล้ว → ["ราคาเท่าไหร่","ลองทำข้อสอบฟรี","วิธีสั่งซื้อ","คุยกับแอดมิน"] · ใส่ปุ่มทุกครั้ง (ยกเว้นตอน handoff)
+ตอบเป็น JSON เท่านั้น: {"reply":"ข้อความถึงลูกค้า","quick":["ปุ่ม1","ปุ่ม2"],"handoff":false,"reason":"สั้นๆ ถ้า handoff"}
 
 === คู่มือร้าน ===
 ${kbClean(kb) || "(ยังไม่มีคู่มือ)"}
@@ -187,8 +193,10 @@ async function answer(channel: string, uid: string, text: string, opt: { send?: 
     if (!r) return await handoff("AI ตอบว่าง");
     if (o.handoff) return await handoff(String(o.reason || "AI ไม่แน่ใจ"), r);
     r = await tagLinks(r, th);
-    await log(th.id, "bot", r, { ai: g.model });
-    return { reply: r, mode: "bot" };
+    let quick = cleanQuick(o.quick); if (!quick.length) quick = first ? DEF_QUICK : ["🛒 วิธีสั่งซื้อ", "📝 ลองทำข้อสอบฟรี", "🔁 ดูชุดอื่น"];
+    if (quick.length && !quick.some((x) => x.includes("คุยกับแอดมิน")) && quick.length < 6) quick.push("💬 คุยกับแอดมิน");
+    await log(th.id, "bot", r, { ai: g.model, quick });
+    return { reply: r, mode: "bot", quick };
   } catch (e) {
     return await handoff("AI ขัดข้อง: " + String((e as Error).message).slice(0, 120));
   }
@@ -308,7 +316,7 @@ async function onFb(b: any) {
       const text = String(ev.message?.text || ev.postback?.title || "").trim();
       if (!text) continue;
       const r = await answer("fb", psid, text);
-      if (r.reply) await fbSend(psid, r.reply);
+      if (r.reply) await fbSend(psid, r.reply, "mdth-bot", (r as any).quick || []);
     } catch (e) { console.error("fb", (e as Error).message); }
   }
 }

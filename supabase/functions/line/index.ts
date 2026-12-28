@@ -113,7 +113,12 @@ async function onEvent(ev: any, cfg: Record<string, string>) {
   try {
     const r = await fetch(URL_ + "/functions/v1/chat", { method: "POST", headers: { "content-type": "application/json", Authorization: "Bearer " + KEY }, body: JSON.stringify({ action: "answer", channel: "line", uid, text }) });
     const j = await r.json().catch(() => ({}));
-    if (j?.reply) { await reply(ev.replyToken, [j.reply]); return; }
+    if (j?.reply) {
+      const q: string[] = Array.isArray(j.quick) ? j.quick.slice(0, 13) : [];
+      const msg: any = { type: "text", text: String(j.reply).slice(0, 4900) };
+      if (q.length) msg.quickReply = { items: q.map((t) => ({ type: "action", action: { type: "message", label: String(t).slice(0, 20), text: String(t).slice(0, 300) } })) };
+      await line("/v2/bot/message/reply", { replyToken: ev.replyToken, messages: [msg] }); return;
+    }
     if (j?.ok) return; // ทีมงานดูแลอยู่ / ปิดบอท → ไม่ตอบ
   } catch (_) { /* บอทขัดข้อง → ใช้ข้อความเดิม */ }
   if (/\bMD-[A-Z2-9]{6}\b/i.test(text)) {
