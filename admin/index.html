@@ -325,7 +325,7 @@ async function adsTab(){
   // ยอดคงเหลือ = เติม − ใช้จ่ายทุกแคมเปญตั้งแต่วันเติม
   const spentSince=K.topup_at?sum(R.filter(r=>r.day>=K.topup_at),'spend'):null;
   const left=K.topup!=null&&spentSince!=null?Number(K.topup)-spentSince:null;
-  const actSets=O.filter(o=>o.level==='adset'&&o.effective_status==='ACTIVE'&&(!o.end_time||new Date(o.end_time)>new Date()));
+  const actSets=O.filter(o=>o.level==='adset'&&o.effective_status==='ACTIVE'&&o.daily_budget&&(!o.end_time||new Date(o.end_time)>new Date())&&(R.some(r=>r.adset_id===o.id&&r.day>=dAdd(today,-3)&&r.spend>0)||(o.start_time&&new Date(o.start_time)>new Date(Date.now()-3*864e5))));
   const dailyB=actSets.reduce((s,o)=>s+Number(o.daily_budget||0),0);
   const cpa=nO?spend/nO:null;
   $('adK').innerHTML=[
@@ -351,9 +351,9 @@ async function adsTab(){
   const agg=list=>{const s=sum(list,'spend'),im=sum(list,'impressions'),rc=sum(list,'reach'),lc=sum(list,'link_clicks');return {s,im,lc,v3:sum(list,'video3s'),lpv:sum(list,'lpv'),mp:sum(list,'purchases'),freq:rc?im/rc:null};};
   const ordFor=names=>OP.filter(o=>names.has(o.ad));
   const setIds=[...new Set(RP.map(r=>r.adset_id))];
-  O.filter(o=>o.level==='adset'&&inC(o)&&['ACTIVE','IN_PROCESS','PENDING_REVIEW','WITH_ISSUES'].includes(o.effective_status)).forEach(o=>{if(!setIds.includes(o.id))setIds.push(o.id);});
+  O.filter(o=>o.level==='adset'&&inC(o)&&['ACTIVE','IN_PROCESS','PENDING_REVIEW','WITH_ISSUES'].includes(o.effective_status)&&o.daily_budget&&(!o.end_time||new Date(o.end_time)>new Date())&&(R.some(r=>r.adset_id===o.id&&r.spend>0)||(o.start_time&&new Date(o.start_time)>new Date(Date.now()-3*864e5)))).forEach(o=>{if(!setIds.includes(o.id))setIds.push(o.id);});
   const firstDay=id=>{const ds=R.filter(r=>r.adset_id===id&&r.spend>0).map(r=>r.day).sort();return ds[0]||null;};
-  const rec=(id,a,no,ads)=>{const fd=firstDay(id);const age=fd?Math.round((new Date(today)-new Date(fd))/864e5)+1:0;const ob=O.find(o=>o.id===id)||{};
+  const rec=(id,a,no,ads)=>{const ob=O.find(o=>o.id===id)||{};const fd=ob.start_time?bkk(ob.start_time):firstDay(id);const age=fd?Math.round((new Date(today)-new Date(fd))/864e5)+1:0;
     if(ob.effective_status&&!['ACTIVE'].includes(ob.effective_status))return ['—','hidden'];
     if(ob.start_time&&new Date(ob.start_time)>new Date())return ['รอเริ่มวิ่ง','draft'];
     if(age<7)return [`กำลังเรียนรู้ (วันที่ ${age||1}/7) · ยังไม่แตะ`,'draft'];
@@ -367,8 +367,8 @@ async function adsTab(){
   const line=(nm,st,b,a,no,extra,cls)=>`<tr class="${cls||''}">${nm}<td>${st}</td><td class="n">${b?baht(b):''}</td><td class="n">${baht(a.s)}</td><td class="n">${pct(a.lc,a.im)}</td><td class="n">${a.im?baht(a.s/a.im*1000):'—'}</td><td class="n">${a.freq?a.freq.toFixed(2):'—'}</td><td class="n"><b>${fmt(no)}</b></td><td class="n">${fmt(a.mp)}</td><td class="n">${no?baht(a.s/no):'—'}</td><td>${extra}</td></tr>`;
   S.adsOpen=S.adsOpen||{};
   $('adT').innerHTML=setIds.length?head+setIds.map(sid=>{const ob=O.find(o=>o.id===sid)||{};const l=RP.filter(r=>r.adset_id===sid);const a=agg(l);const ads=adRows(sid);const no=ordFor(new Set(ads.map(x=>x.name))).length;const [t,c]=rec(sid,a,no,ads);
-      const nm=ob.name||(l[0]||{}).adset_name||sid;
-      return line(`<td><a href="#ads" data-op="${esc(sid)}">${S.adsOpen[sid]?'▾':'▸'} ${esc(nm)}</a></td>`,stPill(ob.effective_status,ob.start_time),ob.daily_budget,a,no,`<span class="pill ${c}">${esc(t)}</span>`)
+      const nm=ob.name||(l[0]||{}).adset_name||sid;const cn=((O.find(o=>o.id===ob.campaign_id)||{}).name)||(l[0]||{}).campaign_name||'';
+      return line(`<td><a href="#ads" data-op="${esc(sid)}">${S.adsOpen[sid]?'▾':'▸'} ${esc(nm)}</a>${cn?`<br><small class="muted">${esc(cn)}</small>`:''}</td>`,stPill(ob.effective_status,ob.start_time),ob.daily_budget,a,no,`<span class="pill ${c}">${esc(t)}</span>`)
         +(S.adsOpen[sid]?ads.map(x=>line(`<td style="padding-left:26px">${esc(x.name)}</td>`,stPill(x.ob.effective_status),null,x.a,x.no,x.a.im?`<span class="muted" style="font-size:12.5px">ดู 3 วิ ${pct(x.a.v3,x.a.im)}</span>`:'','sub')).join(''):'');}).join('')
     :'<tr><td class="empty">ยังไม่มีข้อมูลในช่วงนี้ — ดึงข้อมูลครั้งแรกจากปุ่มในตั้งค่าด้านล่าง</td></tr>';
   $('adT').querySelectorAll('[data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();S.adsOpen[a.dataset.op]=!S.adsOpen[a.dataset.op];adsTab();});
