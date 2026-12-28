@@ -1,7 +1,8 @@
 // ManiDigitalTH — แชทตอบลูกค้าอัตโนมัติ (Edge Function "chat") · ปิด Verify JWT
 // 1) Messenger webhook ของเพจ Mani Digital TH: GET (ยืนยัน webhook) / POST (ตรวจ X-Hub-Signature-256 ด้วย FB_APP_SECRET)
 // 2) ภายใน: ฟังก์ชัน line เรียก {action:"answer"} พร้อม Bearer = service key → ได้ข้อความตอบกลับไป reply ใน LINE (ไม่นับโควตา)
-// 3) หลังบ้าน (Bearer ผู้ดูแล สิทธิ์ orders): ping · test · send · mode
+// 3) หลังบ้าน (Bearer ผู้ดูแล สิทธิ์ orders): ping · test · send · mode · learn_sync · learn_run · learn_apply
+// 4) เรียนรู้การปิดการขาย: ลิงก์ในคำตอบติด utm_content=c_<code> → ออเดอร์จ่ายแล้วผูกกลับแชท · pg_cron learn_sync ทุกชั่วโมง · learn_run ทุกจันทร์
 // บอทตอบจาก "คู่มือร้าน" (chat_config.kb) + รายการสินค้าที่เผยแพร่ ด้วย Gemini · ไม่แน่ใจ/ขอคุยกับคน → ส่งต่อทีมงาน + แจ้งเตือน LINE ผู้ดูแล
 // Secrets: GEMINI_API_KEY (+ GEMINI_API_KEY_2) · LINE_CHANNEL_ACCESS_TOKEN · FB_PAGE_TOKEN หรือ FB_USER_TOKEN · FB_APP_SECRET (สำหรับ Messenger)
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -185,11 +186,107 @@ async function answer(channel: string, uid: string, text: string, opt: { send?: 
     let r = String(o.reply || "").trim().replace(/ข้อสอบ(จริง|เก่า)/g, "แนวข้อสอบ");
     if (!r) return await handoff("AI ตอบว่าง");
     if (o.handoff) return await handoff(String(o.reason || "AI ไม่แน่ใจ"), r);
+    r = await tagLinks(r, th);
     await log(th.id, "bot", r, { ai: g.model });
     return { reply: r, mode: "bot" };
   } catch (e) {
     return await handoff("AI ขัดข้อง: " + String((e as Error).message).slice(0, 120));
   }
+}
+
+// ---------- เรียนรู้การปิดการขาย ----------
+async function tcode(id: string) { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id))); return [...h].slice(0, 4).map((x) => x.toString(16).padStart(2, "0")).join(""); }
+// ลิงก์เว็บในคำตอบบอท → ติด utm (แชทไหนส่ง) เพื่อผูกออเดอร์กลับมา
+async function tagLinks(r: string, th: any) {
+  if (th.channel === "test") return r;
+  const code = th.code || await tcode(th.id); let n = 0;
+  const q = `utm_source=chat&utm_content=c_${code}`; // สั้นที่สุด (ช่องทางรู้จากแชทอยู่แล้ว)
+  const out = r.replace(/https:\/\/manidigitalth\.com[A-Za-z0-9\-._~:\/?#@!$&+,;=%]*/g, (u0) => {
+    const tail = (u0.match(/[.,;:!?]+$/) || [""])[0]; const u = tail ? u0.slice(0, -tail.length) : u0;
+    if (/[?&]utm_source=/.test(u)) return u0;
+    const i = u.indexOf("#"); const base = i >= 0 ? u.slice(0, i) : u, hash = i >= 0 ? u.slice(i) : "";
+    n++; return base + (base.includes("?") ? "&" : "?") + q + hash + tail;
+  });
+  if (n) await db.from("chat_threads").update({ code, link_sent: (th.link_sent || 0) + n }).eq("id", th.id);
+  return out;
+}
+async function learnSync() {
+  const since = new Date(Date.now() - 60 * 864e5).toISOString();
+  const [{ data: ths }, { data: ords }] = await Promise.all([
+    db.from("chat_threads").select("id,channel,uid,code,outcome,order_code,created_at,last_at").neq("channel", "test").gte("last_at", since).limit(3000),
+    db.from("orders").select("code,total,paid_at,track,line_uid").eq("status", "paid").gte("paid_at", since).limit(5000),
+  ]);
+  const T = ths || [], O = ords || []; let won = 0, lost = 0;
+  const byCode = new Map(T.filter((t: any) => t.code).map((t: any) => [t.code, t]));
+  const hit = new Map<string, any>();
+  for (const o of O as any[]) {
+    const c = String(o.track?.utm_content || ""); let t: any = c.startsWith("c_") ? byCode.get(c.slice(2)) : null;
+    if (!t && o.line_uid) t = T.find((x: any) => x.channel === "line" && x.uid === o.line_uid && new Date(o.paid_at) >= new Date(x.created_at) && new Date(o.paid_at).getTime() <= new Date(x.last_at).getTime() + 14 * 864e5);
+    if (t && !hit.has(t.id)) hit.set(t.id, o);
+  }
+  for (const [id, o] of hit) { const t: any = T.find((x: any) => x.id === id); if (t.outcome === "won" && t.order_code === o.code) continue; await db.from("chat_threads").update({ outcome: "won", order_code: o.code, won_value: Number(o.total || 0), won_at: o.paid_at }).eq("id", id); won++; }
+  const old = new Date(Date.now() - 7 * 864e5).toISOString();
+  const { count } = await db.from("chat_threads").update({ outcome: "lost" }, { count: "exact" }).is("outcome", null).neq("channel", "test").lt("last_at", old);
+  lost = count || 0;
+  return { won, lost, matched: hit.size };
+}
+async function transcript(id: string) {
+  const { data } = await db.from("chat_messages").select("role,text").eq("thread_id", id).order("created_at").limit(30);
+  const lab: Record<string, string> = { user: "ลูกค้า", bot: "บอท", admin: "ทีมงาน" };
+  return (data || []).filter((m: any) => lab[m.role]).map((m: any) => `${lab[m.role]}: ${String(m.text).replace(/\s+/g, " ").slice(0, 400)}`).join("\n");
+}
+async function learnRun(days = 30) {
+  await learnSync();
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const { data: ths } = await db.from("chat_threads").select("id,channel,outcome,won_value,link_sent,handoff_reason").neq("channel", "test").gte("last_at", since).limit(3000);
+  const T = (ths || []) as any[];
+  const W = T.filter((t) => t.outcome === "won"), L = T.filter((t) => t.outcome !== "won");
+  const stats = { threads: T.length, won: W.length, rate: T.length ? Math.round((W.length / T.length) * 1000) / 10 : 0, revenue: W.reduce((a, t) => a + Number(t.won_value || 0), 0), linked: T.filter((t) => t.link_sent > 0).length, handoff: T.filter((t) => t.handoff_reason).length };
+  if (T.length < 3) return { ok: false, error: `ข้อมูลยังน้อย (${T.length} แชทใน ${days} วัน) รอให้มีแชทลูกค้ามากขึ้นก่อน`, stats };
+  const pick = async (arr: any[], n: number) => { const out: string[] = []; for (const t of arr.slice(0, n)) { const tx = await transcript(t.id); if (tx.split("\n").length >= 2) out.push(tx); } return out; };
+  const wTx = await pick(W, 15), lTx = await pick(L.filter((t) => !t.handoff_reason || true), 20);
+  const c = await cfg();
+  const sys = `คุณคือหัวหน้าทีมขายออนไลน์ของร้าน ManiDigitalTH (ขายแนวข้อสอบเข้า ม.1/ม.4 แบบดิจิทัล ลูกค้าส่วนใหญ่เป็นผู้ปกครอง)
+งาน: วิเคราะห์แชทของบอทขาย เทียบแชทที่ "ปิดการขายได้" กับ "ไม่ซื้อ" แล้วสรุปว่าคำตอบแบบไหนพาไปสู่การซื้อ และเสนอตัวอย่างถาม-ตอบใหม่ให้บอทใช้
+กติกา: คำตอบที่เสนอต้องสุภาพ ลงท้าย "ครับ" กระชับ ไม่เกิน 6 บรรทัด · ห้ามคิดราคา ส่วนลด โค้ด ของแถม หรือข้อมูลที่ไม่มีในคู่มือ (ถ้าต้องพูดราคาให้เขียน "ราคา ฿…" แทนตัวเลข) · ห้ามเร่งด้วยความเร่งด่วนปลอม ห้ามรับประกันผลสอบ · ห้ามใช้คำว่า "ข้อสอบจริง/ข้อสอบเก่า" · ไม่เสนอซ้ำกับตัวอย่างที่มีในคู่มืออยู่แล้ว
+ตอบเป็น JSON เท่านั้น: {"summary":"สรุป 2-4 ประโยค","insights":["ข้อสังเกตสั้นๆ ที่นำไปใช้ได้", ...ไม่เกิน 6],"suggestions":[{"q":"คำถาม/สถานการณ์ลูกค้า","a":"คำตอบแบบนักขายที่แนะนำ","why":"เหตุผลสั้นๆ จากแชทจริง"}, ...5-10 ข้อ]}
+
+=== คู่มือร้านปัจจุบัน (ย่อ) ===
+${kbClean(c.kb || "").slice(0, 9000)}`;
+  const user = `สถิติ ${days} วัน: แชท ${stats.threads} · ปิดการขาย ${stats.won} (${stats.rate}%) · ยอด ฿${stats.revenue} · ส่งต่อทีมงาน ${stats.handoff}
+
+=== แชทที่ปิดการขายได้ (${wTx.length}) ===
+${wTx.map((x, i) => `[W${i + 1}]\n${x}`).join("\n\n") || "(ยังไม่มี)"}
+
+=== แชทที่ไม่ซื้อ (${lTx.length}) ===
+${lTx.map((x, i) => `[L${i + 1}]\n${x}`).join("\n\n") || "(ยังไม่มี)"}`.slice(0, 60000);
+  const g = await gemini("gemini-2.5-flash", sys, [{ role: "user", parts: [{ text: user }] }]);
+  let o: any = {}; try { o = JSON.parse(g.text.replace(/^```(json)?|```$/g, "").trim()); } catch { o = { summary: g.text.slice(0, 1500) }; }
+  const clean = (x: string) => String(x || "").replace(/ข้อสอบ(จริง|เก่า)/g, "แนวข้อสอบ").trim();
+  const sug = (Array.isArray(o.suggestions) ? o.suggestions : []).slice(0, 12).filter((x: any) => x?.q && x?.a).map((x: any) => ({ q: clean(x.q).slice(0, 300), a: clean(x.a).slice(0, 900), why: clean(x.why).slice(0, 300), status: "pending" }));
+  const row = { days, stats, summary: clean(o.summary).slice(0, 2000), insights: (Array.isArray(o.insights) ? o.insights : []).slice(0, 8).map((x: any) => clean(x).slice(0, 300)), suggestions: sug, model: g.model };
+  const { data: ins, error } = await db.from("chat_learn").insert(row).select("id").single();
+  if (error) throw new Error(error.message);
+  return { ok: true, id: ins.id, stats, n: sug.length };
+}
+// นำคำแนะนำไปใส่คู่มือ (ก่อนหัวข้อโปรโมชัน) หรือข้าม
+async function learnApply(id: number, idx: number, ok: boolean, edited?: { q?: string; a?: string }) {
+  const { data: L } = await db.from("chat_learn").select("suggestions").eq("id", id).maybeSingle();
+  if (!L) throw new Error("ไม่พบรายงาน");
+  const S = (L.suggestions || []) as any[]; const s = S[idx]; if (!s) throw new Error("ไม่พบคำแนะนำ");
+  if (s.status !== "pending") return { ok: true, already: s.status };
+  if (ok) {
+    const q = String(edited?.q || s.q).trim(), a = String(edited?.a || s.a).trim();
+    const c = await cfg(); let kb = String(c.kb || "");
+    const block = `Q: ${q}\nA: ${a}\n`;
+    const mk = "\n=== โปรโมชันตอนนี้ ===";
+    kb = kb.includes(mk) ? kb.replace(mk, `\n${block}${mk}`) : kb.trimEnd() + "\n\n" + block;
+    await db.from("chat_config").update({ kb }).eq("id", 1);
+    s.q = q; s.a = a;
+  }
+  s.status = ok ? "applied" : "skipped"; s.at = now();
+  await db.from("chat_learn").update({ suggestions: S }).eq("id", id);
+  return { ok: true };
 }
 
 async function verifyFb(raw: string, sig: string) {
@@ -240,6 +337,15 @@ Deno.serve(async (req) => {
     try { return json({ ok: true, ...(await answer(String(b.channel || "line"), String(b.uid || ""), String(b.text || ""))) }); }
     catch (e) { return json({ ok: false, error: String((e as Error).message) }); }
   }
+  // งานตั้งเวลา (pg_cron ไม่มี token): อัปเดตผลการขาย / รายงานรายสัปดาห์ (กันเรียกถี่)
+  if ((b.action === "learn_sync" || b.action === "learn_run") && !t) {
+    try {
+      if (b.action === "learn_sync") return json({ ok: true, ...(await learnSync()) });
+      const { data: last } = await db.from("chat_learn").select("created_at").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (last && Date.now() - new Date(last.created_at).getTime() < 6 * 864e5) return json({ ok: false, error: "เพิ่งวิเคราะห์ไปแล้ว" });
+      return json(await learnRun(30));
+    } catch (e) { return json({ ok: false, error: String((e as Error).message) }); }
+  }
   // หลังบ้าน
   const { data: au } = await db.auth.getUser(t);
   if (!au?.user) return json({ ok: false, error: "auth" }, 401);
@@ -271,6 +377,9 @@ Deno.serve(async (req) => {
       await db.from("chat_threads").update({ mode: "human", human_until: new Date(Date.now() + 12 * 3600e3).toISOString(), unread: 0, last_at: now() }).eq("id", th.id);
       return json({ ok: true });
     }
+    if (b.action === "learn_sync") return json({ ok: true, ...(await learnSync()) });
+    if (b.action === "learn_run") return json(await learnRun(Math.min(90, Math.max(7, Number(b.days) || 30))));
+    if (b.action === "learn_apply") return json(await learnApply(Number(b.id), Number(b.idx), !!b.ok, b.edited));
     if (b.action === "mode") {
       const m = b.mode === "human" ? { mode: "human", human_until: new Date(Date.now() + 24 * 3600e3).toISOString() } : { mode: "bot", human_until: null, handoff_reason: null };
       await db.from("chat_threads").update(m).eq("id", String(b.thread));

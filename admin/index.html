@@ -406,7 +406,8 @@ async function chatTab(){
      <div class="card" id="chView"><p class="muted">เลือกบทสนทนาทางซ้าย</p></div></div>
    <div class="grid2" style="margin-top:14px"><details class="card" id="chCfgBox"><summary><b>ตั้งค่าบอท + คู่มือร้าน</b></summary><form class="form" id="chCfg" style="margin-top:12px"></form></details>
      <div class="card"><h2>ทดลองถามบอท</h2><div id="chTest" style="min-height:80px;max-height:300px;overflow-y:auto;font-size:14px"></div>
-       <form id="chTF" style="display:flex;gap:8px;margin-top:8px"><input id="chTI" placeholder="พิมพ์เหมือนลูกค้า เช่น ชุด ม.4 มีกี่ข้อ" style="flex:1"><button class="btn dark">ส่ง</button><button class="btn" type="button" id="chTR">ล้าง</button></form></div></div>`;
+       <form id="chTF" style="display:flex;gap:8px;margin-top:8px"><input id="chTI" placeholder="พิมพ์เหมือนลูกค้า เช่น ชุด ม.4 มีกี่ข้อ" style="flex:1"><button class="btn dark">ส่ง</button><button class="btn" type="button" id="chTR">ล้าง</button></form></div></div>
+   <div class="card" style="margin-top:14px" id="chLearn"><p class="muted">กำลังโหลดผลการปิดการขาย…</p></div>`;
   const {data:c}=await sb.from('chat_config').select('*').eq('id',1).maybeSingle();const K=c||{};
   $('chCfg').innerHTML=`<label style="grid-column:1/-1"><input type="checkbox" name="enabled" ${K.enabled!==false?'checked':''}> เปิดบอทตอบอัตโนมัติ</label>
     <label><input type="checkbox" name="line_on" ${K.line_on!==false?'checked':''}> ตอบใน LINE</label><label><input type="checkbox" name="fb_on" ${K.fb_on!==false?'checked':''}> ตอบใน Messenger</label>
@@ -423,7 +424,7 @@ async function chatTab(){
   $('chTR').onclick=async()=>{await chatFn('test',{text:'สวัสดีครับ',reset:1});$('chTest').innerHTML='';toast('ล้างบทสนทนาทดลองแล้ว');};
   // รายการ
   const draw=async()=>{const {data:th}=await sb.from('chat_threads').select('*').neq('channel','test').order('last_at',{ascending:false}).limit(200);const T=th||[];
-    $('chList').innerHTML=T.length?T.map(t=>`<a href="#chat" data-th="${esc(t.id)}" style="display:block;padding:8px;border-radius:10px;text-decoration:none;color:inherit;${S.chatSel===t.id?'background:var(--soft)':''}"><b>${t.channel==='line'?'🟢 LINE':'🔵 Messenger'} · ${esc(t.name||t.uid.slice(-6))}</b> ${t.mode==='human'?'<span class="pill draft">ทีมงาน</span>':'<span class="pill published">บอท</span>'} ${t.unread?`<span class="pill bad">${t.unread}</span>`:''}<br><small class="muted">${esc((t.last_text||'').slice(0,60))} · ${new Date(t.last_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></a>`).join(''):'<p class="muted" style="padding:8px">ยังไม่มีลูกค้าทักมา</p>';
+    $('chList').innerHTML=T.length?T.map(t=>`<a href="#chat" data-th="${esc(t.id)}" style="display:block;padding:8px;border-radius:10px;text-decoration:none;color:inherit;${S.chatSel===t.id?'background:var(--soft)':''}"><b>${t.channel==='line'?'🟢 LINE':'🔵 Messenger'}${t.outcome==='won'?' · 🏆 ซื้อแล้ว':''} · ${esc(t.name||t.uid.slice(-6))}</b> ${t.mode==='human'?'<span class="pill draft">ทีมงาน</span>':'<span class="pill published">บอท</span>'} ${t.unread?`<span class="pill bad">${t.unread}</span>`:''}<br><small class="muted">${esc((t.last_text||'').slice(0,60))} · ${new Date(t.last_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</small></a>`).join(''):'<p class="muted" style="padding:8px">ยังไม่มีลูกค้าทักมา</p>';
     $('chList').querySelectorAll('[data-th]').forEach(a=>a.onclick=e=>{e.preventDefault();S.chatSel=a.dataset.th;view();draw();});};
   const view=async()=>{const id=S.chatSel;if(!id)return;const [{data:t},{data:ms}]=await Promise.all([sb.from('chat_threads').select('*').eq('id',id).maybeSingle(),sb.from('chat_messages').select('*').eq('thread_id',id).order('created_at').limit(300)]);if(!t)return;
     if(t.unread)await sb.from('chat_threads').update({unread:0}).eq('id',id);
@@ -436,8 +437,25 @@ async function chatTab(){
     $('chMs').scrollTop=1e6;
     $('chM').onclick=async()=>{await chatFn('mode',{thread:id,mode:t.mode==='human'?'bot':'human'});view();draw();};
     $('chSF').onsubmit=async e=>{e.preventDefault();const x=$('chSI').value.trim();if(!x)return;const r=await chatFn('send',{thread:id,text:x});toast(r.ok?'ส่งแล้ว ✓':'ส่งไม่สำเร็จ: '+(r.error||''));if(r.ok){$('chSI').value='';view();draw();}};};
-  $('chRef').onclick=()=>{draw();view();};
-  draw();view();
+  // การปิดการขาย + ระบบเรียนรู้
+  const learn=async()=>{const box=$('chLearn');if(!box)return;
+    const since=new Date(Date.now()-30*864e5).toISOString();
+    const [{data:th},{data:lr}]=await Promise.all([sb.from('chat_threads').select('id,channel,name,uid,outcome,won_value,order_code,link_sent,handoff_reason,last_at').neq('channel','test').gte('last_at',since).limit(3000),sb.from('chat_learn').select('*').order('created_at',{ascending:false}).limit(1)]);
+    const T=th||[],W=T.filter(t=>t.outcome==='won'),rev=W.reduce((a,t)=>a+Number(t.won_value||0),0),lk=T.filter(t=>t.link_sent>0).length,rate=T.length?(W.length/T.length*100).toFixed(1):'0.0';
+    const R=(lr||[])[0];const SG=R?(R.suggestions||[]):[];
+    box.innerHTML=`<div class="bar"><h2 style="margin:0">📈 การปิดการขายของบอท <small class="muted" style="font-size:13px;font-weight:400">30 วันล่าสุด</small></h2><span class="right"></span><button class="btn" id="lnSync">🔄 อัปเดตยอด</button><button class="btn dark" id="lnRun">🧠 วิเคราะห์ตอนนี้</button></div>
+      <div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0">${[['แชทลูกค้า',fmt(T.length)],['ได้รับลิงก์',fmt(lk)],['ปิดการขาย',fmt(W.length)],['อัตราปิด',rate+'%'],['ยอดจากแชท','฿'+fmt(rev)]].map(([a,b])=>`<div style="background:var(--soft);border-radius:12px;padding:10px 12px"><small class="muted">${a}</small><div style="font-size:22px;font-weight:700">${b}</div></div>`).join('')}</div>
+      <p class="muted" style="font-size:12.5px">นับเป็น "ปิดการขาย" เมื่อลูกค้ากดลิงก์ที่บอทส่งแล้วจ่ายเงินสำเร็จ (หรือ LINE เดียวกับที่ผูกกับออเดอร์) · แชทเงียบเกิน 7 วันถือว่าไม่ซื้อ · อัปเดตอัตโนมัติทุกชั่วโมง · วิเคราะห์อัตโนมัติทุกวันจันทร์ 09:10</p>
+      ${R?`<h3 style="margin:14px 0 6px">รายงานล่าสุด · ${new Date(R.created_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</h3><p>${esc(R.summary||'')}</p>${(R.insights||[]).length?`<ul>${R.insights.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+        <h3 style="margin:14px 0 6px">ถาม-ตอบที่แนะนำให้เพิ่ม <small class="muted" style="font-weight:400">แก้ข้อความได้ก่อนกด "ใช้" · กดแล้วเพิ่มเข้าคู่มือร้านทันที</small></h3>
+        ${SG.map((x,i)=>`<div style="border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:10px 12px;margin:8px 0;${x.status!=='pending'?'opacity:.55':''}"><label style="font-size:13px" class="muted">ลูกค้าถาม</label><textarea data-q="${i}" rows="1" style="width:100%;font-size:14px" ${x.status!=='pending'?'disabled':''}>${esc(x.q)}</textarea><label style="font-size:13px" class="muted">บอทควรตอบ</label><textarea data-a="${i}" rows="3" style="width:100%;font-size:14px" ${x.status!=='pending'?'disabled':''}>${esc(x.a)}</textarea><div class="bar" style="margin-top:6px"><small class="muted">เหตุผล: ${esc(x.why||'-')}</small><span class="right"></span>${x.status==='pending'?`<button class="btn" data-skip="${i}">✖ ไม่ใช้</button><button class="btn dark" data-ok="${i}">✅ ใช้</button>`:`<span class="pill">${x.status==='applied'?'เพิ่มเข้าคู่มือแล้ว':'ข้ามแล้ว'}</span>`}</div></div>`).join('')||'<p class="muted">ไม่มีคำแนะนำ</p>'}`:'<p class="muted">ยังไม่มีรายงาน — เมื่อมีแชทลูกค้าสักระยะ กด "🧠 วิเคราะห์ตอนนี้" ได้เลย</p>'}
+      ${W.length?`<h3 style="margin:14px 0 6px">แชทที่ปิดการขายได้</h3>${W.slice(0,15).map(t=>`<a href="#chat" data-th2="${esc(t.id)}" style="display:block;padding:4px 0">🏆 ${t.channel==='line'?'LINE':'Messenger'} · ${esc(t.name||t.uid.slice(0,10))} · ${esc(t.order_code||'')} · ฿${fmt(t.won_value)}</a>`).join('')}`:''}`;
+    $('lnSync').onclick=async()=>{const r=await chatFn('learn_sync');toast(r.ok?`อัปเดตแล้ว · ปิดการขายใหม่ ${r.won} · ไม่ซื้อ ${r.lost}`:'ไม่สำเร็จ: '+(r.error||''));learn();draw();};
+    $('lnRun').onclick=async e=>{e.target.disabled=true;e.target.textContent='กำลังวิเคราะห์…';const r=await chatFn('learn_run',{days:30});toast(r.ok?`วิเคราะห์เสร็จ · คำแนะนำ ${r.n} ข้อ`:(r.error||'ไม่สำเร็จ'));learn();};
+    box.querySelectorAll('[data-ok],[data-skip]').forEach(b=>b.onclick=async()=>{const ok=b.dataset.ok!==undefined,i=+(ok?b.dataset.ok:b.dataset.skip);const r=await chatFn('learn_apply',{id:R.id,idx:i,ok,edited:{q:box.querySelector(`[data-q="${i}"]`).value,a:box.querySelector(`[data-a="${i}"]`).value}});toast(r.ok?(ok?'เพิ่มเข้าคู่มือร้านแล้ว ✓':'ข้ามแล้ว'):'ไม่สำเร็จ: '+(r.error||''));learn();if(ok){const {data:c2}=await sb.from('chat_config').select('kb').eq('id',1).maybeSingle();const ta=$('chCfg')&&$('chCfg').querySelector('[name=kb]');if(ta&&c2)ta.value=c2.kb||'';}});
+    box.querySelectorAll('[data-th2]').forEach(a=>a.onclick=e=>{e.preventDefault();S.chatSel=a.dataset.th2;view();draw();window.scrollTo({top:0,behavior:'smooth'});});};
+  $('chRef').onclick=()=>{draw();view();learn();};
+  draw();view();learn();
   S.chatT=setInterval(()=>{if(S.tab!=='chat')return clearInterval(S.chatT);draw();},20000);
 }
 
