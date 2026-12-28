@@ -15,6 +15,7 @@ const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_
 const GKEYS = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEMINI_API_KEY_2")].map((x) => (x || "").trim()).filter(Boolean);
 const LINE_TOKEN = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") || "";
 const PAGE_TOKEN = (Deno.env.get("FB_PAGE_TOKEN") || "").trim();
+const CHAT_TOKEN = (Deno.env.get("FB_CHAT_TOKEN") || "").trim(); // token ผู้ใช้ระบบ (pages_messaging) → ขอ Page token ให้เอง
 const USER_TOKEN = (Deno.env.get("FB_USER_TOKEN") || "").trim();
 const APP_SECRET = (Deno.env.get("FB_APP_SECRET") || "").trim();
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
@@ -42,14 +43,15 @@ let ptCache = "";
 async function pageToken(): Promise<string> {
   if (PAGE_TOKEN) return PAGE_TOKEN;
   if (ptCache) return ptCache;
-  if (!USER_TOKEN) throw new Error("ยังไม่มี FB_PAGE_TOKEN / FB_USER_TOKEN");
-  const r = await fetch(`${GRAPH}/${PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(USER_TOKEN)}`);
+  const base = CHAT_TOKEN || USER_TOKEN;
+  if (!base) throw new Error("ยังไม่มี FB_CHAT_TOKEN / FB_PAGE_TOKEN / FB_USER_TOKEN");
+  const r = await fetch(`${GRAPH}/${PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(base)}`);
   const j = await r.json(); if (!j.access_token) throw new Error(j.error?.message || "ขอ Page token ไม่ได้");
   return (ptCache = j.access_token);
 }
-async function fbSend(psid: string, text: string) {
+async function fbSend(psid: string, text: string, tag = "mdth-bot") {
   const t = await pageToken();
-  const r = await fetch(`${GRAPH}/${PAGE_ID}/messages?access_token=${encodeURIComponent(t)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipient: { id: psid }, messaging_type: "RESPONSE", message: { text: text.slice(0, 1990) } }) });
+  const r = await fetch(`${GRAPH}/${PAGE_ID}/messages?access_token=${encodeURIComponent(t)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ recipient: { id: psid }, messaging_type: "RESPONSE", message: { text: text.slice(0, 1990), metadata: tag } }) });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status);
 }
 async function notifyAdmins(text: string) {
@@ -179,7 +181,7 @@ async function onFb(b: any) {
     try {
       const psid = String(ev.sender?.id || ""); if (!psid || psid === PAGE_ID) {
         // ข้อความที่เพจส่งเอง (echo): ถ้าไม่ใช่บอท = แอดมินตอบเองใน Inbox → ให้บอทเงียบ
-        if (ev.message?.is_echo && !ev.message?.app_id && ev.recipient?.id) { const id = "fb:" + ev.recipient.id; await db.from("chat_threads").update({ mode: "human", human_until: new Date(Date.now() + 12 * 3600e3).toISOString(), handoff_reason: "แอดมินตอบใน Inbox" }).eq("id", id); }
+        if (ev.message?.is_echo && ev.message?.metadata !== "mdth-bot" && ev.message?.metadata !== "mdth-admin" && ev.recipient?.id) { const id = "fb:" + ev.recipient.id; await db.from("chat_threads").update({ mode: "human", human_until: new Date(Date.now() + 12 * 3600e3).toISOString(), handoff_reason: "แอดมินตอบใน Inbox" }).eq("id", id); }
         continue;
       }
       if (ev.message?.is_echo) continue;
@@ -223,7 +225,13 @@ Deno.serve(async (req) => {
   try {
     if (b.action === "ping") {
       let fb = "", fbOk = false; try { await pageToken(); fbOk = true; } catch (e) { fb = (e as Error).message; }
-      return json({ ok: true, gemini: GKEYS.length, line: !!LINE_TOKEN, fbPage: fbOk, fbErr: fb, appSecret: !!APP_SECRET, webhook: URL_ + "/functions/v1/chat", verify: VERIFY });
+      return json({ ok: true, gemini: GKEYS.length, line: !!LINE_TOKEN, fbPage: fbOk, fbErr: fb, appSecret: !!APP_SECRET, chatToken: !!CHAT_TOKEN, webhook: URL_ + "/functions/v1/chat", verify: VERIFY });
+    }
+    if (b.action === "fb_subscribe" || b.action === "fb_status") { // ผูกเพจกับแอปเพื่อรับข้อความ (pages_manage_metadata)
+      const pt = await pageToken();
+      if (b.action === "fb_subscribe") { const r = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,message_echoes&access_token=${encodeURIComponent(pt)}`, { method: "POST" }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status); }
+      const r2 = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?access_token=${encodeURIComponent(pt)}`); const j2 = await r2.json();
+      return json({ ok: !j2.error, apps: (j2.data || []).map((x: any) => ({ name: x.name, fields: x.subscribed_fields })), error: j2.error?.message });
     }
     if (b.action === "test") { // ทดลองถามบอท (ไม่ส่งออกไปไหน)
       if (b.reset) await db.from("chat_threads").delete().eq("id", "test:admin");
@@ -234,7 +242,7 @@ Deno.serve(async (req) => {
       if (!th) return json({ ok: false, error: "no thread" }, 404);
       const text = String(b.text || "").trim(); if (!text) return json({ ok: false, error: "empty" }, 400);
       if (th.channel === "line") { const r = await lineApi("/v2/bot/message/push", { to: th.uid, messages: [{ type: "text", text: text.slice(0, 4900) }] }); if (!r.ok) throw new Error(r.data?.message || "LINE " + r.status); }
-      else if (th.channel === "fb") await fbSend(th.uid, text);
+      else if (th.channel === "fb") await fbSend(th.uid, text, "mdth-admin");
       await log(th.id, "admin", text);
       await db.from("chat_threads").update({ mode: "human", human_until: new Date(Date.now() + 12 * 3600e3).toISOString(), unread: 0, last_at: now() }).eq("id", th.id);
       return json({ ok: true });
