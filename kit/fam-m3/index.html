@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ห้องเรียน ม.3 ทั้งหมด · ManiDigitalTH</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Kanit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--bg:#f4f6fb;--pri:#0f766e;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font-family:Sarabun,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{background:var(--pri);color:#fff;padding:16px}header h1{font:700 21px Kanit,sans-serif;margin:0}header small{opacity:.85}
+main{max-width:820px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font:500 18px Kanit,sans-serif;margin:0 0 10px}
+input{font:600 20px Kanit,sans-serif;letter-spacing:1px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%;max-width:320px;text-transform:uppercase}
+button,a.b{font:600 15px Sarabun,sans-serif;border:0;border-radius:10px;padding:10px 14px;background:var(--pri);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+a.t{display:block;border:1.5px solid var(--line);border-left:6px solid var(--c,#0f766e);border-radius:12px;padding:12px;text-decoration:none;color:var(--ink);background:#fff}
+a.t b{display:block;font:500 16px Kanit,sans-serif}a.t span{color:var(--mut);font-size:14px}a.t:hover{border-color:var(--c)}
+.err{color:#b91c1c;font-weight:600}.mut{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>ห้องเรียนออนไลน์ ม.3 ทั้งหมด</h1><small>ภาษาไทย · English Program · แล็บจำลอง — รหัสเดียวเปิดได้ทุกห้อง</small></header>
+<main>
+<div class="card" id="in"><h2>ใส่รหัส</h2><input id="c" placeholder="F3-XXXX-XXXX" autocomplete="off"> <button id="go">เข้าห้องเรียน</button><p id="m" class="mut"></p></div>
+<div id="out" hidden>
+ <div class="card"><h2>📘 ข้อสอบ + แล็บ ม.3</h2><div class="grid" id="g1"></div></div>
+ <div class="card"><h2>🧪 แล็บจำลองฟิสิกส์ (ตัวเต็ม)</h2><div class="grid" id="g2"></div></div>
+ <p class="mut">ใช้ได้ไม่เกิน 3 เครื่อง · ไม่มีวันหมดอายุ · <a href="#" id="lo">เปลี่ยนรหัส</a></p>
+</div>
+</main>
+<script src="/config.js"></script>
+<script>
+(function(){
+var SB=MDTH.url,AK=MDTH.anon,LS='mdth_kit_fam-m3';
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function devId(){var d=ls('mdth_kit_dev');if(!d){d='k'+Math.random().toString(36).slice(2)+Date.now().toString(36);ls('mdth_kit_dev',d)}return d}
+var ROOMS=[['m3','ชุดติว ม.3 (8 บท)','สรุปบทติว · ข้อสอบ · แล็บ','#0f766e'],['sci-m3','เก่งวิทย์ ม.3 (ภาษาไทย)','ข้อสอบ 8 บท · แล็บ 17 ตัว','#1e40af'],['sci-ep-m3','เก่งวิทย์ EP ม.3 (English)','Exams · Labs in English','#6d28d9']];
+var SIMS=[['circuit','Circuit Lab · วงจรไฟฟ้า'],['junior','Circuit Lab Junior'],['static','Static Lab · ไฟฟ้าสถิต'],['wave','Wave Lab · คลื่น'],['optics','Optics Lab · แสง'],['magnet','Magnet Lab · แม่เหล็ก'],['motion','Motion Lab · การเคลื่อนที่'],['energy','Energy Lab · พลังงาน'],['iv','I-V Lab · กระแส-แรงดัน'],['motor','Motor Lab · มอเตอร์'],['logic','Logic Lab · วงจรตรรกะ']];
+var $=function(i){return document.getElementById(i)};
+function show(code){var q='?c='+encodeURIComponent(code);
+ $('g1').innerHTML=ROOMS.map(function(r){return '<a class="t" style="--c:'+r[3]+'" href="/kit/'+r[0]+'/'+q+'"><b>'+r[1]+'</b><span>'+r[2]+'</span></a>'}).join('');
+ $('g2').innerHTML=SIMS.map(function(s){return '<a class="t" style="--c:#c2410c" href="/kit/sim-'+s[0]+'/'+q+'"><b>'+s[1]+'</b><span>เปิดเต็มจอ</span></a>'}).join('');
+ $('in').hidden=true;$('out').hidden=false}
+async function check(code){$('m').textContent='กำลังตรวจรหัส…';
+ try{var r=await fetch(SB+'/functions/v1/learn',{method:'POST',headers:{apikey:AK,'content-type':'application/json'},body:JSON.stringify({action:'kit',kit:'sci-m3',code:code,device:devId()})});var j=await r.json();
+  if(j.ok){ls(LS,code);show(code);return}
+  $('m').innerHTML='<span class="err">'+(j.error==='devices'?'ใช้ครบ 3 เครื่องแล้ว':j.error==='expired'?'รหัสหมดอายุ':'รหัสไม่ถูกต้อง')+'</span>';ls(LS,null)
+ }catch(e){$('m').innerHTML='<span class="err">เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง</span>'}}
+$('go').onclick=function(){var c=$('c').value.trim().toUpperCase();if(c)check(c)};
+$('lo').onclick=function(e){e.preventDefault();ls(LS,null);location.href=location.pathname};
+var u=(location.search.match(/[?&]c=([A-Za-z0-9-]+)/)||[])[1];
+if(u){u=u.toUpperCase();history.replaceState(null,'',location.pathname);check(u)}else if(ls(LS)){check(ls(LS))}
+})();
+</script>
+</body>
+</html>

@@ -20,15 +20,18 @@ const KIT_GROUPS: Record<string, string[]> = {
   "ent1-all": ["ent1-sci", "ent1-math", "ent1-eng", "ent1-thai", "ent1-soc"],
   "sci-m123": ["sci-m1", "sci-m2", "sci-m3"],
   "sciep-m123": ["sci-ep-m1", "sci-ep-m2", "sci-ep-m3"],
+  // รหัสครอบครัว (ไม่ขาย · ออกเองในหลังบ้าน/SQL): ม.3 ทั้งหมด ไทย + EP + แล็บจำลอง · ไม่มีวันหมดอายุ
+  "fam-m3": ["m3", "sci-m3", "sci-ep-m3"],
   "m4-all10": ["ent4-sci", "ent4-math", "ent4-eng", "ent4-thai", "ent4-soc", "tu4-sci", "tu4-math", "tu4-eng", "tu4-thai", "tu4-soc"],
 };
-Object.assign(KIT_PREFIX, { "vip1": "V1", "ent4-all": "G4", "tu4-all": "GU", "ent1-all": "GP", "sci-m123": "GS", "sciep-m123": "GE", "m4-all10": "GA" });
+Object.assign(KIT_PREFIX, { "vip1": "V1", "ent4-all": "G4", "tu4-all": "GU", "ent1-all": "GP", "sci-m123": "GS", "sciep-m123": "GE", "m4-all10": "GA", "fam-m3": "F3" });
 // แล็บจำลองตัวเต็ม (ขายในไทยแบบรหัส เล่นออนไลน์ 1 ปี 3 เครื่อง · ไม่ส่งไฟล์ HTML): kit = sim-<name> · ไฟล์ courses/kit/_sim/<name>.html
 const SIMS: Record<string, string> = { static: "Static_Lab", wave: "Wave_Lab", optics: "Optics_Lab", logic: "Logic_Lab", magnet: "Magnet_Lab", motion: "Motion_Lab", energy: "Energy_Lab", iv: "IV_Lab", motor: "Motor_Lab", junior: "Circuit_Lab_Junior", circuit: "Circuit_Lab" };
 const SIM_PFX: Record<string, string> = { static: "LS", wave: "LW", optics: "LO", logic: "LG", magnet: "LM", motion: "LN", energy: "LE", iv: "LV", motor: "LR", junior: "LJ", circuit: "LC" };
 for (const n of Object.keys(SIMS)) KIT_PREFIX["sim-" + n] = SIM_PFX[n];
 KIT_PREFIX["sim-all"] = "LA";
 KIT_GROUPS["sim-all"] = Object.keys(SIMS).map((n) => "sim-" + n);
+KIT_GROUPS["fam-m3"].push(...KIT_GROUPS["sim-all"]);
 const kitAllows = (codeKit: string, kit: string) => codeKit === kit || (KIT_GROUPS[codeKit] || []).includes(kit);
 
 const KIT_AL = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -270,7 +273,7 @@ Deno.serve(async (req) => {
     }
     const up: Record<string, unknown> = { devices: devs };
     let until = k.expires_at;
-    if (!k.activated_at) { until = /^vip\d+$/.test(String(k.kit)) ? null : new Date(now.getTime() + 365 * 864e5).toISOString(); up.activated_at = now.toISOString(); up.expires_at = until; } // ห้อง VIP ไม่มีวันหมดอายุ
+    if (!k.activated_at) { until = /^(vip\d+|fam-.+)$/.test(String(k.kit)) ? null : new Date(now.getTime() + 365 * 864e5).toISOString(); up.activated_at = now.toISOString(); up.expires_at = until; } // ห้อง VIP ไม่มีวันหมดอายุ
     if (!k.activated_at || devs.length !== (k.devices || []).length) await db.from("kit_codes").update(up).eq("code", fmt);
     const units = k.scope === "all" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [Number(String(k.scope).replace(/\D/g, "")) || 0];
     const g = String(b.get || "check");
