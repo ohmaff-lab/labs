@@ -522,13 +522,16 @@ Deno.serve(async (req) => {
   if (a === "report") {
     const msg = String(b.msg || "").trim().slice(0, 600);
     if (msg.length < 3 || b.website) return json({ ok: false, error: "msg" }, 400);
+    const phone = String(b.phone || "").replace(/\D/g, "");
+    if (!/^0\d{8,9}$/.test(phone)) return json({ ok: false, error: "phone" }, 400);
+    const phoneFmt = phone.length === 10 ? `${phone.slice(0, 3)}-${phone.slice(3, 6)}-${phone.slice(6)}` : `${phone.slice(0, 2)}-${phone.slice(2, 5)}-${phone.slice(5)}`;
     let o: any = null;
     if (isUuid(b.t)) ({ data: o } = await db.from("orders").select("code,email,status,amount").eq("dl_token", b.t).maybeSingle());
     else if (isUuid(b.secret)) ({ data: o } = await db.from("orders").select("code,email,status,amount").eq("code", String(b.code || "")).eq("secret", b.secret).maybeSingle());
     if (!o) return json({ ok: false, error: "not_found" }, 404);
     const ST: Record<string, string> = { pending: "รอชำระ", review: "รอตรวจสลิป", paid: "ชำระแล้ว", rejected: "ไม่ผ่าน" };
-    await lineAdmins(`🆘 ลูกค้าแจ้งปัญหา ${o.code} (${ST[o.status] || o.status} · ${baht(o.amount)})\n${o.email}\n“${msg}”\n${SITE}/admin/#orders`);
-    try { for (const ad of await adminEmails()) await mail(ad, `ลูกค้าแจ้งปัญหา: ${o.code}`, `<p>คำสั่งซื้อ <b>${o.code}</b> · ${ST[o.status] || o.status} · ${baht(o.amount)}</p><p>จาก ${esc(o.email)}</p><blockquote style="border-left:3px solid #f59e0b;padding-left:10px">${esc(msg)}</blockquote><p>ตอบกลับลูกค้าที่อีเมลด้านบน · <a href="${SITE}/admin/#orders">เปิดหลังบ้าน</a></p>`); } catch (_) {}
+    await lineAdmins(`🆘 ลูกค้าแจ้งปัญหา ${o.code} (${ST[o.status] || o.status} · ${baht(o.amount)})\n${o.email}\n📞 ${phoneFmt}\n“${msg}”\n${SITE}/admin/#orders`);
+    try { for (const ad of await adminEmails()) await mail(ad, `ลูกค้าแจ้งปัญหา: ${o.code}`, `<p>คำสั่งซื้อ <b>${o.code}</b> · ${ST[o.status] || o.status} · ${baht(o.amount)}</p><p>จาก ${esc(o.email)} · 📞 <a href="tel:${phone}">${phoneFmt}</a></p><blockquote style="border-left:3px solid #f59e0b;padding-left:10px">${esc(msg)}</blockquote><p>โทรกลับหรือตอบลูกค้าที่อีเมลด้านบน · <a href="${SITE}/admin/#orders">เปิดหลังบ้าน</a></p>`); } catch (_) {}
     return json({ ok: true });
   }
   if (a === "recheck_pending") {
