@@ -13,6 +13,11 @@ const BREVO = Deno.env.get("BREVO_API_KEY") || Deno.env.get("manidigitalth") || 
 const SLIPKEY = Deno.env.get("EASYSLIP_API_KEY") || "";
 const OPN = Deno.env.get("OPN_SECRET_KEY") || "";
 const LINE_TOKEN = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") || "";
+// กุญแจผู้ช่วย (Claude) ใช้ตอนคอมผู้ใช้ปิด: ทำได้เฉพาะ ดูสถานะ/ส่งอีเมลซ้ำ/ส่งลิงก์ดาวน์โหลดทาง LINE · ไม่อนุมัติเงิน ไม่แก้ราคา
+const AGENT_KEY = Deno.env.get("AGENT_KEY") || "";
+const AGENT_ACTS = ["ping", "order_info", "orders_attention", "resend", "dl_line"];
+const dlUrl = (o: any) => `${SITE}/?openExternalBrowser=1#/dl/${o.dl_token}`;
+const dlText = (o: any) => `คำสั่งซื้อ ${o.code} ชำระเรียบร้อยแล้วครับ 🙏\n\n⬇ ดาวน์โหลดไฟล์ (กดซ้ำได้):\n${dlUrl(o)}\n\n💻 ถ้าซื้อชุดที่มีห้องเรียนออนไลน์ ในหน้าเดียวกันจะมี "รหัส" ให้กดเข้าห้องเรียนแล้วใส่รหัสนั้นได้เลย\nถ้าเปิดไม่ได้ ทักกลับมาได้เลยครับ`;
 // Meta Conversions API: ส่ง Purchase จากหลังบ้าน (event_id = pur-<code> ตรงกับ Pixel หน้าเว็บ → Meta ตัดซ้ำ) · Secret META_CAPI_TOKEN
 const CAPI_TOKEN = Deno.env.get("META_CAPI_TOKEN") || "";
 const PIXEL_ID = "1454413588154254";
@@ -583,7 +588,16 @@ Deno.serve(async (req) => {
   }
 
   // ---------- ผู้ดูแล ----------
-  if (!(await isAdmin(req, a === "ping" ? "" : "orders"))) return json({ ok: false, error: "forbidden" }, 403);
+  const agentKey = req.headers.get("x-agent-key") || "";
+  const isAgent = AGENT_KEY.length >= 32 && agentKey.length === AGENT_KEY.length && agentKey === AGENT_KEY && AGENT_ACTS.includes(a);
+  if (!isAgent && !(await isAdmin(req, a === "ping" ? "" : "orders"))) return json({ ok: false, error: "forbidden" }, 403);
+  // รายการที่ควรดู: รอตรวจสลิป · จ่ายแล้ว 3 วันล่าสุดแต่ยังไม่เปิดลิงก์ดาวน์โหลด
+  if (a === "orders_attention") {
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const { data: rv } = await db.from("orders").select("code,total,created_at,slip_at").eq("status", "review").order("created_at", { ascending: false }).limit(30);
+    const { data: pd } = await db.from("orders").select("code,total,paid_at,dl_views,line_uid").eq("status", "paid").gte("paid_at", since).order("paid_at", { ascending: false }).limit(50);
+    return json({ ok: true, review: rv || [], paid_unopened: (pd || []).filter((x: any) => !x.dl_views).map((x: any) => ({ code: x.code, total: x.total, paid_at: x.paid_at, line_linked: !!x.line_uid })) });
+  }
   if (a === "ping") return json({ ok: true, auto: !!SLIPKEY, mail: !!BREVO, opn: !!OPN, line: !!LINE_TOKEN });
   // ยกเลิกโค้ด (ลูกค้ายกเลิก/คืนเงินในตลาด): ปิดโค้ด · ถ้าแลกแล้ว → ปิดคำสั่งซื้อ 0 บาท (ลิงก์ดาวน์โหลดใช้ไม่ได้) และหักวันสมาชิกที่ได้จากโค้ดนี้
   if (a === "revoke_code") {
@@ -616,8 +630,27 @@ Deno.serve(async (req) => {
     }
     return json({ ok: true, codes: out });
   }
-  const { data: o } = await db.from("orders").select("*").eq("id", String(b.id || "")).maybeSingle();
+  const { data: o } = b.id ? await db.from("orders").select("*").eq("id", String(b.id)).maybeSingle() : await db.from("orders").select("*").eq("code", String(b.code || "").trim().toUpperCase()).maybeSingle();
   if (!o) return json({ ok: false, error: "not_found" }, 404);
+  if (a === "order_info") {
+    const { data: kc } = await db.from("kit_codes").select("kit,activated_at,revoked").eq("channel", "web").eq("mp_order", o.code);
+    return json({ ok: true, order: { code: o.code, status: o.status, total: o.total, paid_amount: o.paid_amount, created_at: o.created_at, paid_at: o.paid_at, items: (o.items as any[]).map((i) => i.title), email: maskMail(o.email), line_linked: !!o.line_uid, dl_views: o.dl_views, dl_clicks: o.dl_clicks, dl_last_at: o.dl_last_at, note: o.note, kits: (kc || []).map((k: any) => ({ kit: k.kit, activated: !!k.activated_at, revoked: k.revoked })) } });
+  }
+  // ส่งลิงก์ดาวน์โหลดทาง LINE: ไป LINE ที่ผูกกับคำสั่งซื้อ หรือห้องแชท LINE ที่ระบุ (thread = line:U…)
+  if (a === "dl_line") {
+    if (o.status !== "paid") return json({ ok: false, error: "not_paid" }, 400);
+    let to = o.line_uid || ""; let th: any = null;
+    if (b.thread) { const r = await db.from("chat_threads").select("id,channel,uid").eq("id", String(b.thread)).maybeSingle(); th = r.data; if (!th || th.channel !== "line") return json({ ok: false, error: "thread_not_line" }, 400); to = th.uid; }
+    if (!to) return json({ ok: false, error: "no_line" }, 400);
+    if (!LINE_TOKEN) return json({ ok: false, error: "no_line_token" }, 400);
+    const text = dlText(o);
+    const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { Authorization: "Bearer " + LINE_TOKEN, "content-type": "application/json" }, body: JSON.stringify({ to, messages: [{ type: "text", text }] }) });
+    if (!r.ok) return json({ ok: false, error: "LINE " + r.status }, 502);
+    const tid = th?.id || ("line:" + to);
+    const { data: ex } = await db.from("chat_threads").select("id").eq("id", tid).maybeSingle();
+    if (ex) { await db.from("chat_messages").insert({ thread_id: tid, role: "admin", text, meta: { kind: "dl_link", order: o.code, by: isAgent ? "agent" : "admin" } }); await db.from("chat_threads").update({ mode: "human", human_until: new Date(Date.now() + 12 * 3600e3).toISOString(), unread: 0, last_at: new Date().toISOString() }).eq("id", tid); }
+    return json({ ok: true, via: isAgent ? "agent" : "admin" });
+  }
   if (a === "approve") { await markPaid(o, "ผู้ดูแลอนุมัติ"); return json({ ok: true }); }
   if (a === "reject") {
     await db.from("orders").update({ status: "rejected", note: String(b.note || "ตรวจสอบการชำระเงินไม่ผ่าน").slice(0, 200) }).eq("id", o.id);
