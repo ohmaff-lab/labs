@@ -155,12 +155,45 @@ async function orderStatus(code: string) {
 }
 
 // หัวใจ: รับข้อความลูกค้า → คืนข้อความตอบ (หรือ null = ไม่ตอบ เพราะทีมงานดูแลอยู่)
-async function answer(channel: string, uid: string, text: string, opt: { send?: boolean } = {}) {
+// ---------- ลูกค้าทักจากโพสต์/โฆษณา/หน้าแลนดิ้ง: ส่งลิงก์ชุดที่ตรง + ตัวเลือก + วิธีสั่งซื้อ ในข้อความเดียว ----------
+const PROD: Record<string, { name: string; pdf: string; online: string; lp: string; extra?: string }> = {
+  tu4: { name: "แนวข้อสอบเข้า ม.4 เตรียมอุดม (TU) ครบ 5 วิชา", pdf: "kit-tu4-pdf", online: "kit-tu4-all", lp: "/lp/tu4/", extra: "kit-m4-all10" },
+  ent4: { name: "แนวข้อสอบเข้า ม.4 สาธิต ครบ 5 วิชา", pdf: "kit-ent4-pdf", online: "kit-ent4-all", lp: "/lp/ent4/", extra: "kit-m4-all10" },
+  ent1: { name: "แนวข้อสอบเข้า ม.1 สาธิต ครบ 5 วิชา", pdf: "kit-ent1-pdf", online: "kit-ent1-all", lp: "/lp/ent1/" },
+};
+function detectProd(text: string, ref = ""): string {
+  const r = ref.toLowerCase(); const m = r.match(/(tu4|ent1|ent4)/); if (m) return m[1];
+  const s = text.replace(/\s+/g, " ");
+  if (/เตรียมอุดม|\bTU\b|ม\.?\s?4\s?TU/i.test(s)) return "tu4";
+  if (/(สอบ\s?)?เข้า\s?ม\.?\s?1|ป\.?\s?6\s?สอบ/.test(s)) return "ent1";
+  if (/(สอบ\s?)?เข้า\s?ม\.?\s?4/.test(s)) return "ent4";
+  return "";
+}
+async function prodIntro(key: string, first: boolean) {
+  const p = PROD[key]; const ids = [p.pdf, p.online, p.extra].filter(Boolean) as string[];
+  const { data } = await db.from("items").select("id,title,price,status").in("id", ids);
+  const it = (id?: string) => (data || []).find((x: any) => x.id === id && x.status === "published");
+  const price = (id?: string) => { const x = it(id); return x ? `ราคา ฿${Number(x.price).toLocaleString("th-TH")}` : ""; };
+  const L: string[] = [];
+  L.push(`${first ? "สวัสดีครับ 😊 ผู้ช่วยอัตโนมัติของ ManiDigitalTH ครับ\n" : ""}ชุดที่สนใจคือ 📚 ${p.name}`);
+  if (it(p.pdf)) L.push(`\n🛒 แนะนำ: ไฟล์ PDF 5 เล่ม + ห้องเรียนออนไลน์ 1 ปี · ${price(p.pdf)}\n${SITE}/#/p/${p.pdf}`);
+  const opts: string[] = [];
+  if (it(p.online)) opts.push(`💻 ชุดออนไลน์อย่างเดียว (1 รหัส ทุกวิชา) · ${price(p.online)}\n${SITE}/#/p/${p.online}`);
+  if (p.extra && it(p.extra)) opts.push(`🎯 ม.4 ทุกสนาม 10 วิชา (ทั่วไป + TU) · ${price(p.extra)}\n${SITE}/#/p/${p.extra}`);
+  opts.push(`📝 ลองทำ 3 ข้อฟรีก่อนตัดสินใจ\n${SITE}${p.lp}`);
+  L.push(`\nตัวเลือกอื่น\n${opts.join("\n")}`);
+  L.push(`\nวิธีสั่งซื้อ\n1) กดลิงก์ชุดที่เลือก › ใส่อีเมล › กดสั่งซื้อ\n2) สแกน QR โอนให้ตรงยอดที่แสดง (มีเศษสตางค์) แล้วแนบสลิปในหน้าคำสั่งซื้อ\n3) ระบบตรวจสลิปอัตโนมัติ ได้ลิงก์ดาวน์โหลด + รหัสห้องเรียนทันที และส่งทางอีเมลด้วย\n(สั่งครั้งเดียวพอ ไม่ต้องกดสั่งซ้ำ)`);
+  L.push(`\nสงสัยตรงไหนถามได้เลย หรือพิมพ์ "คุยกับแอดมิน" ได้ทุกเมื่อครับ`);
+  return L.join("\n");
+}
+
+async function answer(channel: string, uid: string, text: string, opt: { send?: boolean; ref?: string } = {}) {
   const c = await cfg();
   const th = await thread(channel, uid);
   const unread = (th.unread || 0) + 1;
-  await log(th.id, "user", text);
-  await db.from("chat_threads").update({ last_at: now(), last_text: text.slice(0, 200), unread }).eq("id", th.id);
+  const utext = text || (opt.ref ? `[เปิดแชทจาก ${opt.ref}]` : "");
+  await log(th.id, "user", utext, opt.ref ? { ref: opt.ref } : null);
+  await db.from("chat_threads").update({ last_at: now(), last_text: utext.slice(0, 200), unread }).eq("id", th.id);
   const chOn = channel === "line" ? c.line_on !== false : channel === "fb" ? c.fb_on !== false : true;
   if (th.mode === "human" && th.human_until && new Date(th.human_until) > new Date()) return { reply: null, mode: "human" };
   if (th.mode === "human") await db.from("chat_threads").update({ mode: "bot", human_until: null }).eq("id", th.id);
@@ -177,6 +210,19 @@ async function answer(channel: string, uid: string, text: string, opt: { send?: 
   if (HUMAN_RE.test(text)) return await handoff("ลูกค้าขอคุยกับทีมงาน/เรื่องการชำระ");
   const om = ORDER_RE.exec(text);
   if (om) { const r = await orderStatus(om[0]); await log(th.id, "bot", r, { order: om[0] }); return { reply: r, mode: "bot" }; }
+  // ทักจากโพสต์/โฆษณา/แลนดิ้ง (ref) · ข้อความแรก · ข้อความ "สนใจ…" · หรือกดปุ่มชุด → ส่งลิงก์ตรงชุด + ตัวเลือก + วิธีสั่งซื้อ (ไม่ใช้ AI)
+  const pk = detectProd(text, opt.ref || "");
+  if (pk) {
+    const { count: nb } = await db.from("chat_messages").select("id", { count: "exact", head: true }).eq("thread_id", th.id).neq("role", "user");
+    const isFirst = (nb || 0) === 0;
+    if (opt.ref || isFirst || /^\s*(สนใจ|อยากได้|ขอ(ลิงก์|ราคา|รายละเอียด))/.test(text) || DEF_QUICK.includes(text)) {
+      const r = await tagLinks(await prodIntro(pk, isFirst), th);
+      const quick = ["📄 PDF กับออนไลน์ต่างกันไง", "🛒 สั่งซื้อแล้วได้อะไร", "💬 คุยกับแอดมิน"];
+      await log(th.id, "bot", r, { intro: pk, ref: opt.ref || null, quick });
+      return { reply: r, mode: "bot", quick };
+    }
+  }
+  if (!text) return { reply: null, mode: "bot" };
 
   const day = new Date(Math.floor((Date.now() + 7 * 3600e3) / 864e5) * 864e5 - 7 * 3600e3); // เที่ยงคืนเวลาไทย
   const { count } = await db.from("chat_messages").select("id", { count: "exact", head: true }).eq("role", "bot").gte("created_at", day.toISOString()).not("meta->>ai", "is", null);
@@ -314,8 +360,10 @@ async function onFb(b: any) {
       }
       if (ev.message?.is_echo) continue;
       const text = String(ev.message?.text || ev.postback?.title || "").trim();
-      if (!text) continue;
-      const r = await answer("fb", psid, text);
+      const refo = ev.referral || ev.postback?.referral || ev.message?.referral || null; // m.me?ref= · โฆษณา · ปุ่มเริ่มต้น
+      const ref = refo ? String(refo.ref || (refo.ad_id ? "ad_" + refo.ad_id : "") || refo.source || "") : "";
+      if (!text && !ref) continue;
+      const r = await answer("fb", psid, text, { ref });
       if (r.reply) await fbSend(psid, r.reply, "mdth-bot", (r as any).quick || []);
     } catch (e) { console.error("fb", (e as Error).message); }
   }
@@ -367,7 +415,7 @@ Deno.serve(async (req) => {
     if (b.action === "fb_subscribe" || b.action === "fb_status") { // ผูกเพจกับแอปเพื่อรับข้อความ (pages_manage_metadata)
       if (b.refresh) { ptCache = ""; await derivePageToken(true); }
       const pt = await pageToken();
-      if (b.action === "fb_subscribe") { const r = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,message_echoes&access_token=${encodeURIComponent(pt)}`, { method: "POST" }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status); }
+      if (b.action === "fb_subscribe") { const r = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,messaging_referrals,message_echoes&access_token=${encodeURIComponent(pt)}`, { method: "POST" }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error?.message || "HTTP " + r.status); }
       const r2 = await fetch(`${GRAPH}/${PAGE_ID}/subscribed_apps?access_token=${encodeURIComponent(pt)}`); const j2 = await r2.json();
       return json({ ok: !j2.error, apps: (j2.data || []).map((x: any) => ({ name: x.name, fields: x.subscribed_fields })), error: j2.error?.message });
     }
