@@ -1270,8 +1270,6 @@ function fbForm(r){
     if(error)return toast('บันทึกไม่สำเร็จ: '+error.message);toast('บันทึกแล้ว ✓');$('fbEdit').innerHTML='';fbList();};
 }
 
-start();
-})();
 /* ---------- 🎬 คิว TikTok / YouTube (ใช้คู่กับส่วนขยาย Chrome "Mani Social Helper") ---------- */
 const SO_ST={draft:['ร่าง','draft'],ready:['พร้อมลง','published'],scheduled:['ตั้งเวลาแล้ว','published'],posted:['เผยแพร่แล้ว','published'],error:['ผิดพลาด','hidden'],cancelled:['ยกเลิก','hidden']};
 const soShow=t=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
@@ -1380,6 +1378,9 @@ function soHelp(){
    <li>สถิติ: เปิดหน้าโพสต์ TikTok / เนื้อหา YouTube › "📊 ดึงยอดวิว" › ดูที่แท็บ 📊 สถิติ</li></ol>
    <p class="muted">⚠️ ส่วนขยายอ่านปุ่มภาษาไทยบนหน้าเว็บ — ถ้า TikTok/YouTube เปลี่ยนหน้าตาแล้วกรอกไม่ครบ แผงจะแจ้ง ❌ พร้อมขั้นที่ติด และบันทึกข้อความไว้ในคอลัมน์ผิดพลาด</p>`;
 }
+
+start();
+})();
 </script>
 </body>
 </html>
