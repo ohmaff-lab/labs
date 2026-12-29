@@ -67,3 +67,10 @@ grant all on public.social_posts, public.social_products, public.social_stats to
 insert into storage.buckets (id, name, public, file_size_limit) values ('socialclips','socialclips',false,209715200) on conflict (id) do nothing;
 drop policy if exists "socialclips team all" on storage.objects;
 create policy "socialclips team all" on storage.objects for all using (bucket_id = 'socialclips' and public.has_perm('news')) with check (bucket_id = 'socialclips' and public.has_perm('news'));
+
+-- เพิ่ม 29 ธ.ค.: Pinterest + Facebook ต่างประเทศ + YouTube ช่องอังกฤษ
+alter table public.social_posts drop constraint if exists social_posts_platform_check;
+alter table public.social_posts add constraint social_posts_platform_check check (platform in ('tiktok','youtube','pinterest','facebook'));
+alter table public.social_posts add column if not exists channel text not null default 'th';  -- th | en (YouTube / Facebook)
+alter table public.social_posts add column if not exists link text;   -- Pinterest: ลิงก์ปลายทาง 1 ลิงก์ (Etsy / Payhip / Gumroad)
+alter table public.social_posts add column if not exists board text;  -- Pinterest: ชื่อบอร์ด
