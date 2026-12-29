@@ -135,7 +135,7 @@ tr.sub td{font-size:13px;background:#fafbfc}
 <body>
 <header class="top"><div class="in">
   <a class="logo" href="../" title="ไปหน้าร้าน"><i class="lg"><img src="/brand/logo.svg" alt="" width="38" height="38"></i>หลังบ้าน</a>
-  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#chat" data-t="chat" title="บอทตอบลูกค้า LINE / Messenger + ส่งต่อทีมงาน">💬 แชท</a><a href="#ads" data-t="ads" title="ผลโฆษณา Meta + คำแนะนำ (อ่านอย่างเดียว)">📊 โฆษณา</a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
+  <nav id="nav" hidden><a href="#dash" data-t="dash">ภาพรวม</a><a href="#orders" data-t="orders">คำสั่งซื้อ <span id="ordN" class="pill draft" hidden></span></a><a href="#chat" data-t="chat" title="บอทตอบลูกค้า LINE / Messenger + ส่งต่อทีมงาน">💬 แชท</a><a href="#ads" data-t="ads" title="ผลโฆษณา Meta + คำแนะนำ (อ่านอย่างเดียว)">📊 โฆษณา</a><a href="#codes" data-t="codes">โค้ดแลกสิทธิ์</a><a href="#learn" data-t="learn">ห้องเรียน</a><a href="#items" data-t="items">สินค้า</a><a href="#leads" data-t="leads">รายชื่อ</a><a href="#aff" data-t="aff">แถบสินค้า</a><a href="#news" data-t="news">ข่าว/โปร</a><a href="#mail" data-t="mail">อีเมล</a><a href="#settings" data-t="settings">ตั้งค่าร้าน</a><a href="#team" data-t="team">ทีมงาน</a><a href="#fb" data-t="fb" title="โพสต์ Reels ลงเพจ Mani Digital TH">📣 โพสต์ Facebook</a><a href="#social" data-t="social" title="คิว TikTok (ปักตะกร้า) + YouTube ผ่านส่วนขยาย Chrome">🎬 คิว TikTok/YouTube</a><a href="studio/" data-t="studio" title="ทำคลิปสั้นจากซิม + เสียงพากย์ไทย">🎬 สตูดิโอคลิป</a></nav>
   <div class="who" id="who" hidden><a href="#account" id="whoE" style="color:#c9d2e5" title="บัญชีของฉัน / ตั้งรหัสผ่าน"></a><button id="out">ออกจากระบบ</button></div>
 </div></header>
 
@@ -177,7 +177,7 @@ async function start(){
   route(); addEventListener('hashchange',route); if(can('orders')){ordBadge(); setInterval(ordBadge,60000);}
 }
 async function savePw(id,pw){ try{ if(window.PasswordCredential&&navigator.credentials) await navigator.credentials.store(new PasswordCredential({id,password:pw,name:id})); }catch(e){} }
-function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='fb')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders');if(t==='chat')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
+function can(t){ if(!S.me)return false; if(t==='dash'||t==='account')return true; if(S.me.role==='owner')return true; if(t==='team')return false;if(t==='studio')return (S.me.perms||[]).includes('news');if(t==='fb'||t==='social')return (S.me.perms||[]).includes('news');if(t==='codes')return (S.me.perms||[]).includes('orders');if(t==='chat')return (S.me.perms||[]).includes('orders'); return (S.me.perms||[]).includes(t); }
 function loginView(){
   $('app').innerHTML=`<div class="login"><h1>เข้าสู่หลังบ้าน</h1><div class="card"><form id="lf" method="post" action="#" autocomplete="on">
     <label for="em"><b>อีเมล</b></label><input type="email" id="em" name="email" autocomplete="username" placeholder="you@example.com" required>
@@ -214,7 +214,7 @@ function route(){
   let t=(location.hash.slice(1)||'dash'); if(t.includes('='))t='dash'; if(!can(t))t='dash'; S.tab=t;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   if(S.live&&t!=='dash'){sb.removeChannel(S.live);S.live=null;}
-  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab,ads:adsTab,chat:chatTab}[t]||dash)();
+  ({dash,items,leads,settings,aff,news,mail,orders,team,account,learn,codes,fb:fbTab,social:socialTab,ads:adsTab,chat:chatTab}[t]||dash)();
 }
 
 /* ---------- ภาพรวม ---------- */
@@ -1272,6 +1272,114 @@ function fbForm(r){
 
 start();
 })();
+/* ---------- 🎬 คิว TikTok / YouTube (ใช้คู่กับส่วนขยาย Chrome "Mani Social Helper") ---------- */
+const SO_ST={draft:['ร่าง','draft'],ready:['พร้อมลง','published'],scheduled:['ตั้งเวลาแล้ว','published'],posted:['เผยแพร่แล้ว','published'],error:['ผิดพลาด','hidden'],cancelled:['ยกเลิก','hidden']};
+const soShow=t=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const soLocal=t=>t?new Date(new Date(t).getTime()+7*36e5).toISOString().slice(0,16):'';
+const soIso=v=>v?new Date(v+':00+07:00').toISOString():null;
+async function socialTab(){
+  S.so=S.so||{pf:'',view:'q'};
+  $('app').innerHTML=`<h1>🎬 คิว TikTok / YouTube <small class="muted" style="font-size:14px">ลงคลิปผ่านส่วนขยาย Chrome "Mani Social Helper"</small></h1>
+   <div class="kpis" id="soK"></div>
+   <div class="card"><div class="bar"><div class="seg" id="soV"><button data-v="q">คิวคลิป</button><button data-v="st">📊 สถิติ</button><button data-v="pr">📦 สินค้า TikTok</button><button data-v="help">วิธีใช้</button></div>
+     <select id="soPf" style="margin-left:8px"><option value="">ทุกช่องทาง</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option></select><span class="right muted" id="soN"></span></div>
+    <div id="soBody" style="margin-top:10px"></div></div>`;
+  document.querySelectorAll('#soV button').forEach(b=>{b.classList.toggle('on',b.dataset.v===S.so.view);b.onclick=()=>{S.so.view=b.dataset.v;socialTab();};});
+  $('soPf').value=S.so.pf;$('soPf').onchange=()=>{S.so.pf=$('soPf').value;socialTab();};
+  const {data:all,error}=await sb.from('social_posts').select('*').order('run_at',{ascending:true,nullsFirst:true});
+  if(error){$('soBody').innerHTML=`<p class="muted">โหลดไม่ได้: ${esc(error.message)} — รัน supabase/social.sql (และ social_seed.sql) ใน SQL Editor ก่อน</p>`;return;}
+  S.soAll=all||[];const L=S.soAll.filter(x=>!S.so.pf||x.platform===S.so.pf);const now=Date.now();
+  const c=(p,f)=>S.soAll.filter(x=>x.platform===p&&f(x)).length;
+  $('soK').innerHTML=[['TikTok รอลง',c('tiktok',x=>['draft','ready'].includes(x.status)),`ตั้งเวลาแล้ว ${c('tiktok',x=>x.status==='scheduled')}`],
+    ['YouTube รออัป',c('youtube',x=>['draft','ready'].includes(x.status)),`ตั้งเวลาแล้ว ${c('youtube',x=>x.status==='scheduled')}`],
+    ['YouTube รอคอมเมนต์/ปักหมุด',c('youtube',x=>x.post_id&&x.comment&&!x.pinned&&new Date(x.run_at)<=now),`ปักหมุดแล้ว ${c('youtube',x=>x.pinned)}`],
+    ['ผิดพลาด',S.soAll.filter(x=>x.error).length,'ดูข้อความในตาราง']].map(([l,v,e])=>`<div class="kpi"><small>${l}</small><b>${fmt(v)}</b><em>${e}</em></div>`).join('');
+  ({q:soQueue,st:soStats,pr:soProducts,help:soHelp}[S.so.view]||soQueue)(L);
+}
+function soQueue(L){
+  $('soN').textContent=`${L.length} รายการ`;
+  $('soBody').innerHTML=`<div class="bar"><button class="btn dark" id="soAdd">+ เพิ่มคลิป</button>
+     <label class="btn" style="margin-left:6px">📥 นำเข้า CSV<input type="file" id="soCsv" accept=".csv" hidden></label>
+     <label class="btn" style="margin-left:6px">🎞 อัปโหลดคลิป (จับคู่ตามชื่อไฟล์)<input type="file" id="soClips" accept="video/mp4" multiple hidden></label>
+     <button class="btn" id="soRdy" style="margin-left:6px">✅ ร่างที่ครบ → พร้อมลง</button></div>
+    <p class="muted" style="font-size:12.5px;margin:6px 0">CSV: platform, date (YYYY-MM-DD), time (HH:MM), title, caption, tags, product_id, comment, clip · ส่วนขยายจะลงเฉพาะ "พร้อมลง/ร่าง" ที่มีคลิป + เวลาในอนาคต</p>
+    <div id="soEd"></div><div class="scroll"><table id="soT"></table></div>`;
+  $('soT').innerHTML=L.length?`<tr><th>เวลา (ไทย)</th><th>ช่อง</th><th>คลิป / แคปชัน</th><th>ตะกร้า / คอมเมนต์</th><th>ไฟล์</th><th>สถานะ</th><th></th></tr>`+L.map(r=>{const [t,cl]=SO_ST[r.status]||[r.status,'hidden'];
+    return `<tr><td style="white-space:nowrap">${soShow(r.run_at)}</td><td>${r.platform==='tiktok'?'TikTok':'YouTube'}</td>
+     <td><b>${esc(r.title||r.clip_name||'')}</b><br><small class="muted">${esc((r.caption||'').slice(0,80))}</small>${r.error?`<br><small style="color:#dc2626">${esc(r.error)}</small>`:''}</td>
+     <td><small>${r.platform==='tiktok'?esc(r.product_name||r.product_id||'—')+(r.ai_label?' · ป้าย AI':''):(r.comment?(r.pinned?'📌 ปักหมุดแล้ว':r.comment_done?'💬 คอมเมนต์แล้ว':'รอคอมเมนต์'):'—')}</small></td>
+     <td>${r.video_path?'✅':r.post_id?'<small class="muted">อยู่บนแพลตฟอร์มแล้ว</small>':`<small class="muted">${esc(r.clip_name||'ยังไม่มี')}</small>`}</td>
+     <td><span class="pill ${cl}">${t}</span>${r.post_url?`<br><a href="${esc(r.post_url)}" target="_blank" rel="noopener" style="font-size:12px">เปิด</a>`:''}</td>
+     <td style="white-space:nowrap"><button class="btn" data-ed="${r.id}">แก้</button> ${['draft','ready'].includes(r.status)?`<button class="btn" data-tg="${r.id}">${r.status==='ready'?'พัก':'พร้อมลง'}</button> `:''}<button class="btn" data-del="${r.id}">ลบ</button></td></tr>`;}).join(''):'<tr><td class="muted">ยังไม่มีคลิปในคิว</td></tr>';
+  const on=(k,f)=>$('soT').querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>f(S.soAll.find(x=>x.id===b.dataset[k])));
+  on('ed',soForm);
+  on('tg',async r=>{await sb.from('social_posts').update({status:r.status==='ready'?'draft':'ready',updated_at:new Date().toISOString()}).eq('id',r.id);socialTab();});
+  on('del',async r=>{if(!confirm(`ลบ "${r.title||r.clip_name}" ออกจากคิว? (ไม่ลบโพสต์ที่ลงไปแล้วบน TikTok/YouTube)`))return;await sb.from('social_posts').delete().eq('id',r.id);
+    if(r.video_path&&!S.soAll.some(x=>x.id!==r.id&&x.video_path===r.video_path))await sb.storage.from('socialclips').remove([r.video_path]);socialTab();});
+  $('soAdd').onclick=()=>soForm({platform:S.so.pf||'tiktok',ai_label:true});
+  $('soRdy').onclick=async()=>{const ids=L.filter(x=>x.status==='draft'&&x.video_path&&x.run_at&&new Date(x.run_at)>new Date()).map(x=>x.id);if(!ids.length)return toast('ไม่มีร่างที่ครบ (คลิป + เวลาในอนาคต)');
+    await sb.from('social_posts').update({status:'ready'}).in('id',ids);toast(`พร้อมลง ${ids.length} รายการ ✓`);socialTab();};
+  $('soCsv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=csvParse(await f.text());if(!rows.length)return toast('ไฟล์ว่าง');
+    const ins=rows.map(r=>({platform:/you/i.test(r.platform)?'youtube':'tiktok',run_at:r.date?soIso(`${r.date}T${(r.time||'12:00').padStart(5,'0')}`):null,title:r.title||null,caption:r.caption||'',tags:r.tags||'',product_id:r.product_id||null,comment:r.comment||null,clip_name:(r.clip||'').split(/[\\/]/).pop()||null,ai_label:true}));
+    if(!confirm(`นำเข้า ${ins.length} รายการเป็น "ร่าง"?`))return;const {error}=await sb.from('social_posts').insert(ins);toast(error?'ไม่สำเร็จ: '+error.message:`นำเข้า ${ins.length} รายการ ✓`);e.target.value='';socialTab();};
+  $('soClips').onchange=async e=>{const fs=[...e.target.files];let n=0,skip=[];for(const f of fs){const m=S.soAll.filter(r=>r.clip_name===f.name&&!r.video_path);if(!m.length){skip.push(f.name);continue;}
+      const path=`${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`;toast(`อัปโหลด ${fs.indexOf(f)+1}/${fs.length} · ${f.name}…`);const {error}=await sb.storage.from('socialclips').upload(path,f,{contentType:'video/mp4'});
+      if(error){toast('อัปโหลดไม่สำเร็จ: '+error.message);continue;}await sb.from('social_posts').update({video_path:path}).in('id',m.map(x=>x.id));n+=m.length;}
+    toast(`ผูกคลิป ${n} รายการ`+(skip.length?` · ไม่พบชื่อที่ตรง: ${skip.join(', ')}`:''));e.target.value='';socialTab();};
+}
+async function soForm(r){
+  const {data:pr}=await sb.from('social_products').select('product_id,name,price').order('name');
+  $('soEd').innerHTML=`<div class="card" style="background:#f8fafc"><form id="soF" class="grid2" style="gap:8px">
+    <label>ช่องทาง<select name="platform"><option value="tiktok">TikTok</option><option value="youtube">YouTube</option></select></label>
+    <label>เวลาเผยแพร่ (ไทย)<input type="datetime-local" name="run_at" step="300" value="${soLocal(r.run_at)}"></label>
+    <label class="full">ชื่อ (YouTube = ชื่อคลิป)<input name="title" value="${esc(r.title||'')}"></label>
+    <label class="full">แคปชัน (TikTok) / คำอธิบาย (YouTube)<textarea name="caption" rows="3">${esc(r.caption||'')}</textarea></label>
+    <label class="full">แฮชแท็ก (TikTok)<input name="tags" value="${esc(r.tags||'')}"></label>
+    <label>สินค้าในตะกร้า (TikTok)<select name="product_id"><option value="">— ไม่ปัก —</option>${(pr||[]).map(p=>`<option value="${esc(p.product_id)}" ${p.product_id===r.product_id?'selected':''}>${esc(p.name||p.product_id)} ${p.price?'· '+esc(p.price):''}</option>`).join('')}</select></label>
+    <label><span><input type="checkbox" name="ai_label" ${r.ai_label!==false?'checked':''}> ป้าย "เนื้อหาที่สร้างโดย AI" (TikTok)</span></label>
+    <label class="full">คอมเมนต์ปักหมุด (YouTube)<textarea name="comment" rows="2">${esc(r.comment||'')}</textarea></label>
+    <label>ชื่อไฟล์คลิป<input name="clip_name" value="${esc(r.clip_name||'')}"></label>
+    <label>ไฟล์คลิป ${r.video_path?'(มีแล้ว · เลือกใหม่เพื่อแทน)':''}<input type="file" name="file" accept="video/mp4"></label>
+    <div class="full"><button class="btn dark">บันทึก</button> <button class="btn" type="button" id="soX">ปิด</button></div></form></div>`;
+  const f=$('soF');f.platform.value=r.platform||'tiktok';$('soX').onclick=()=>$('soEd').innerHTML='';
+  f.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(f);const pid=fd.get('product_id')||null;
+    const row={platform:fd.get('platform'),run_at:soIso(fd.get('run_at')),title:fd.get('title')||null,caption:fd.get('caption')||'',tags:fd.get('tags')||'',product_id:pid,product_name:pid?((pr||[]).find(p=>p.product_id===pid)?.name||null):null,
+      ai_label:!!fd.get('ai_label'),comment:fd.get('comment')||null,clip_name:fd.get('clip_name')||null,updated_at:new Date().toISOString()};
+    const file=fd.get('file');if(file&&file.size){const path=`${Date.now()}-${file.name.replace(/[^\w.\-]/g,'_')}`;toast('กำลังอัปโหลดคลิป…');const {error}=await sb.storage.from('socialclips').upload(path,file,{contentType:'video/mp4'});
+      if(error)return toast('อัปโหลดไม่สำเร็จ: '+error.message);row.video_path=path;row.clip_name=row.clip_name||file.name;}
+    const q=r.id?sb.from('social_posts').update(row).eq('id',r.id):sb.from('social_posts').insert({...row,status:'draft'});
+    const {error}=await q;toast(error?'ไม่สำเร็จ: '+error.message:'บันทึกแล้ว ✓');if(!error)socialTab();};
+}
+async function soStats(){
+  const {data,error}=await sb.from('social_stats').select('*').order('day',{ascending:false}).limit(2000);
+  if(error){$('soBody').innerHTML=`<p class="muted">${esc(error.message)}</p>`;return;}
+  const pf=S.so.pf,rows=(data||[]).filter(r=>!pf||r.platform===pf),last={},prev={};
+  rows.forEach(r=>{const k=r.platform+'|'+r.post_key;if(!last[k])last[k]=r;else if(!prev[k]&&r.day!==last[k].day)prev[k]=r;});
+  const L=Object.entries(last).map(([k,r])=>({...r,d:prev[k]&&r.views!=null&&prev[k].views!=null?r.views-prev[k].views:null})).sort((a,b)=>(b.views||0)-(a.views||0));
+  const tot=p=>L.filter(r=>r.platform===p).reduce((a,r)=>a+(r.views||0),0);
+  $('soN').textContent=`${L.length} โพสต์`;
+  $('soBody').innerHTML=`<div class="kpis"><div class="kpi"><small>ยอดดูรวม TikTok</small><b>${fmt(tot('tiktok'))}</b><em>${L.filter(r=>r.platform==='tiktok').length} โพสต์</em></div><div class="kpi"><small>ยอดดูรวม YouTube</small><b>${fmt(tot('youtube'))}</b><em>${L.filter(r=>r.platform==='youtube').length} คลิป</em></div></div>
+   <p class="muted" style="font-size:12.5px">ดึงตัวเลขด้วยส่วนขยาย: TikTok Studio › โพสต์ › 📊 ดึงยอดวิว · YouTube Studio › เนื้อหา › 📊 ดึงยอดวิว · เก็บวันละ 1 ค่า (+/- เทียบครั้งก่อน) · ยอดขายต่อคลิป: ดูจาก TikTok Seller Center (ยังไม่ได้เชื่อม)</p>
+   <div class="scroll"><table><tr><th>ช่อง</th><th>โพสต์</th><th>ลงเมื่อ</th><th>ยอดดู</th><th>+/-</th><th>ถูกใจ</th><th>คอมเมนต์</th><th>อัปเดต</th></tr>${L.map(r=>`<tr><td>${r.platform==='tiktok'?'TikTok':'YouTube'}</td><td>${esc((r.title||r.post_key).slice(0,70))}${r.post_id?' <span class="pill published">ในคิว</span>':''}</td><td><small>${esc(r.posted_at||'')}</small></td><td><b>${r.views==null?'—':fmt(r.views)}</b></td><td>${r.d==null?'':(r.d>=0?'+':'')+fmt(r.d)}</td><td>${r.likes==null?'—':fmt(r.likes)}</td><td>${r.comments==null?'—':fmt(r.comments)}</td><td><small>${esc(r.day)}</small></td></tr>`).join('')||'<tr><td class="muted">ยังไม่มีข้อมูล</td></tr>'}</table></div>`;
+}
+async function soProducts(){
+  const {data,error}=await sb.from('social_products').select('*').order('updated_at',{ascending:false});
+  if(error){$('soBody').innerHTML=`<p class="muted">${esc(error.message)}</p>`;return;}
+  $('soN').textContent=`${(data||[]).length} สินค้า`;
+  $('soBody').innerHTML=`<p class="muted" style="font-size:12.5px">อัปเดตจากส่วนขยาย: หน้าอัปโหลด TikTok › เพิ่มลิงก์ › สินค้า › 📦 ดึงรายการสินค้า (ดึงให้เองทุกครั้งที่กรอกคลิป)</p>
+   <div class="scroll"><table><tr><th>ID สินค้า</th><th>ชื่อ</th><th>ราคา</th><th>สต็อก</th><th>อัปเดต</th></tr>${(data||[]).map(p=>`<tr><td><code>${esc(p.product_id)}</code></td><td>${esc(p.name||'')}</td><td>${esc(p.price||'')}</td><td>${esc(p.stock||'')}</td><td><small>${soShow(p.updated_at)}</small></td></tr>`).join('')||'<tr><td class="muted">ยังไม่มี</td></tr>'}</table></div>`;
+}
+function soHelp(){
+  $('soN').textContent='';
+  $('soBody').innerHTML=`<ol style="line-height:1.9">
+   <li>ติดตั้งส่วนขยาย: Chrome › <code>chrome://extensions</code> › เปิด "โหมดนักพัฒนาซอฟต์แวร์" › "โหลดส่วนขยายที่แตกไฟล์แล้ว" › เลือกโฟลเดอร์ <code>D:\\etsy\\tools\\mani-social</code></li>
+   <li>กดไอคอนส่วนขยาย › เข้าสู่ระบบด้วยบัญชีหลังบ้าน (พิมพ์เอง · ส่วนขยายเก็บแค่ token)</li>
+   <li>เพิ่มคลิปในแท็บนี้ (หรือนำเข้า CSV + อัปโหลดคลิป) › กด "พร้อมลง"</li>
+   <li>TikTok: เปิด TikTok Studio › อัปโหลด › แผง 🎬 มุมขวาล่าง › "กรอกให้" หรือ "▶ เริ่มคิว" · โหมด "รอฉันกด" = กรอกครบแล้วหยุด ให้คุณกด "ตั้งเวลา" เอง · โหมด "อัตโนมัติ" = กดเองทั้งคิว</li>
+   <li>YouTube: อัปผ่าน Studio ช่องไทยแบบเดียวกัน · หลังคลิปเผยแพร่ เปิดคลิป › "💬 คอมเมนต์ + ปักหมุด" หรือ "▶ ทำทั้งคิว"</li>
+   <li>สถิติ: เปิดหน้าโพสต์ TikTok / เนื้อหา YouTube › "📊 ดึงยอดวิว" › ดูที่แท็บ 📊 สถิติ</li></ol>
+   <p class="muted">⚠️ ส่วนขยายอ่านปุ่มภาษาไทยบนหน้าเว็บ — ถ้า TikTok/YouTube เปลี่ยนหน้าตาแล้วกรอกไม่ครบ แผงจะแจ้ง ❌ พร้อมขั้นที่ติด และบันทึกข้อความไว้ในคอลัมน์ผิดพลาด</p>`;
+}
 </script>
 </body>
 </html>
