@@ -333,6 +333,7 @@ async function adsTab(){
   const cpa=nO?spend/nO:null;
   $('adK').innerHTML=[
     ['ใช้จ่าย',baht(spend),`${nDays} วัน · อิมเพรสชัน ${fmt(sum(RP,'impressions'))}`],
+    ['ใส่ตะกร้า',fmt(sum(RP,'atc')),`เริ่มชำระเงิน ${fmt(sum(RP,'ic'))} · เปิดหน้าเว็บ ${fmt(sum(RP,'lpv'))} (Meta Pixel)`],
     ['ออเดอร์จริงจากโฆษณา',fmt(nO),`Meta นับ ${fmt(metaP)} · ยอดขาย ${baht(rev)}`],
     ['ต้นทุนต่อออเดอร์',cpa==null?'—':baht(cpa),`เป้า ≤ ${baht(target)}`,cpa==null?'':cpa<=target?'var(--green-ink)':cpa<=target*1.5?'#6b4b00':'var(--red)'],
     ['ROAS จริง',spend?(rev/spend).toFixed(2)+'×':'—','ยอดขาย ÷ ค่าโฆษณา'],
