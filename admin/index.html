@@ -280,10 +280,10 @@ const stPill=(s,start)=>{if(s==='ACTIVE'&&start&&new Date(start)>new Date())retu
 async function adsFn(action){const {data:{session}}=await sb.auth.getSession();const r=await fetch(C.url+'/functions/v1/ads',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));}
 async function adsTab(){
   S.adsP=S.adsP||'7'; S.adsC=S.adsC??'';
-  $('app').innerHTML=`<h1>📊 โฆษณา <small class="muted" style="font-size:14px;font-weight:400">Meta · อ่านอย่างเดียว · ระบบเสนอ คุณกดเองใน Ads Manager</small></h1>
+  $('app').innerHTML=`<h1>📊 โฆษณา <small class="muted" style="font-size:14px;font-weight:400">Meta + TikTok · อ่านอย่างเดียว · ระบบเสนอ คุณกดเองในหน้าโฆษณา</small></h1>
    <div class="bar"><div class="seg" id="adP"><button data-p="1">เมื่อวาน</button><button data-p="7">7 วัน</button><button data-p="30">30 วัน</button></div>
      <select id="adC" style="max-width:320px"></select><span class="right muted" id="adSync" style="font-size:13px"></span></div>
-   <div id="adAlerts"></div><div class="kpis" id="adK"></div>
+   <div id="adAlerts"></div><h2 style="margin:6px 0 8px;font-size:16px">Meta (Facebook/IG)</h2><div class="kpis" id="adK"></div><div id="ttBox"></div>
    <div class="card" style="margin-bottom:14px"><div class="bar"><h2 style="margin:0">แนวโน้มรายวัน (30 วัน)</h2><div class="legend right" style="margin:0"><span><i style="background:#93c5fd"></i>ใช้จ่าย</span><span><i style="background:var(--c2)"></i>ออเดอร์จริงจากโฆษณา</span><span><i style="background:var(--c3)"></i>ต้นทุน/ออเดอร์</span></div></div>
      <svg class="chart" id="adChart" viewBox="0 0 600 220" preserveAspectRatio="none"></svg></div>
    <div class="card" style="margin-bottom:14px"><h2>ชุดโฆษณา · คำแนะนำ</h2><div class="scroll"><table id="adT"></table></div>
@@ -297,7 +297,8 @@ async function adsTab(){
     sb.from('ad_daily').select('*').gte('day',dAdd(today,-89)).order('day').limit(20000),
     sb.from('ad_objects').select('*').limit(5000),
     sb.from('orders').select('code,total,paid_at,track,items').eq('status','paid').gte('paid_at',new Date(Date.now()-91*864e5).toISOString()).limit(5000)]);
-  const K=cfg||{}, R=rows||[], O=objs||[], OR=(ords||[]).map(o=>({...o,day:bkk(o.paid_at),ad:(o.track||{}).utm_content||'',paidAd:/facebook|fb|ig|meta/i.test((o.track||{}).utm_source||'')&&/paid|cpc|ads?/i.test((o.track||{}).utm_medium||'')}));
+  const TEST=new Set(((S.settings.test_orders||{}).codes||['MD-FTYPG3','MD-BPWNQT']).map(x=>String(x).toUpperCase()));
+  const K=cfg||{}, R=rows||[], O=objs||[], OR=(ords||[]).filter(o=>!TEST.has(String(o.code||'').toUpperCase())).map(o=>({...o,day:bkk(o.paid_at),ad:(o.track||{}).utm_content||'',paidAd:/facebook|fb|ig|meta/i.test((o.track||{}).utm_source||'')&&/paid|cpc|ads?/i.test((o.track||{}).utm_medium||'')}));
   const target=Number(K.target_cpa||170);
   // ---- ตั้งค่า ----
   $('adCfg').innerHTML=`<label>เลขบัญชีโฆษณา<input name="account" value="${esc(K.account||'')}" placeholder="act_…" autocomplete="off"></label>
@@ -337,6 +338,43 @@ async function adsTab(){
     ['ROAS จริง',spend?(rev/spend).toFixed(2)+'×':'—','ยอดขาย ÷ ค่าโฆษณา'],
     ['ยอดเงินคงเหลือ',left==null?'—':baht(left),left==null?'ใส่ยอดเติมในตั้งค่า':dailyB?`พอ ~${Math.max(0,Math.floor(left/dailyB))} วัน (งบ ${baht(dailyB)}/วัน)`:'ไม่มีชุดที่ใช้งานอยู่']
   ].map(([l,v,e,c])=>`<div class="kpi"><small>${l}</small><b${c?` style="color:${c}"`:''}>${v}</b><em>${e}</em></div>`).join('');
+  // ---- TikTok Promote (ไม่มี API: ใส่ยอดใช้จ่ายจากหน้า Promote · ออเดอร์นับจาก utm_source=tiktok) ----
+  {const TT=((S.settings.tt_ads||{}).promos||[]);
+   const isTT=o=>/tiktok|tt/i.test((o.track||{}).utm_source||'');
+   const ovl=(a,b)=>{const s1=a>d1?a:d1,e1=b<d2?b:d2;if(s1>e1)return 0;return (new Date(e1)-new Date(s1))/864e5+1;};
+   const ttSpend=TT.reduce((t,p)=>{if(!p.start)return t;const end=p.end||p.start;const tot=(new Date(end)-new Date(p.start))/864e5+1;const sp=p.spent!=null&&p.spent!==''?Number(p.spent):Number(p.budget||0);return t+(tot>0?sp*ovl(p.start,end)/tot:0);},0);
+   const TO=OR.filter(o=>o.day>=d1&&o.day<=d2&&isTT(o)), tRev=sum(TO,'total'), tN=TO.length, tCpa=tN?ttSpend/tN:null;
+   const tAll=spend+ttSpend, oAll=nO+tN, rAll=rev+tRev, cAll=oAll?tAll/oAll:null;
+   const col=c=>c==null?'':c<=target?'var(--green-ink)':c<=target*1.5?'#6b4b00':'var(--red)';
+   const kp=a=>a.map(([l,v,e,c])=>`<div class="kpi"><small>${l}</small><b${c?` style="color:${c}"`:''}>${v}</b><em>${e}</em></div>`).join('');
+   const byClip={};TO.forEach(o=>{const k=(o.track||{}).utm_content||'(ไม่ระบุคลิป)';byClip[k]=(byClip[k]||0)+1;});
+   $('ttBox').innerHTML=`<h2 style="margin:18px 0 8px;font-size:16px">TikTok Promote</h2><div class="kpis">${kp([
+      ['ใช้จ่าย (ประมาณจากช่วงวัน)',baht(ttSpend),TT.length?`${TT.length} คำสั่ง Promote`:'ยังไม่มีข้อมูล — เพิ่มด้านล่าง'],
+      ['ออเดอร์จริงจาก TikTok',fmt(tN),`utm_source=tiktok · ยอดขาย ${baht(tRev)}`],
+      ['ต้นทุนต่อออเดอร์',tCpa==null?'—':baht(tCpa),`เป้า ≤ ${baht(target)}`,col(tCpa)],
+      ['ROAS จริง',ttSpend?(tRev/ttSpend).toFixed(2)+'×':'—','ยอดขาย ÷ ค่าโฆษณา']])}</div>
+     <h2 style="margin:18px 0 8px;font-size:16px">รวมทุกแพลตฟอร์ม</h2><div class="kpis">${kp([
+      ['ใช้จ่ายรวม',baht(tAll),`Meta ${baht(spend)} · TikTok ${baht(ttSpend)}`],
+      ['ออเดอร์จริงรวม',fmt(oAll),`ยอดขาย ${baht(rAll)}`],
+      ['ต้นทุนต่อออเดอร์รวม',cAll==null?(tAll?'ยังไม่มีออเดอร์':'—'):baht(cAll),`เป้า ≤ ${baht(target)}`,cAll==null&&tAll?'var(--red)':col(cAll)],
+      ['ROAS รวม',tAll?(rAll/tAll).toFixed(2)+'×':'—','ไม่นับออเดอร์ทดสอบ']])}</div>
+     <details class="card" style="margin:14px 0"><summary><b>รายการ TikTok Promote</b> <small class="muted">ใส่ยอดใช้จ่ายจริงจากหน้า Promote › รายละเอียด</small></summary>
+      <div class="scroll" style="margin-top:10px"><table><tr><th>คลิป (utm_content)</th><th>เริ่ม</th><th>จบ</th><th>งบ</th><th>ใช้จริง</th><th>ยอดดู</th><th>คลิก</th><th>ออเดอร์*</th><th></th></tr>
+      ${TT.map((p,i)=>`<tr><td>${esc(p.clip||'')}<br><small class="muted">${esc(p.order||'')}</small></td><td>${esc(p.start||'')}</td><td>${esc(p.end||'')}</td><td>${p.budget!=null?baht(p.budget):''}</td><td>${p.spent!=null&&p.spent!==''?baht(p.spent):'<span class="muted">—</span>'}</td><td>${p.views!=null?fmt(p.views):''}</td><td>${p.clicks!=null?fmt(p.clicks):''}</td><td>${fmt(OR.filter(o=>isTT(o)&&(o.track||{}).utm_content===p.clip).length)}</td><td><button class="btn" data-tte="${i}">แก้</button> <button class="btn" data-ttd="${i}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="9" class="muted">ยังไม่มีรายการ</td></tr>'}</table></div>
+      <p class="muted" style="font-size:12.5px">*ออเดอร์ทั้งหมดที่ utm_content ตรงชื่อคลิป (ทุกช่วงเวลา) · ออเดอร์ TikTok ช่วงนี้แยกตามคลิป: ${Object.entries(byClip).map(([k,v])=>esc(k)+' '+v).join(' · ')||'ไม่มี'}</p>
+      <form class="form" id="ttF" style="margin-top:8px"><input type="hidden" name="i" value="">
+       <label>คลิป (utm_content)<input name="clip" required placeholder="TTP_ADV_A_TU4"></label><label>เลขคำสั่ง Promote<input name="order" inputmode="numeric"></label>
+       <label>วันเริ่ม<input name="start" type="date" required></label><label>วันจบ<input name="end" type="date"></label>
+       <label>งบรวม (บาท)<input name="budget" type="number" min="0" step="1"></label><label>ใช้จริง (บาท)<input name="spent" type="number" min="0" step="0.01"></label>
+       <label>ยอดดู<input name="views" type="number" min="0"></label><label>คลิก<input name="clicks" type="number" min="0"></label>
+       <div style="grid-column:1/-1"><button class="btn dark" type="submit" id="ttS">เพิ่มรายการ</button></div></form></details>`;
+   const save=async L=>{const {error}=await sb.from('settings').upsert({key:'tt_ads',value:{promos:L},updated_at:new Date().toISOString()});if(error)return toast('บันทึกไม่สำเร็จ: '+error.message);S.settings.tt_ads={promos:L};toast('บันทึกแล้ว ✓');adsTab();};
+   const nOrNull=v=>v===''||v==null?null:Number(v);
+   $('ttF').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const r={clip:String(f.get('clip')).trim(),order:String(f.get('order')||'').trim(),start:f.get('start'),end:f.get('end')||f.get('start'),budget:nOrNull(f.get('budget')),spent:nOrNull(f.get('spent')),views:nOrNull(f.get('views')),clicks:nOrNull(f.get('clicks'))};
+     if(r.end<r.start)return toast('วันจบต้องไม่ก่อนวันเริ่ม');const L=[...TT];const i=f.get('i');if(i!=='')L[+i]=r;else L.push(r);save(L);};
+   document.querySelectorAll('[data-tte]').forEach(b=>b.onclick=()=>{const p=TT[+b.dataset.tte],F=$('ttF');F.i.value=b.dataset.tte;['clip','order','start','end','budget','spent','views','clicks'].forEach(k=>F[k].value=p[k]??'');$('ttS').textContent='บันทึกการแก้ไข';F.scrollIntoView({behavior:'smooth'});});
+   document.querySelectorAll('[data-ttd]').forEach(b=>b.onclick=()=>{if(!confirm('ลบรายการนี้?'))return;const L=TT.filter((_,i)=>i!==+b.dataset.ttd);save(L);});
+  }
   // ---- กราฟ 30 วัน ----
   const days=[];for(let i=29;i>=0;i--)days.push(dAdd(today,-i));
   const sp=days.map(d=>sum(R.filter(r=>r.day===d&&inC(r)),'spend')), od=days.map(d=>OR.filter(o=>o.day===d&&ordOf(o)).length);
